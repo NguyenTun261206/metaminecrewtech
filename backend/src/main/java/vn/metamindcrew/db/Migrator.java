@@ -39,7 +39,7 @@ public final class Migrator {
         Database.update("INSERT INTO users(full_name, username, email, password_hash, role, title, permissions, avatar_url, must_change_pw) " +
                         "VALUES (?, ?, ?, ?, 'ADMIN', 'Quản trị viên hệ thống', 'Toàn quyền', " +
                         "(SELECT avatar_url FROM members WHERE slug = 'minh-anh'), ?) ON CONFLICT (username) DO NOTHING",
-                "Nguyễn Minh Anh", cfg.adminUsername, cfg.adminEmail, PasswordHasher.hash(pw), generated);
+                cfg.seedDemoData ? "Nguyễn Minh Anh" : "Quản trị viên", cfg.adminUsername, cfg.adminEmail, PasswordHasher.hash(pw), generated);
         Database.update("UPDATE members SET user_id = (SELECT id FROM users WHERE username = ?) WHERE slug = 'minh-anh' AND user_id IS NULL",
                 cfg.adminUsername);
         System.out.println("=================================================================");

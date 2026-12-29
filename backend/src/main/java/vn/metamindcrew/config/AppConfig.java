@@ -60,7 +60,7 @@ public final class AppConfig {
         this.adminUsername = env("ADMIN_USERNAME", "admin");
         this.adminEmail = env("ADMIN_EMAIL", "admin@metamindcrew.vn");
         this.adminInitialPassword = env("ADMIN_INITIAL_PASSWORD", "");
-        this.seedDemoData = Boolean.parseBoolean(env("SEED_DEMO_DATA", "true"));
+        this.seedDemoData = Boolean.parseBoolean(env("SEED_DEMO_DATA", "false"));
         this.timezone = env("APP_TIMEZONE", "Asia/Ho_Chi_Minh");
         this.staticDir = env("STATIC_DIR", "");
     }

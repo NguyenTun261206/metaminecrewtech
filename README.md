@@ -99,8 +99,8 @@ Sau khi tạo xong, kiểm tra URL thật Render cấp:
 | `APP_SECRET` | Bí mật máy chủ (Render tự sinh): mã hóa khóa AI trong CSDL, băm mã người truy cập. Không đổi sau khi đã chạy |
 | `CORS_ORIGINS` | Domain frontend được phép gọi API, phân cách bằng dấu phẩy |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` | Tài khoản Admin tạo ở lần chạy đầu |
-| `SEED_DEMO_DATA` | `true` = nạp dữ liệu mẫu khi CSDL trống |
-| `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` | (Không bắt buộc) 1 khóa AI dự phòng. Nên thêm khóa trong Admin › Hệ thống › Khóa API & mô hình. Không có khóa → dùng bộ quy tắc |
+| `SEED_DEMO_DATA` | Mặc định `false`: CSDL mới chỉ có tài khoản Admin. `true` = nạp dữ liệu mẫu từ thiết kế Stitch (để thử) khi CSDL trống |
+| `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` | (Không bắt buộc) 1 khóa AI dự phòng. Nên thêm khóa trong Admin › Quản lý AI. Không có khóa → dùng bộ quy tắc |
 | `APP_TIMEZONE` | Mặc định `Asia/Ho_Chi_Minh` |
 | `STATIC_DIR` | (chỉ local) thư mục frontend để backend phục vụ chung |
 
@@ -121,10 +121,33 @@ Route chỉ khai báo **nhóm quyền**; bảng vai trò ↔ nhóm quyền nằm
 
 - **Trang chủ / Giới thiệu / Dự án / Bài báo / Liên hệ:** dữ liệu thật từ CSDL; thanh **thông báo đầu trang** (Tin thường / Lưu ý / Khẩn) do Admin–Leader bật.
 - **Đăng ký / Đăng nhập:** kiểm tra dữ liệu, bắt buộc đổi mật khẩu tạm do Admin cấp.
-- **Admin · Tổng quan:** KPI; lượt truy cập 7 ngày + **Xem chi tiết** (7/30/90 ngày so với kỳ trước, người truy cập, phiên, người mới, trang, nguồn đến Google/Facebook/Zalo…, thiết bị, giờ đông nhất); **báo cáo lãnh đạo theo kỳ** (so kỳ trước, phễu thí sinh, hoạt động Leader, in/lưu PDF); tin nhắn; lịch hẹn.
-- **Admin · Thành viên & Leader:** duyệt bổ nhiệm; tìm/lọc (đang hoạt động, đã khóa, tạm khóa do nhập sai, chưa đăng nhập); thêm (mật khẩu tạm hoặc tự đặt), sửa, khóa/mở khóa, **gỡ tạm khóa**, cấp mật khẩu tạm, **đặt mật khẩu cụ thể**, **đăng xuất mọi thiết bị**, xóa; phân quyền/hạ quyền/xuất mật khẩu mới cho Leader; **xuất Excel danh sách** và **cấp mật khẩu tạm hàng loạt & xuất Excel**; chi tiết tài khoản kèm hoạt động gần đây.
-- **Admin · Nội dung:** duyệt/yêu cầu sửa/từ chối bài báo; sự kiện; thí sinh tiềm năng theo **giai đoạn chăm sóc** (Mới → Đã liên hệ → Quan tâm → Đã đăng ký → Đã vào nhóm / Không theo nữa), ghi chú, xuất Excel; **kiểm tra dữ liệu** 12 mục (lỗi / cần sửa / lưu ý); **nhập dữ liệu nhanh bằng AI theo lô**: dán bảng, **tải file Excel/CSV/Word**, hoặc **gõ yêu cầu bằng lời** → máy nhận ra bảng gì, dòng tiêu đề, cột nào là trường nào → so với dữ liệu hiện có: *Thêm mới / Cập nhật (cũ → mới) / Không đổi / Lỗi*, ô máy đoán được đánh dấu → chỉnh cách ghép cột, sửa từng dòng, chọn dòng → **Nạp**. Không có gì được ghi trước khi bấm Nạp; tài khoản mới được cấp mật khẩu tạm.
-- **Admin · Hệ thống:** trạng thái AI; **khóa API & mô hình** (nhiều khóa Gemini/Groq/OpenAI, mã hóa trong CSDL, thứ tự ưu tiên, tự chuyển khóa/mô hình dự phòng khi lỗi, thử khóa); **kiểm tra trợ lý AI** bằng bộ câu hỏi chuẩn (ý bắt buộc / ý cấm, câu sai lên đầu, "mới sai", tự chạy mỗi đêm); cấu hình AI (giọng văn, giới hạn lượt, số từ, hướng dẫn bổ sung); công tắc hệ thống (kèm ai đổi lúc nào); bảo mật đăng nhập; sao lưu thủ công/tự động 02:00, tải về, khôi phục (tự sao lưu trước khi khôi phục); **lịch sử thay đổi** từng dòng (hồ sơ, dự án, bài báo, sự kiện, thí sinh, cấu hình) và khôi phục bản cũ; **nhật ký** có mã thao tác, đối tượng, chi tiết cũ → mới, IP, lọc theo loại / thao tác / người / ngày / từ khóa, xuất CSV.
+### Trang quản trị: mỗi chức năng trong sơ đồ draw.io là một trang riêng (`frontend/admin/`)
+
+| Nhóm | Trang | Chức năng |
+|---|---|---|
+| Tổng quan | `index.html` Tổng quan | KPI, lượt truy cập 7 ngày, báo cáo, tin nhắn, lịch hẹn (màn Stitch) |
+| | `luot-truy-cap.html` Lượt truy cập | 7/30/90 ngày so với kỳ trước: người truy cập, phiên, người mới, theo ngày, trang, nguồn đến, thiết bị, giờ |
+| | `bao-cao.html` Báo cáo lãnh đạo | Báo cáo theo kỳ (in / lưu PDF), xuất gói báo cáo, đổi trạng thái |
+| | `tin-nhan.html` Tin nhắn & lịch hẹn | Toàn bộ tin nhắn (lọc chưa đọc, đọc hết), lịch hẹn |
+| Người dùng | `thanh-vien.html` Quản lý thành viên | Thêm, sửa, khóa, xóa, cấp lại / đặt mật khẩu, gỡ tạm khóa, đăng xuất mọi thiết bị, bộ lọc, xuất Excel, cấp mật khẩu tạm hàng loạt |
+| | `leader.html` Quản lý Leader | Thêm, sửa, phân quyền, hạ quyền, xuất mật khẩu mới, khóa |
+| | `duyet-leader.html` Duyệt Leader | Đề xuất bổ nhiệm do Leader gửi: duyệt / từ chối, xem đã xử lý |
+| Nội dung & dữ liệu | `duyet-bai-bao.html` Duyệt bài báo | Chờ duyệt / đã đăng / yêu cầu sửa / từ chối; thêm, sửa, xóa |
+| | `su-kien.html` Quản lý sự kiện | Sắp diễn ra / đã qua; tạo, sửa, đóng mở đăng ký, xóa |
+| | `thi-sinh.html` Thí sinh tiềm năng | Giai đoạn chăm sóc, ghi chú, mời vào nhóm, xuất Excel |
+| | `kiem-tra-du-lieu.html` Kiểm tra dữ liệu | 12 mục kiểm tra, mở thẳng trang cần sửa |
+| | `nhap-lieu.html` Nhập dữ liệu nhanh bằng AI | Dán bảng / tải Excel-CSV-Word / gõ yêu cầu → xem trước → chọn dòng → Nạp |
+| Trí tuệ nhân tạo | `quan-ly-ai.html` Quản lý AI | Trạng thái trợ lý, khóa API (thêm, thử, bật/tắt, ưu tiên), lượt dùng 14 ngày |
+| | `cau-hinh-ai.html` Cấu hình AI | Phong cách, giới hạn lượt, mô hình chính/dự phòng, số từ, hướng dẫn bổ sung |
+| | `kiem-tra-ai.html` Kiểm tra trợ lý AI | Chạy bộ câu hỏi chuẩn, câu sai/mới sai, sửa câu hỏi, lịch sử |
+| Hệ thống | `dieu-khien.html` Điều khiển hệ thống | Công tắc, thông báo đầu trang, bảo mật đăng nhập, thông tin liên hệ |
+| | `sao-luu.html` Sao lưu & lịch sử | Sao lưu / tải / khôi phục, lịch sử thay đổi từng dòng và khôi phục bản cũ |
+| | `nhat-ky.html` Nhật ký hệ thống | Đăng nhập, bảo mật, việc máy tự chạy |
+| | `nhat-ky-thao-tac.html` Nhật ký thao tác | Ai làm gì, giá trị cũ → mới, lọc, xuất CSV |
+
+Menu bên trái tự ẩn mục không có quyền (Leader chỉ thấy các trang của mình). Khung trang lấy từ màn Stitch "Admin: Tổng quan"; các khối đã thiết kế trong Stitch được tách nguyên sang trang riêng bằng `design/build_admin.py`.
+
+**Dữ liệu mẫu:** mặc định không nạp (`SEED_DEMO_DATA=false`): database mới chỉ có tài khoản Admin. Muốn xem thử với dữ liệu từ thiết kế thì đặt `SEED_DEMO_DATA=true` cho một database trống.
 
 ## 8. Sửa giao diện
 

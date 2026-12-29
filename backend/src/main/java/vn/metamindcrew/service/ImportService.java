@@ -238,7 +238,7 @@ public final class ImportService {
     static Map<String, Object> aiRowsFromText(String text, String title, String what, Ctx ctx) {
         String body = text == null ? "" : text.trim();
         if (body.length() < 20) throw ApiException.badRequest("Không đọc được nội dung chữ trong " + what + ". Hãy chép bảng ra Excel hoặc dán vào ô.");
-        if (!AiService.available()) throw new ApiException(409, "Đọc " + what + " không có bảng cần khóa AI (Hệ thống › Quản lý AI). Không có AI: chép bảng ra Excel rồi tải lên.");
+        if (!AiService.available()) throw new ApiException(409, "Đọc " + what + " không có bảng cần khóa AI (Quản lý AI). Không có AI: chép bảng ra Excel rồi tải lên.");
         AiService.Result res = AiService.chat(
                 "Bạn trích dữ liệu của cộng đồng sinh viên Meta-mind-crew từ văn bản để nhập vào hệ thống. Chọn MỘT loại bảng phù hợp nhất và trả JSON {\"kind\": \"<loại>\", \"rows\": [{trường: giá trị chữ}], \"note\": \"giải thích ngắn\"}. Chỉ lấy thông tin có trong văn bản, không bịa. Ngày ghi dạng YYYY-MM-DD. Danh sách nhiều giá trị (thành viên, kinh nghiệm…) ngăn bằng dấu chấm phẩy.",
                 "Các loại bảng và trường: " + schemaJson() + "\n\nVăn bản:\n" + trimTo(body, 24000), 0, 3500, true);
@@ -251,7 +251,7 @@ public final class ImportService {
     public static Map<String, Object> createFromCommand(String text, Ctx ctx) {
         String instruction = trimTo(clean(text), 2000);
         if (instruction.length() < 8) throw ApiException.badRequest("Nhập yêu cầu thay đổi cụ thể hơn");
-        if (!AiService.available()) throw new ApiException(409, "Yêu cầu bằng lời cần khóa AI (Hệ thống › Quản lý AI). Không có AI: dán bảng hoặc tải file Excel.");
+        if (!AiService.available()) throw new ApiException(409, "Yêu cầu bằng lời cần khóa AI (Quản lý AI). Không có AI: dán bảng hoặc tải file Excel.");
         StringBuilder existing = new StringBuilder("Hồ sơ công khai hiện có: ");
         for (var m : Database.query("SELECT full_name, position FROM members ORDER BY sort_order")) existing.append(m.get("fullName")).append(" (").append(m.get("position")).append("); ");
         existing.append("\nDự án hiện có: ");

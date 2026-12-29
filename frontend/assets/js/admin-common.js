@@ -55,6 +55,19 @@
         var need = el.getAttribute('data-perm').split(/\s+/);
         if (!need.some(function (p) { return perms.indexOf(p) >= 0; })) { el.hidden = true; el.style.display = 'none'; }
       });
+      // Nhóm menu không còn mục nào thì ẩn luôn tiêu đề nhóm
+      document.querySelectorAll('[data-nav-group]').forEach(function (g) {
+        if (!g.querySelector('a:not([hidden])')) g.hidden = true;
+      });
+      // Mở thẳng trang không có quyền -> báo thay vì để trống
+      var cur = document.querySelector('aside [aria-current="page"][data-perm]');
+      if (cur && cur.hidden) {
+        var main = document.querySelector('main');
+        if (main) main.innerHTML = '<section class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest">' +
+          '<h2 class="font-title text-title-lg text-light-on-surface">Bạn không có quyền xem trang này</h2>' +
+          '<p class="mt-2 font-body text-body-md text-light-on-surface-variant">Chức năng này dành cho Admin. Hãy chọn mục khác ở menu bên trái.</p></section>';
+        MMC.admin.denied = true;
+      }
       if (u.role !== 'ADMIN') {
         document.querySelectorAll('[data-admin-only]').forEach(function (el) { el.hidden = true; el.style.display = 'none'; });
       }
@@ -119,6 +132,50 @@
     },
 
     ROLE_LABEL: ROLE_LABEL,
+
+    fmtDateTime: function (iso) {
+      return iso ? ui.fmtDate(new Date(iso).toLocaleDateString('sv-SE')) + ' • ' + ui.fmtTime(iso) : '';
+    },
+
+    /** Nhãn nhỏ: tone = ok | warn | bad | muted */
+    badge: function (text, tone) {
+      var cls = tone === 'bad' ? 'bg-light-surface-variant text-light-primary' : tone === 'warn' ? 'bg-light-surface-container-high text-light-on-surface'
+        : tone === 'muted' ? 'bg-light-surface-container-lowest text-light-outline' : 'bg-light-surface-container-low text-light-secondary';
+      return '<span class="inline-flex px-2 py-0.5 rounded-sm border border-light-outline-variant font-label text-label-sm whitespace-nowrap ' + cls + '">' + ui.esc(text) + '</span>';
+    },
+
+    /** Nhóm nút chọn (tab nhỏ). options: [[value, label]], onChange(value) */
+    segmented: function (container, options, current, onChange) {
+      var el = typeof container === 'string' ? document.getElementById(container) : container;
+      if (!el) return;
+      function render() {
+        el.innerHTML = options.map(function (o) {
+          var on = String(o[0]) === String(current);
+          return '<button type="button" data-seg="' + ui.esc(o[0]) + '" aria-pressed="' + on + '" class="px-3 py-1.5 rounded border font-label text-label-sm ' +
+            (on ? 'border-light-primary bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface') + '">' + ui.esc(o[1]) + '</button>';
+        }).join('');
+      }
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-seg]');
+        if (!b) return;
+        current = b.getAttribute('data-seg');
+        render();
+        onChange(current);
+      });
+      render();
+    },
+
+    /** Thanh ngang tỉ lệ (dùng cho thống kê). */
+    bars: function (rows, labelKey, valueKey) {
+      if (!rows.length) return '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có dữ liệu.</p>';
+      var max = Math.max.apply(null, rows.map(function (r) { return r[valueKey]; }).concat([1]));
+      return '<ul class="flex flex-col gap-gutter-xs">' + rows.map(function (r) {
+        return '<li class="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-gutter-sm font-body text-body-sm"><span class="truncate text-light-on-surface">' + ui.esc(r[labelKey]) + '</span>' +
+          '<span class="h-2 rounded-sm bg-light-surface-container-high overflow-hidden"><span class="block h-full bg-light-primary" style="width:' + Math.max(2, Math.round(r[valueKey] / max * 100)) + '%"></span></span>' +
+          '<span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant">' + ui.fmtNumber(r[valueKey]) + '</span></li>';
+      }).join('') + '</ul>';
+    },
+
     BTN_SM: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50',
     BTN_SM_DANGER: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-primary hover:bg-light-surface-variant disabled:opacity-50',
     BTN_SM_ACCENT: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-secondary hover:bg-light-surface-container-low disabled:opacity-50',

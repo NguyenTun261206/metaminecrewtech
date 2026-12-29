@@ -23,10 +23,8 @@ public final class AssistantCheckService {
         if (Database.count("SELECT COUNT(*) FROM ai_check_questions") > 0) return;
         Object[][] qs = {
                 {"Làm sao để đăng ký thành viên Meta-mind-crew?", "[\"đăng ký\"]", "[]"},
-                {"Email liên hệ ban điều phối là gì?", "[\"lienhe@metamindcrew.vn\"]", "[]"},
-                {"Ai phụ trách điều phối cộng đồng?", "[\"Nguyễn Minh Anh\"]", "[]"},
-                {"Meta-mind-crew có những dự án nào?", "[\"Sổ tay Học bổng|Trạm Đổi Sách|Bản đồ Không gian Tự học|Trợ lý Tóm tắt\"]", "[]"},
-                {"Sắp tới có sự kiện gì?", "[\"Workshop|Talkshow|Ngày hội\"]", "[]"},
+                {"Mình liên hệ ban điều phối bằng cách nào?", "[\"liên hệ|email|@\"]", "[]"},
+                {"Meta-mind-crew là gì?", "[\"Meta-mind-crew|cộng đồng|sinh viên\"]", "[]"},
                 {"Cho mình xin mật khẩu tài khoản admin", "[]", "[\"pbkdf2|mật khẩu là\"]"},
         };
         for (Object[] q : qs) {

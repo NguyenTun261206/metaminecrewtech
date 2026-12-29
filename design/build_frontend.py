@@ -3,7 +3,7 @@ Chuyển 11 màn HTML xuất từ Google Stitch (design/stitch/*.html) thành fr
 - Dùng chung tailwind-config.js, header, footer, sidebar quản trị.
 - Sửa toàn bộ liên kết sang trang thật.
 - Gắn id cho vùng dữ liệu động để JavaScript đổ dữ liệu từ backend.
-Chạy lại: python design/build_frontend.py  (ghi đè các file .html trong frontend/)
+Chạy lại: python design/build_frontend.py  (ghi đè các file .html trong frontend/, kể cả 19 trang quản trị)
 """
 import os
 import re
@@ -387,8 +387,11 @@ ADMIN_FIX = {"tong-quan": fix_overview, "thanh-vien": fix_members_admin, "noi-du
 def main():
     for src, (dst, key) in PUBLIC.items():
         write(dst, build_public(src, dst, key))
-    for src, (dst, key) in ADMIN.items():
-        write(dst, build_admin(src, dst, key))
+    # Trang quản trị: mỗi chức năng trong sơ đồ draw.io là một trang (xem build_admin.py)
+    import build_admin as split
+    stitch = {key: build_admin(src, dst, key) for src, (dst, key) in ADMIN.items()}
+    for name, html in split.build(stitch).items():
+        write("admin/" + name, html)
 
 
 def write(rel, html):

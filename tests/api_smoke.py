@@ -120,7 +120,7 @@ call("GET", "/api/admin/ai/status")
 call("POST", "/api/admin/ai/test", expect=400)
 call("POST", "/api/admin/ai/keys", {"apiKey": "khong-ro-nha-cung-cap"}, expect=400)
 call("GET", "/api/admin/ai/keys")
-ck = call("GET", "/api/admin/ai/check"); assert len(ck["questions"]) == 6
+ck = call("GET", "/api/admin/ai/check"); assert len(ck["questions"]) == 4
 q = call("POST", "/api/admin/ai/check/questions", {"question": "Câu hỏi thử?", "mustInclude": ["thử"]}, expect=201)
 rr = call("POST", "/api/admin/ai/check/run"); print("   kiểm tra AI:", rr["run"]["passed"], "/", rr["run"]["total"])
 call("DELETE", f"/api/admin/ai/check/questions/{q['id']}")

@@ -39,6 +39,9 @@ public final class DashboardController {
         r.get("/api/admin/reports/leader", DashboardController::leaderReport);
         r.post("/api/admin/reports/generate", DashboardController::generateReport);
         r.put("/api/admin/reports/{id}", DashboardController::updateReport);
+        r.get("/api/admin/reports", DashboardController::reports);
+        r.get("/api/admin/messages", DashboardController::messages);
+        r.post("/api/admin/messages/read-all", DashboardController::readAll);
         r.post("/api/admin/messages/{id}/read", DashboardController::readMessage);
         r.delete("/api/admin/messages/{id}", DashboardController::deleteMessage);
         r.get("/api/admin/appointments", DashboardController::appointments);
@@ -224,6 +227,29 @@ public final class DashboardController {
         AuditService.action(ctx, "REPORT_STATUS", "REPORT", ctx.idParam(), Map.of("status", Map.of("from", old.get("status"), "to", status)),
                 "Đổi trạng thái \"" + old.get("title") + "\"");
         return Map.of("ok", true);
+    }
+
+    static Object reports(Ctx ctx) {
+        ctx.requirePermission("LEADER_REPORT");
+        return Map.of("reports", Database.query("SELECT r.id, r.title, r.summary, r.status, r.created_at, u.full_name AS created_by_name FROM reports r " +
+                "LEFT JOIN users u ON u.id = r.created_by ORDER BY r.created_at DESC LIMIT 50"));
+    }
+
+    static Object messages(Ctx ctx) {
+        ctx.requirePermission("MESSAGE_MANAGE");
+        boolean unread = "unread".equals(ctx.q("filter"));
+        int limit = ctx.qInt("limit", 30, 1, 200), offset = ctx.qInt("offset", 0, 0, 1_000_000);
+        String where = unread ? " WHERE NOT is_read" : "";
+        return Map.of("messages", Database.query("SELECT id, sender_name, sender_title, sender_avatar, content, is_read, created_at FROM admin_messages" + where +
+                        " ORDER BY created_at DESC LIMIT " + limit + " OFFSET " + offset),
+                "total", Database.count("SELECT COUNT(*) FROM admin_messages" + where),
+                "unread", Database.count("SELECT COUNT(*) FROM admin_messages WHERE NOT is_read"));
+    }
+
+    static Object readAll(Ctx ctx) {
+        ctx.requirePermission("MESSAGE_MANAGE");
+        int n = Database.update("UPDATE admin_messages SET is_read = TRUE WHERE NOT is_read");
+        return Map.of("ok", true, "count", n);
     }
 
     static Object readMessage(Ctx ctx) {

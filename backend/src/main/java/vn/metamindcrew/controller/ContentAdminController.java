@@ -357,11 +357,11 @@ public final class ContentAdminController {
         checks.add(check("placeholder_email", "Tài khoản", "Tài khoản dùng email tạm (chưa có email thật)", "warn",
                 "SELECT full_name AS label, id FROM users WHERE email LIKE '%@chua-co-email.metamindcrew.vn'", "thanh-vien.html"));
         checks.add(check("article_no_url", "Bài báo", "Bài báo thiếu liên kết nguồn", "warn",
-                "SELECT title AS label, id FROM articles WHERE url IS NULL OR url = ''", "noi-dung.html#bai-bao"));
+                "SELECT title AS label, id FROM articles WHERE url IS NULL OR url = ''", "duyet-bai-bao.html"));
         checks.add(check("article_no_member", "Bài báo", "Bài báo đã đăng chưa gắn thành viên nào", "info",
-                "SELECT title AS label, id FROM articles a WHERE status = 'APPROVED' AND NOT EXISTS (SELECT 1 FROM article_members m WHERE m.article_id = a.id)", "noi-dung.html#bai-bao"));
+                "SELECT title AS label, id FROM articles a WHERE status = 'APPROVED' AND NOT EXISTS (SELECT 1 FROM article_members m WHERE m.article_id = a.id)", "duyet-bai-bao.html"));
         checks.add(check("article_stale", "Bài báo", "Bài báo chờ duyệt quá 7 ngày", "warn",
-                "SELECT title AS label, id FROM articles WHERE status = 'PENDING' AND created_at < NOW() - INTERVAL '7 days'", "noi-dung.html#bai-bao"));
+                "SELECT title AS label, id FROM articles WHERE status = 'PENDING' AND created_at < NOW() - INTERVAL '7 days'", "duyet-bai-bao.html"));
         checks.add(check("project_no_leader", "Dự án", "Dự án chưa gắn Leader phụ trách", "warn",
                 "SELECT title AS label, id FROM projects WHERE leader_user_id IS NULL", null));
         checks.add(check("project_no_member", "Dự án", "Dự án chưa có người tham gia", "info",
@@ -369,11 +369,11 @@ public final class ContentAdminController {
         checks.add(check("profile_missing", "Hồ sơ công khai", "Hồ sơ công khai thiếu ảnh hoặc email", "warn",
                 "SELECT full_name AS label, id FROM members WHERE avatar_url IS NULL OR avatar_url = '' OR email IS NULL OR email = ''", null));
         checks.add(check("event_past_open", "Sự kiện", "Sự kiện đã qua nhưng vẫn mở đăng ký", "warn",
-                "SELECT title AS label, id FROM events WHERE event_date < CURRENT_DATE AND is_open", "noi-dung.html#su-kien"));
+                "SELECT title AS label, id FROM events WHERE event_date < CURRENT_DATE AND is_open", "su-kien.html"));
         checks.add(check("candidate_no_contact", "Thí sinh tiềm năng", "Thí sinh chưa có email lẫn số điện thoại", "error",
-                "SELECT full_name AS label, id FROM candidates WHERE (email IS NULL OR email = '') AND (phone IS NULL OR phone = '') AND stage NOT IN ('LOST','ENROLLED')", "noi-dung.html#thi-sinh"));
+                "SELECT full_name AS label, id FROM candidates WHERE (email IS NULL OR email = '') AND (phone IS NULL OR phone = '') AND stage NOT IN ('LOST','ENROLLED')", "thi-sinh.html"));
         checks.add(check("candidate_stale", "Thí sinh tiềm năng", "Thí sinh \"Mới\" quá 14 ngày chưa liên hệ", "info",
-                "SELECT full_name AS label, id FROM candidates WHERE stage = 'NEW' AND last_contact_at IS NULL AND created_at < NOW() - INTERVAL '14 days'", "noi-dung.html#thi-sinh"));
+                "SELECT full_name AS label, id FROM candidates WHERE stage = 'NEW' AND last_contact_at IS NULL AND created_at < NOW() - INTERVAL '14 days'", "thi-sinh.html"));
         long errors = checks.stream().filter(c -> "error".equals(c.get("level"))).mapToLong(c -> (long) c.get("count")).sum();
         long warns = checks.stream().filter(c -> "warn".equals(c.get("level"))).mapToLong(c -> (long) c.get("count")).sum();
         if ("1".equals(ctx.q("log"))) AuditService.action(ctx, "DATA_CHECK", "SYSTEM", null, Map.of("errors", errors, "warnings", warns), "Chạy kiểm tra toàn bộ dữ liệu");

@@ -54,7 +54,7 @@ public final class ConfigDefaults {
                 {"email":"lienhe@metamindcrew.vn","phone":"0904 821 956","phoneOwner":"Nguyễn Minh Anh","hours":"Thứ 2 – Thứ 7 • 08:30 – 20:00",
                  "facebook":"https://fb.com/metamindcrew.vn","zalo":"https://zalo.me/g/metamindcrew","telegram":"https://t.me/metamindcrew_official",
                  "tiktok":"https://www.tiktok.com/@metamindcrew.vn"}""", "CONTENT", "Thông tin liên hệ", "Email, số điện thoại, mạng xã hội trên trang Liên hệ");
-        cj("stats_override", "{\"schools\": 14, \"membersLabel\": \"160+\"}", "CONTENT", "Số liệu hiển thị", "Số trường kết nối, nhãn số thành viên trên Trang chủ");
+        cj("stats_override", "{}", "CONTENT", "Số liệu hiển thị", "Số trường kết nối, nhãn số thành viên trên Trang chủ");
     }
 
     private ConfigDefaults() {}

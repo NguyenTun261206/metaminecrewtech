@@ -1,0 +1,286 @@
+"""
+Tách trang quản trị theo sơ đồ chức năng (draw.io): MỖI CHỨC NĂNG MỘT TRANG.
+- Khung trang (sidebar, thanh trên, phông chữ) lấy từ màn Stitch "Admin: Tổng quan".
+- Các khối đã thiết kế trong Stitch (Quản lý thành viên, Duyệt bài báo, Cấu hình AI…) được tách nguyên khối sang trang riêng.
+- Chức năng chưa có màn Stitch (Lượt truy cập, Báo cáo lãnh đạo, Kiểm tra trợ lý AI…) dựng theo cùng kiểu thẻ.
+Được gọi từ build_frontend.py (chạy: python design/build_frontend.py).
+"""
+import html as _html
+import re
+
+# (nhóm, [(file, tiêu đề, icon, nhóm quyền cần (cách nhau bởi dấu cách), script)])
+GROUPS = [
+    ("Tổng quan", [
+        ("index.html", "Tổng quan", "dashboard", "ANALYTICS", "tong-quan"),
+        ("luot-truy-cap.html", "Lượt truy cập", "monitoring", "ANALYTICS", "luot-truy-cap"),
+        ("bao-cao.html", "Báo cáo lãnh đạo", "summarize", "LEADER_REPORT", "bao-cao"),
+        ("tin-nhan.html", "Tin nhắn & lịch hẹn", "forum", "MESSAGE_MANAGE APPOINTMENT_MANAGE", "tin-nhan"),
+    ]),
+    ("Người dùng", [
+        ("thanh-vien.html", "Quản lý thành viên", "group", "STAFF_VIEW", "thanh-vien"),
+        ("leader.html", "Quản lý Leader", "verified_user", "STAFF_VIEW", "leader"),
+        ("duyet-leader.html", "Duyệt Leader", "how_to_reg", "STAFF_VIEW", "duyet-leader"),
+    ]),
+    ("Nội dung & dữ liệu", [
+        ("duyet-bai-bao.html", "Duyệt bài báo", "article", "ARTICLE_REVIEW", "duyet-bai-bao"),
+        ("su-kien.html", "Quản lý sự kiện", "event", "EVENT_MANAGE", "su-kien"),
+        ("thi-sinh.html", "Thí sinh tiềm năng", "school", "PROSPECT_MANAGE", "thi-sinh"),
+        ("kiem-tra-du-lieu.html", "Kiểm tra dữ liệu", "rule", "DATA_CHECK", "kiem-tra-du-lieu"),
+        ("nhap-lieu.html", "Nhập dữ liệu nhanh bằng AI", "upload_file", "IMPORT_DATA", "nhap-lieu"),
+    ]),
+    ("Trí tuệ nhân tạo", [
+        ("quan-ly-ai.html", "Quản lý AI", "smart_toy", "AI_CONFIG", "quan-ly-ai"),
+        ("cau-hinh-ai.html", "Cấu hình AI", "tune", "AI_CONFIG", "cau-hinh-ai"),
+        ("kiem-tra-ai.html", "Kiểm tra trợ lý AI", "fact_check", "AI_CHECK", "kiem-tra-ai"),
+    ]),
+    ("Hệ thống", [
+        ("dieu-khien.html", "Điều khiển hệ thống", "toggle_on", "CONFIG SITE_BANNER", "dieu-khien"),
+        ("sao-luu.html", "Sao lưu & lịch sử", "backup", "BACKUP REVISION_RESTORE", "sao-luu"),
+        ("nhat-ky.html", "Nhật ký hệ thống", "receipt_long", "AUDIT_VIEW", "nhat-ky"),
+        ("nhat-ky-thao-tac.html", "Nhật ký thao tác", "history", "AUDIT_VIEW", "nhat-ky"),
+    ]),
+]
+PAGES = [p for _, items in GROUPS for p in items]
+
+CARD = "p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
+BTN_PRIMARY = ("inline-flex items-center justify-center gap-gutter-xs px-gutter-md h-10 rounded bg-light-primary text-light-on-primary "
+               "font-label text-label-md transition-colors duration-state-change hover:bg-light-primary-container whitespace-nowrap shrink-0")
+BTN_SECONDARY = ("inline-flex items-center justify-center gap-gutter-xs px-gutter-md h-10 rounded border border-light-outline-variant "
+                 "bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap shrink-0")
+
+
+def esc(s):
+    return _html.escape(s, quote=True)
+
+
+def card(title, desc, inner, right="", label=None, extra=""):
+    return ('<section aria-label="%s" class="%s%s">\n' % (esc(label or title), CARD, extra) +
+            '  <div class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">\n'
+            '    <div class="flex flex-col gap-gutter-xs">\n'
+            '      <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">%s</h2>\n'
+            '      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">%s</p>\n'
+            '    </div>%s\n  </div>\n%s\n</section>' % (esc(title), esc(desc), right, inner))
+
+
+def button(id_, icon, text, primary=True, attrs=""):
+    return ('<button type="button" id="%s"%s class="%s"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span>'
+            '<span data-design-text-token="label-md">%s</span></button>' % (id_, attrs, BTN_PRIMARY if primary else BTN_SECONDARY, icon, esc(text)))
+
+
+def loading(id_, tag="div", cls="flex flex-col gap-gutter-sm"):
+    return '<%s id="%s" class="%s"><p class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></%s>' % (tag, id_, cls, tag)
+
+
+def table(tbody_id, headers):
+    th = "".join('<th class="py-3 %s font-label text-label-sm%s">%s</th>' % (
+        "pr-gutter-md" if i == 0 else "pl-gutter-md" if i == len(headers) - 1 else "px-gutter-md",
+        " text-right" if (i == len(headers) - 1 and h.startswith(">")) else "", esc(h.lstrip(">"))) for i, h in enumerate(headers))
+    return ('<div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-light-outline-variant text-light-on-surface-variant">'
+            + th + '</tr></thead><tbody id="%s" class="divide-y divide-light-outline-variant"></tbody></table></div>' % tbody_id)
+
+
+# ------------------------------------------------------------------ điều hướng
+def nav_desktop(current):
+    out = ['<nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-md">']
+    for group, items in GROUPS:
+        out.append('<div class="flex flex-col gap-0.5" data-nav-group>')
+        out.append('<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">%s</span>' % esc(group))
+        for f, title, icon, perm, _ in items:
+            on = f == current
+            cls = ("flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change " +
+                   ("border-light-outline-variant bg-light-surface-container-lowest text-light-primary" if on
+                    else "border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"))
+            out.append('<a href="%s"%s data-perm="%s" class="%s"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span>'
+                       '<span data-design-text-token="label-md">%s</span></a>' % (f, ' aria-current="page"' if on else "", perm, cls, icon, esc(title)))
+        out.append('</div>')
+    out.append('</nav>')
+    return "\n".join(out)
+
+
+def nav_mobile(current):
+    out = ['<div id="mobile-nav-drawer" hidden class="lg:hidden border-t border-light-outline-variant px-gutter-md py-gutter-md bg-light-surface-container-low flex flex-col gap-gutter-sm max-h-[75vh] overflow-y-auto">']
+    for group, items in GROUPS:
+        out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">%s</span>' % esc(group))
+        for f, title, icon, perm, _ in items:
+            on = f == current
+            out.append('<a href="%s"%s data-perm="%s" class="px-gutter-sm py-2 rounded font-label text-label-md %s"><span data-design-text-token="label-md">%s</span></a>' % (
+                f, ' aria-current="page"' if on else "", perm,
+                "bg-light-surface-container-lowest border border-light-outline-variant text-light-primary" if on else "text-light-on-surface-variant", esc(title)))
+        out.append('</div>')
+    out.append('<a href="../index.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-secondary"><span data-design-text-token="label-md">Xem trang công khai</span></a>')
+    out.append('</div>')
+    return "\n".join(out)
+
+
+# ------------------------------------------------------------------ tiện ích cắt khối
+def block(html, start, end_tag):
+    s = html.find(start)
+    if s < 0:
+        raise ValueError("Không tìm thấy " + start[:60])
+    depth = 0
+    for m in re.finditer(r"<(/?)%s\b[^>]*>" % end_tag, html[s:]):
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return s, s + m.end()
+    raise ValueError("Thẻ không đóng " + start[:60])
+
+
+def section_by_heading(html, heading):
+    """Khối <section> chứa tiêu đề h2 = heading (lấy nguyên thiết kế Stitch)."""
+    h = html.find('>%s</h2>' % heading)
+    if h < 0:
+        raise ValueError("Không có khối: " + heading)
+    s = html.rfind("<section", 0, h)
+    _, e = _block_at(html, s, "section")
+    return html[s:e]
+
+
+def _block_at(html, s, tag):
+    depth = 0
+    for m in re.finditer(r"<(/?)%s\b[^>]*>" % tag, html[s:]):
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return s, s + m.end()
+    raise ValueError("Thẻ không đóng")
+
+
+def full_width(sec):
+    """Bỏ lg:col-span-* (khối được đặt một mình trên trang riêng)."""
+    return re.sub(r"\blg:col-span-\d+\s*", "", sec, count=1)
+
+
+def header_button(html, id_):
+    i = html.find('id="%s"' % id_)
+    s = html.rfind("<button", 0, i)
+    _, e = _block_at(html, s, "button")
+    return html[s:e]
+
+
+# ------------------------------------------------------------------ dựng trang
+def frame(template, current, title, actions, main_inner, script):
+    """Đổ nội dung vào khung trang Tổng quan (sidebar, thanh trên, script)."""
+    h = template
+    h = re.sub(r"<title>.*?</title>", "<title>Admin: %s — Meta-mind-crew</title>" % esc(title), h, count=1, flags=re.S)
+    h = re.sub(r'data-page="admin-[\w-]+"', 'data-page="admin-%s"' % script, h, count=1)
+    s, e = block(h, '<nav aria-label="Điều hướng quản trị"', "nav")
+    h = h[:s] + nav_desktop(current) + h[e:]
+    s, e = block(h, '<div id="mobile-nav-drawer"', "div")
+    h = h[:s] + nav_mobile(current) + h[e:]
+    h = re.sub(r'(<h1 [^>]*>).*?(</h1>)', lambda m: m.group(1) + esc(title) + m.group(2), h, count=1, flags=re.S)
+    if current != "index.html":
+        s, e = block(h, '<div class="flex items-center gap-gutter-sm shrink-0">', "div")
+        h = h[:s] + '<div class="flex flex-wrap items-center justify-end gap-gutter-sm shrink-0">' + actions + '</div>' + h[e:]
+        s, e = block(h, "<main ", "main")
+        open_tag = h[s:h.find(">", s) + 1]
+        h = h[:s] + open_tag + "\n" + main_inner + "\n</main>" + h[e:]
+        h = h.replace('<script src="../assets/js/admin/tong-quan.js"></script>', '<script src="../assets/js/admin/%s.js"></script>' % script)
+    # Sidebar cuộn được khi nhiều mục
+    h = h.replace('<aside class="hidden lg:flex w-64 shrink-0 flex-col justify-between',
+                  '<aside class="hidden lg:flex w-64 shrink-0 flex-col justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto', 1)
+    return h
+
+
+def build(stitch):
+    """stitch: {'tong-quan': html, 'thanh-vien': html, 'noi-dung': html, 'he-thong': html} (đã qua build_frontend)."""
+    tq, tv, nd, ht = stitch["tong-quan"], stitch["thanh-vien"], stitch["noi-dung"], stitch["he-thong"]
+    pages = {}
+
+    # ---- Tổng quan: giữ nguyên màn Stitch, chỉ thay điều hướng
+    pages["index.html"] = frame(tq, "index.html", "Tổng quan", "", "", "tong-quan")
+
+    pages["luot-truy-cap.html"] = (
+        "Lượt truy cập", '<div id="visit-days" role="group" aria-label="Khoảng thời gian" class="flex flex-wrap gap-gutter-xs"></div>',
+        '<div id="visit-kpi" class="grid grid-cols-2 xl:grid-cols-4 gap-gutter-md"><p class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>\n' +
+        card("Lượt xem theo ngày", "Cột đậm là ngày cao hơn mức trung bình", '<div id="visit-chart" class="flex items-end gap-1 h-48 pt-gutter-md overflow-x-auto"></div>',
+             '<span id="visit-avg" class="font-mono text-mono-sm text-light-primary tabular-nums"></span>') + "\n" +
+        '<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">' +
+        card("Trang được xem", "Lượt xem từng trang công khai", loading("visit-pages")) +
+        card("Nguồn truy cập", "Người truy cập đến từ đâu", loading("visit-sources")) +
+        card("Thiết bị", "Điện thoại, máy tính bảng hay máy tính", loading("visit-devices")) + "</div>\n" +
+        card("Giờ truy cập", "Phân bố lượt xem theo giờ trong ngày (giờ Việt Nam)", '<div id="visit-hours" class="flex items-end gap-0.5 h-32 overflow-x-auto"></div>'),
+        "luot-truy-cap")
+
+    pages["bao-cao.html"] = (
+        "Báo cáo lãnh đạo",
+        button("print-report-btn", "print", "In / Lưu PDF", False) + button("export-report-btn", "summarize", "Xuất báo cáo lãnh đạo", True, ' data-perm="REPORT_MANAGE"'),
+        '<div id="report-toast" hidden role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface"></div>\n' +
+        card("Báo cáo theo kỳ", "Chỉ số chính so với kỳ liền trước, phễu thí sinh, hoạt động Leader",
+             loading("leader-report"), '<div id="report-days" role="group" aria-label="Độ dài kỳ" class="flex flex-wrap gap-gutter-xs"></div>') + "\n" +
+        card("Gói báo cáo đã xuất", "Lịch sử các gói Báo cáo lãnh đạo, bấm trạng thái để chuyển Đang soạn → Sẵn sàng → Đã duyệt", loading("reports-list", "ul")),
+        "bao-cao")
+
+    msg = section_by_heading(tq, "Tin nhắn gửi Admin")
+    pages["tin-nhan.html"] = (
+        "Tin nhắn & lịch hẹn", "",
+        msg.replace('id="messages-list"', 'id="messages-list" data-full'),
+        "tin-nhan")
+
+    # ---- Người dùng (khối Stitch "Thành viên & Leader" tách làm 3 trang)
+    pages["thanh-vien.html"] = ("Quản lý thành viên", header_button(tv, "add-member-btn"), section_by_heading(tv, "Quản lý thành viên"), "thanh-vien")
+    pages["leader.html"] = ("Quản lý Leader", "", section_by_heading(tv, "Quản lý Leader"), "leader")
+    pages["duyet-leader.html"] = ("Duyệt Leader", "", section_by_heading(tv, "Duyệt đề xuất bổ nhiệm Leader"), "duyet-leader")
+
+    # ---- Nội dung & dữ liệu (khối Stitch "Nội dung & Sự kiện" tách làm 5 trang)
+    art = full_width(section_by_heading(nd, "Duyệt bài báo"))
+    pages["duyet-bai-bao.html"] = ("Duyệt bài báo", "", art, "duyet-bai-bao")
+    ev = full_width(section_by_heading(nd, "Quản lý sự kiện"))
+    pages["su-kien.html"] = ("Quản lý sự kiện", header_button(nd, "add-event-btn"), ev, "su-kien")
+    pages["thi-sinh.html"] = ("Thí sinh tiềm năng", "", section_by_heading(nd, "Thí sinh tiềm năng"), "thi-sinh")
+    pages["kiem-tra-du-lieu.html"] = ("Kiểm tra dữ liệu", "", full_width(section_by_heading(nd, "Kiểm tra dữ liệu")), "kiem-tra-du-lieu")
+    pages["nhap-lieu.html"] = ("Nhập dữ liệu nhanh bằng AI", "", full_width(section_by_heading(nd, "Nhập dữ liệu nhanh bằng AI")), "nhap-lieu")
+
+    # ---- Trí tuệ nhân tạo
+    ai = full_width(section_by_heading(ht, "Quản lý &amp; Kiểm tra trợ lý AI"))
+    ai = ai.replace(">Quản lý &amp; Kiểm tra trợ lý AI</h2>", ">Trạng thái trợ lý AI</h2>")
+    ai = re.sub(r'\s*<button id="ai-test-btn".*?</button>', "", ai, count=1, flags=re.S)
+    ai = ai.replace("justify-between gap-gutter-md", "gap-gutter-md", 1)
+    pages["quan-ly-ai.html"] = (
+        "Quản lý AI", button("ai-test-btn", "network_check", "Thử tất cả khóa", False) + button("add-key-btn", "key", "Thêm khóa API"),
+        ai + "\n" + card("Khóa API & mô hình", "Khóa được mã hóa trong cơ sở dữ liệu, chỉ hiện 4 ký tự đầu/cuối. Hệ thống dùng theo thứ tự ưu tiên và tự chuyển khóa khi lỗi.",
+                         loading("ai-keys", "ul")) + "\n" +
+        card("Lượt dùng AI 14 ngày", "Số lượt gọi, lỗi và độ trễ theo ngày, theo mô hình", loading("ai-usage")),
+        "quan-ly-ai")
+    cfg = full_width(section_by_heading(ht, "Cấu hình AI")).replace("justify-between gap-gutter-md", "gap-gutter-md", 1)
+    pages["cau-hinh-ai.html"] = ("Cấu hình AI", "", cfg, "cau-hinh-ai")
+    pages["kiem-tra-ai.html"] = (
+        "Kiểm tra trợ lý AI", button("ai-check-run", "play_arrow", "Kiểm tra phản hồi trợ lý AI ngay"),
+        '<div id="ai-check-status" role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface">Đang tải…</div>\n' +
+        card("Kết quả kiểm tra gần nhất", "Câu sai xếp trên cùng kèm câu trả lời thật để biết cần sửa dữ liệu hay hướng dẫn gì", loading("ai-check-results")) + "\n" +
+        card("Bộ câu hỏi chuẩn", "Trợ lý được hỏi lại các câu này khi bấm kiểm tra và tự động mỗi đêm. “a|b” nghĩa là có a hoặc b.",
+             loading("ai-questions", "ul"), button("add-question-btn", "add", "Thêm câu hỏi", False, ' data-perm="AI_CONFIG"')) + "\n" +
+        card("Lịch sử kiểm tra", "10 lượt kiểm tra gần nhất", loading("ai-check-history", "ul")),
+        "kiem-tra-ai")
+
+    # ---- Hệ thống
+    ctl = full_width(section_by_heading(ht, "Điều khiển hệ thống"))
+    pages["dieu-khien.html"] = ("Điều khiển hệ thống", "", ctl, "dieu-khien")
+    bk = full_width(section_by_heading(ht, "Sao lưu và lịch sử"))
+    toast = ('<div id="backup-toast" hidden role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface">'
+             '<span data-design-text-token="body-sm" id="backup-toast-text"></span></div>')
+    pages["sao-luu.html"] = ("Sao lưu & lịch sử", header_button(ht, "backup-now-btn"), toast + "\n" + bk, "sao-luu")
+    logs = section_by_heading(ht, "Nhật ký hệ thống &amp; Nhật ký thao tác")
+    pages["nhat-ky.html"] = (
+        "Nhật ký hệ thống", "",
+        logs.replace(">Nhật ký hệ thống &amp; Nhật ký thao tác</h2>", ">Nhật ký hệ thống</h2>")
+            .replace("Ghi nhận mọi thay đổi quyền hạn, duyệt nội dung và sự kiện hệ thống", "Việc máy tự chạy và sự kiện bảo mật: đăng nhập, đăng nhập sai, tạm khóa, sao lưu tự động, kiểm tra AI ban đêm")
+            .replace('<section ', '<section data-log-type="SYSTEM" ', 1),
+        "nhat-ky")
+    pages["nhat-ky-thao-tac.html"] = (
+        "Nhật ký thao tác", "",
+        logs.replace(">Nhật ký hệ thống &amp; Nhật ký thao tác</h2>", ">Nhật ký thao tác</h2>")
+            .replace("Ghi nhận mọi thay đổi quyền hạn, duyệt nội dung và sự kiện hệ thống", "Ai đã làm gì: tạo, sửa, khóa tài khoản, duyệt nội dung, đổi cấu hình… kèm giá trị cũ → mới")
+            .replace('<section ', '<section data-log-type="ACTION" ', 1),
+        "nhat-ky")
+
+    out = {}
+    for f, title, icon, perm, script in PAGES:
+        v = pages[f]
+        out[f] = v if isinstance(v, str) else frame(tq, f, v[0], v[1], v[2], v[3])
+        if script in ("thanh-vien", "leader"):  # hộp thoại tài khoản dùng chung
+            out[f] = out[f].replace('<script src="../assets/js/admin/%s.js"></script>' % script,
+                                    '<script src="../assets/js/admin/tai-khoan.js"></script>\n  <script src="../assets/js/admin/%s.js"></script>' % script)
+    # Trang nhóm cũ -> chuyển hướng (giữ liên kết cũ)
+    for old, new in (("noi-dung.html", "duyet-bai-bao.html"), ("he-thong.html", "dieu-khien.html")):
+        out[old] = ('<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0; url=%s">'
+                    '<title>Chuyển trang…</title></head><body><a href="%s">Chuyển tới trang quản trị</a></body></html>' % (new, new))
+    return out

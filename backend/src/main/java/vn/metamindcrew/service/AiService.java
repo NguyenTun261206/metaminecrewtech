@@ -56,7 +56,7 @@ public final class AiService {
     public static Result chat(String system, String user, double temperature, int maxTokens, boolean json) {
         if (!SettingsService.flag("ai_enabled", true)) throw new ApiException(503, "AI đang tắt trong Điều khiển hệ thống");
         List<AiKeyService.Key> keys = AiKeyService.active();
-        if (keys.isEmpty()) throw new ApiException(503, "Chưa có khóa AI. Admin thêm khóa ở Hệ thống › Quản lý AI");
+        if (keys.isEmpty()) throw new ApiException(503, "Chưa có khóa AI. Admin thêm khóa ở Quản lý AI");
         List<String> errors = new ArrayList<>();
         for (AiKeyService.Key k : keys) {
             for (String model : modelsFor(k)) {
