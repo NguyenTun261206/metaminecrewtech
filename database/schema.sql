@@ -376,3 +376,65 @@ CREATE TABLE IF NOT EXISTS ai_check_results (
 );
 CREATE INDEX IF NOT EXISTS idx_ai_check_results_run ON ai_check_results(run_id);
 ALTER TABLE ai_api_keys ADD COLUMN IF NOT EXISTS model VARCHAR(80);
+
+-- =====================================================================
+--  NÂNG CẤP v2 (12/2026): ảnh tải lên, khu vực thành viên, đăng ký sự kiện, tin nhắn 2 chiều
+-- =====================================================================
+
+-- Thông tin nội bộ của ứng dụng (KHÔNG nằm trong bản sao lưu)
+CREATE TABLE IF NOT EXISTS app_meta (
+    key             VARCHAR(60) PRIMARY KEY,
+    value           TEXT,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Ảnh tải lên (lưu trong CSDL vì ổ đĩa Render bị xóa sau mỗi lần deploy)
+CREATE TABLE IF NOT EXISTS media (
+    id              BIGSERIAL PRIMARY KEY,
+    mime            VARCHAR(40) NOT NULL CHECK (mime IN ('image/jpeg','image/png','image/webp','image/gif')),
+    data            BYTEA NOT NULL,
+    size_bytes      INT NOT NULL,
+    file_name       VARCHAR(200),
+    purpose         VARCHAR(30) NOT NULL DEFAULT 'OTHER',
+    uploaded_by     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Ảnh dự án
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+-- Thành viên tự sửa hồ sơ công khai -> chờ Admin/Leader duyệt
+CREATE TABLE IF NOT EXISTS profile_requests (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    member_id       BIGINT REFERENCES members(id) ON DELETE CASCADE,
+    data            JSONB NOT NULL,
+    status          VARCHAR(12) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED')),
+    review_note     TEXT,
+    reviewed_by     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at     TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_profile_requests_status ON profile_requests(status, created_at);
+
+-- Đăng ký tham gia sự kiện
+CREATE TABLE IF NOT EXISTS event_registrations (
+    id              BIGSERIAL PRIMARY KEY,
+    event_id        BIGINT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    user_id         BIGINT REFERENCES users(id) ON DELETE CASCADE,
+    full_name       VARCHAR(120) NOT NULL,
+    email           VARCHAR(160),
+    phone           VARCHAR(20),
+    school          VARCHAR(160),
+    note            VARCHAR(500),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (event_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_event_registrations_event ON event_registrations(event_id);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS capacity INT;
+
+-- Tin nhắn 2 chiều: Admin trả lời thành viên
+ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS reply TEXT;
+ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
+ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS replied_by BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS reply_seen BOOLEAN NOT NULL DEFAULT FALSE;

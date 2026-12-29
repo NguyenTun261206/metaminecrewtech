@@ -19,7 +19,8 @@ public final class BackupService {
     /** Thứ tự bảng theo quan hệ khóa ngoại (cha trước, con sau). */
     static final List<String> TABLES = List.of(
             "users", "members", "projects", "project_members", "articles", "article_members",
-            "events", "candidates", "leader_nominations", "admin_messages", "appointments", "reports", "settings");
+            "events", "candidates", "leader_nominations", "admin_messages", "appointments", "reports", "settings",
+            "media", "profile_requests", "event_registrations");
 
     private static final int KEEP = 14;
 

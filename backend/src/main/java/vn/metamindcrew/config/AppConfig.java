@@ -51,7 +51,7 @@ public final class AppConfig {
         this.encryptionSecret = env("SECRET_ENCRYPTION_KEY", secret);
 
         this.corsOrigins = Arrays.stream(env("CORS_ORIGINS", "*").split(","))
-                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+                .map(s -> s.trim().replaceAll("/+$", "").toLowerCase()).filter(s -> !s.isEmpty()).toList();
 
         this.aiApiUrl = trimSlash(env("AI_API_URL", env("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")));
         this.aiApiKey = env("AI_API_KEY", "");

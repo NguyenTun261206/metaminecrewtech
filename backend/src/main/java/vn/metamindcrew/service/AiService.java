@@ -211,31 +211,43 @@ public final class AiService {
 
     static String keywordAnswer(String q) {
         String l = norm(q);
-        if (l.contains("dang ky") || l.contains("tham gia")) {
-            return "Bạn chọn \"Đăng ký vào cộng đồng\", điền họ tên, tên đăng nhập, email và mật khẩu, rồi đăng nhập để nhận hướng dẫn tham gia nhóm.";
+        if (l.contains("dang ky") || l.contains("tham gia") || l.contains("gia nhap")) {
+            return SettingsService.flag("registration_open", true)
+                    ? "Bạn chọn \"Đăng ký vào cộng đồng\" ở góc trên, điền họ tên, tên đăng nhập, email và mật khẩu. Đăng ký xong bạn vào trang \"Tài khoản của tôi\" để tạo hồ sơ, gửi bài báo và đăng ký sự kiện."
+                    : "Cổng đăng ký thành viên mới đang tạm đóng. Bạn liên hệ ban điều phối ở trang Liên hệ để được hướng dẫn.";
         }
-        if (l.contains("lien he") || l.contains("email") || l.contains("so dien thoai") || l.contains("hotline")) {
+        if (l.contains("lien he") || l.contains("email") || l.contains("so dien thoai") || l.contains("hotline") || l.contains("zalo")) {
             JsonNode c = SettingsService.get("contact");
-            return "Bạn có thể liên hệ ban điều phối qua email " + (c == null ? "lienhe@metamindcrew.vn" : c.path("email").asText())
-                    + (c == null ? "" : " hoặc số " + c.path("phone").asText()) + ".";
+            String email = c == null ? "" : c.path("email").asText(""), phone = c == null ? "" : c.path("phone").asText("");
+            if (email.isEmpty() && phone.isEmpty()) return "Bạn xem thông tin liên hệ ở trang Liên hệ, hoặc đăng nhập rồi nhắn tin cho Admin ở trang Tài khoản của tôi.";
+            return "Bạn có thể liên hệ ban điều phối" + (email.isEmpty() ? "" : " qua email " + email) + (phone.isEmpty() ? "" : (email.isEmpty() ? " qua" : " hoặc") + " số " + phone)
+                    + ". Thành viên đã đăng nhập cũng có thể nhắn tin cho Admin ở trang Tài khoản của tôi.";
         }
-        if (l.contains("su kien") || l.contains("workshop") || l.contains("talkshow")) {
-            var rows = Database.query("SELECT title, event_date FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 3");
-            if (rows.isEmpty()) return "Hiện chưa có sự kiện sắp diễn ra.";
-            StringBuilder sb = new StringBuilder("Các sự kiện sắp tới: ");
-            for (var r : rows) sb.append(r.get("title")).append(" (").append(r.get("eventDate")).append("); ");
-            return sb.toString();
+        if (l.contains("su kien") || l.contains("workshop") || l.contains("talkshow") || l.contains("lich")) {
+            var rows = Database.query("SELECT title, event_date, location FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 3");
+            if (rows.isEmpty()) return "Hiện chưa có sự kiện sắp diễn ra. Bạn theo dõi trang Sự kiện nhé.";
+            StringBuilder sb = new StringBuilder("Các sự kiện sắp tới:");
+            for (var r : rows) sb.append("\n- ").append(r.get("title")).append(" (").append(r.get("eventDate")).append(r.get("location") == null ? "" : ", " + r.get("location")).append(")");
+            return sb.append("\nĐăng ký tham gia ở trang Sự kiện.").toString();
         }
         if (l.contains("du an")) {
-            StringBuilder sb = new StringBuilder("Các dự án tiêu biểu: ");
-            for (var r : Database.query("SELECT title FROM projects WHERE is_published ORDER BY sort_order LIMIT 6")) sb.append(r.get("title")).append("; ");
+            var rows = Database.query("SELECT title FROM projects WHERE is_published ORDER BY sort_order LIMIT 6");
+            if (rows.isEmpty()) return "Các dự án đang được cập nhật, bạn quay lại trang Dự án sau nhé.";
+            StringBuilder sb = new StringBuilder("Một số dự án của cộng đồng: ");
+            for (var r : rows) sb.append(r.get("title")).append("; ");
             return sb.append("xem chi tiết ở trang Dự án.").toString();
         }
-        for (var m : Database.query("SELECT full_name, position FROM members WHERE is_key_member")) {
-            if (l.contains(norm((String) m.get("position")))) return m.get("fullName") + " phụ trách vai trò " + m.get("position") + ".";
+        if (l.contains("bai bao")) return "Các bài báo nhắc tới thành viên và dự án ở trang Bài báo. Thành viên có thể gửi bài mới ở trang Tài khoản của tôi.";
+        for (var m : Database.query("SELECT full_name, position FROM members WHERE is_key_member AND position IS NOT NULL AND position <> ''")) {
+            String pos = norm((String) m.get("position"));
+            if (pos.length() > 3 && l.contains(pos)) return m.get("fullName") + " phụ trách vai trò " + m.get("position") + ".";
         }
-        return "Trợ lý AI chưa sẵn sàng nên mình chỉ trả lời được câu hỏi cơ bản (đăng ký, liên hệ, sự kiện, dự án, người phụ trách). Bạn hãy liên hệ ban điều phối để được hỗ trợ thêm.";
+        if (l.contains("la gi") || l.contains("gioi thieu") || l.contains("meta mind") || l.contains("metamind") || l.contains("cong dong")) {
+            return "Meta-mind-crew là cộng đồng sinh viên đa lĩnh vực, kết nối nhiều trường để chia sẻ kiến thức và cùng làm dự án thực tế. Bạn xem đội ngũ ở trang Giới thiệu, các dự án ở trang Dự án.";
+        }
+        return "Mình chỉ trả lời được câu hỏi cơ bản (giới thiệu, đăng ký, liên hệ, sự kiện, dự án, bài báo). Bạn có thể hỏi lại cụ thể hơn hoặc liên hệ ban điều phối ở trang Liên hệ.";
     }
+
 
     /** Chữ thường, bỏ dấu (so khớp tiếng Việt). */
     public static String norm(String s) {

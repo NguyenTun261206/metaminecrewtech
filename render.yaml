@@ -17,7 +17,7 @@ services:
       - key: APP_SECRET             # bí mật máy chủ: mã hóa khóa AI, băm mã người truy cập (không đổi sau khi chạy)
         generateValue: true
       - key: CORS_ORIGINS
-        value: https://metamindcrew-web.onrender.com,https://metamindcrew.tech,https://www.metamindcrew.tech
+        value: https://duannguyentuan.id.vn,https://www.duannguyentuan.id.vn,https://metamindcrew-web.onrender.com,https://metamindcrew.tech,https://www.metamindcrew.tech
       - key: ADMIN_USERNAME
         value: admin
       - key: ADMIN_INITIAL_PASSWORD  # mật khẩu Admin lần đầu (đổi sau khi đăng nhập)

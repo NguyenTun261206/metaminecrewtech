@@ -22,6 +22,8 @@ GROUPS = [
         ("duyet-leader.html", "Duyệt Leader", "how_to_reg", "STAFF_VIEW", "duyet-leader"),
     ]),
     ("Nội dung & dữ liệu", [
+        ("ho-so-cong-khai.html", "Hồ sơ công khai", "badge", "CONTENT_MANAGE PROFILE_REVIEW", "ho-so-cong-khai"),
+        ("du-an.html", "Quản lý dự án", "workspaces", "CONTENT_MANAGE", "du-an"),
         ("duyet-bai-bao.html", "Duyệt bài báo", "article", "ARTICLE_REVIEW", "duyet-bai-bao"),
         ("su-kien.html", "Quản lý sự kiện", "event", "EVENT_MANAGE", "su-kien"),
         ("thi-sinh.html", "Thí sinh tiềm năng", "school", "PROSPECT_MANAGE", "thi-sinh"),
@@ -221,6 +223,18 @@ def build(stitch):
     pages["duyet-leader.html"] = ("Duyệt Leader", "", section_by_heading(tv, "Duyệt đề xuất bổ nhiệm Leader"), "duyet-leader")
 
     # ---- Nội dung & dữ liệu (khối Stitch "Nội dung & Sự kiện" tách làm 5 trang)
+    pages["ho-so-cong-khai.html"] = (
+        "Hồ sơ công khai", button("add-profile-btn", "person_add", "Thêm hồ sơ", True, ' data-perm="CONTENT_MANAGE"'),
+        card("Hồ sơ thành viên gửi chờ duyệt", "Thành viên tự sửa hồ sơ ở trang Tài khoản của tôi; duyệt xong mới hiện trên trang Giới thiệu",
+             loading("profile-requests", "ul"), '<div id="request-tabs" role="group" aria-label="Trạng thái" class="flex flex-wrap gap-gutter-xs"></div>') + "\n" +
+        card("Hồ sơ đang có", "Thành viên chủ chốt hiện ở Trang chủ và trang Giới thiệu. Kéo số thứ tự nhỏ lên trước.", loading("profiles-list", "ul")),
+        "ho-so-cong-khai")
+    pages["du-an.html"] = (
+        "Quản lý dự án", button("add-project-btn", "add", "Thêm dự án"),
+        card("Dự án", "Dự án hiện ở trang Dự án công khai: ảnh, lĩnh vực, năm, Leader phụ trách và người tham gia", loading("projects-list", "ul"),
+             '<div id="project-tabs" role="group" aria-label="Lọc" class="flex flex-wrap gap-gutter-xs"></div>'),
+        "du-an")
+
     art = full_width(section_by_heading(nd, "Duyệt bài báo"))
     pages["duyet-bai-bao.html"] = ("Duyệt bài báo", "", art, "duyet-bai-bao")
     ev = full_width(section_by_heading(nd, "Quản lý sự kiện"))

@@ -21,12 +21,13 @@
     var members = p.members || [];
     return '<article data-category="' + esc(p.category) + '" data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="project-card h-full flex flex-col justify-between gap-gutter-lg p-gutter-lg md:p-gutter-xl rounded-md border border-light-outline-variant bg-light-surface-container-lowest">' +
       '<div class="flex flex-col gap-gutter-md">' +
+      (p.imageUrl ? '<img src="' + esc(ui.mediaUrl(p.imageUrl)) + '" alt="' + esc(p.title) + '" loading="lazy" class="w-full aspect-[16/9] object-cover rounded border border-light-outline-variant">' : '') +
       '<div class="flex items-center justify-between gap-gutter-sm">' +
       '<span data-component-id="badge-status" class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-sm border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-sm"><span data-design-text-token="label-sm">' + esc(p.categoryLabel) + '</span></span>' +
       '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">' + esc(p.year || '') + '</span></div>' +
       '<h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">' + esc(p.title) + '</h2>' +
       '<div class="flex flex-col gap-gutter-xs"><h3 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Thông tin dự án phát triển</h3>' +
-      '<p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">' + esc(p.description) + '</p></div>' +
+      '<p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">' + esc(p.description || '') + '</p></div>' +
       '<div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">' +
       '<div class="flex items-center justify-between gap-gutter-sm"><h3 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Thành viên tham gia</h3>' +
       '<span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Chức năng đảm nhận</span></div>' +

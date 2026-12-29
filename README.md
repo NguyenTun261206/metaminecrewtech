@@ -147,6 +147,20 @@ Route chỉ khai báo **nhóm quyền**; bảng vai trò ↔ nhóm quyền nằm
 
 Menu bên trái tự ẩn mục không có quyền (Leader chỉ thấy các trang của mình). Khung trang lấy từ màn Stitch "Admin: Tổng quan"; các khối đã thiết kế trong Stitch được tách nguyên sang trang riêng bằng `design/build_admin.py`.
 
+### Phía thành viên và khách (bản v2)
+
+| Trang | Dành cho | Chức năng |
+|---|---|---|
+| `su-kien.html` Sự kiện | Mọi người | Sự kiện sắp diễn ra / đã qua; thành viên bấm đăng ký, hủy đăng ký; giới hạn số chỗ |
+| `tai-khoan.html` Tài khoản của tôi | Thành viên đã đăng nhập | Tổng quan việc cần làm; sửa thông tin + ảnh đại diện; **hồ sơ công khai** (gửi bản sửa, Admin/Leader duyệt rồi mới hiện); bài báo đã gửi (sửa và gửi lại khi bị yêu cầu sửa); sự kiện đã đăng ký; tin nhắn hai chiều với Admin; đổi mật khẩu, xem thiết bị đang đăng nhập |
+| Chatbot "Hỏi trợ lý" | Mọi trang công khai | Trả lời từ dữ liệu thật (thành viên, dự án, bài báo, sự kiện, liên hệ). Có khóa AI thì dùng AI, chưa có thì trả lời theo bộ quy tắc. Bật/tắt ở Điều khiển hệ thống › "Trợ lý hỏi đáp thành viên mới" |
+
+Ảnh tải lên (ảnh đại diện, hồ sơ, dự án) được thu nhỏ ngay trên trình duyệt rồi lưu trong database (bảng `media`), vì ổ đĩa Render bị xóa sau mỗi lần deploy. Chỉ nhận JPG/PNG/WebP/GIF thật, tối đa 2MB.
+
+**Xóa toàn bộ dữ liệu:** Admin vào Sao lưu & lịch sử › "Xóa toàn bộ dữ liệu…", gõ `XOA TOAN BO DU LIEU`. Hệ thống tự sao lưu trước, giữ lại tài khoản Admin, cấu hình, khóa AI, bản sao lưu và nhật ký.
+
+**Nâng cấp lên v2 tự dọn dữ liệu cũ:** lần đầu backend v2 khởi động với `SEED_DEMO_DATA=false`, nếu database còn dữ liệu cũ (dữ liệu mẫu bản trước) thì hệ thống tự sao lưu rồi xóa toàn bộ, chỉ giữ tài khoản Admin. Việc này chỉ chạy **một lần** (đánh dấu ở bảng `app_meta`).
+
 **Dữ liệu mẫu:** mặc định không nạp (`SEED_DEMO_DATA=false`): database mới chỉ có tài khoản Admin. Muốn xem thử với dữ liệu từ thiết kế thì đặt `SEED_DEMO_DATA=true` cho một database trống.
 
 ## 8. Sửa giao diện

@@ -54,3 +54,16 @@ API cần đăng nhập gửi header `Authorization: Bearer <token>` (token nh�
 - **Sao lưu** `BACKUP`: `GET|POST /api/admin/backups`, `POST /api/admin/backups/{id}/restore` `{confirm: true}`, `GET .../download`, `DELETE /api/admin/backups/{id}`
 - **Lịch sử thay đổi** `REVISION_RESTORE`: `GET /api/admin/revisions?table=&key=&q=`, `POST /api/admin/revisions/{id}/restore`
 - **Nhật ký** `AUDIT_VIEW` (Leader chỉ thấy thao tác của mình): `GET /api/admin/logs?type=ACTION|SYSTEM&action=&actor=&from=&to=&q=&limit=&offset=`, `GET /api/admin/logs/export` (.csv)
+
+## Bản v2: ảnh, thành viên, sự kiện, chatbot
+- **Ảnh:** `POST /api/media` `{dataBase64, fileName, purpose: AVATAR|PROFILE|PROJECT|OTHER}` (đăng nhập; JPG/PNG/WebP/GIF ≤ 2MB) → `{url: "/api/media/{id}"}`; `GET /api/media/{id}` (công khai)
+- **Tài khoản của tôi** (đăng nhập): `GET /api/me/overview`, `GET /api/me/sessions`, `POST /api/me/sessions/logout-others`,
+  `POST|DELETE /api/me/profile-request` (gửi / rút bản sửa hồ sơ công khai), `GET /api/me/articles`, `PUT /api/me/articles/{id}` (sửa khi chờ duyệt / bị yêu cầu sửa),
+  `GET /api/me/events`, `GET /api/me/messages` (kèm trả lời của Admin)
+- **Sự kiện:** `GET /api/public/events?scope=past` (kèm `registered`, `capacity`, `mine[]`), `GET /api/public/events/{id}`, `POST|DELETE /api/events/{id}/register` `{phone, note}`;
+  Admin (`EVENT_MANAGE`): `GET /api/admin/events/{id}/registrations`, `.../registrations/export` (.xlsx), `DELETE .../registrations/{rid}`
+- **Duyệt hồ sơ** (`PROFILE_REVIEW`): `GET /api/admin/profile-requests?status=`, `POST .../{id}/approve` `{isKeyMember, note}`, `POST .../{id}/reject` `{note}`
+- **Tin nhắn:** `GET /api/admin/messages?filter=unread`, `POST /api/admin/messages/read-all`, `POST /api/admin/messages/{id}/reply` `{reply}` (`MESSAGE_MANAGE`)
+- **Báo cáo:** `GET /api/admin/reports` (`LEADER_REPORT`)
+- **Xóa toàn bộ dữ liệu** (Admin): `POST /api/admin/system/reset-data` `{confirm: "XOA TOAN BO DU LIEU"}`
+- **Chatbot:** `POST /api/assistant/ask` `{question}` (công khai, giới hạn tần suất theo IP)

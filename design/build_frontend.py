@@ -118,6 +118,14 @@ def fix_links(html):
 def public_header(active):
     h = fix_links(HEADER_TPL)
     h = h.replace(DESK_ACTIVE, DESK_IDLE).replace(MOB_ACTIVE, MOB_IDLE)
+    # Thêm mục "Sự kiện" (trang công khai v2) sau "Bài Báo"
+    bb_d = '<a href="bai-bao.html" %s>\n              <span data-design-text-token="label-md">Bài Báo</span>\n            </a>' % DESK_IDLE
+    bb_m = '<a href="bai-bao.html" %s>\n              <span data-design-text-token="label-lg">Bài Báo</span>\n            </a>' % MOB_IDLE
+    h = h.replace(bb_d, bb_d + '\n            <a href="su-kien.html" %s>\n              <span data-design-text-token="label-md">Sự kiện</span>\n            </a>' % DESK_IDLE, 1)
+    h = h.replace(bb_m, bb_m + '\n            <a href="su-kien.html" %s>\n              <span data-design-text-token="label-lg">Sự kiện</span>\n            </a>' % MOB_IDLE, 1)
+    if active == "su-kien":
+        h = h.replace('href="su-kien.html" %s' % DESK_IDLE, 'href="su-kien.html" %s' % DESK_ACTIVE, 1)
+        h = h.replace('href="su-kien.html" %s' % MOB_IDLE, 'href="su-kien.html" %s' % MOB_ACTIVE, 1)
     if active in ("trang-chu", "gioi-thieu", "du-an", "bai-bao", "lien-he"):
         target = LINKS["#" + active]
         h = h.replace('href="%s" %s' % (target, DESK_IDLE), 'href="%s" %s' % (target, DESK_ACTIVE), 1)
@@ -157,7 +165,7 @@ def build_public(src, dst, key):
                  ("../dang-nhap/DangNhap.html", "dang-nhap.html")]:
         html = html.replace('href="%s' % a, 'href="%s' % b)
     html = PAGE_FIX[key](html)
-    html = scripts(html, "", ["pages/%s.js" % key])
+    html = scripts(html, "", ["pages/%s.js" % key, "chatbot.js"])
     html = html.replace("<body ", '<body data-page="%s" ' % key, 1)
     return html
 
@@ -387,6 +395,11 @@ ADMIN_FIX = {"tong-quan": fix_overview, "thanh-vien": fix_members_admin, "noi-du
 def main():
     for src, (dst, key) in PUBLIC.items():
         write(dst, build_public(src, dst, key))
+    # Trang công khai v2 dựng trên khung trang Giới thiệu: Sự kiện, Tài khoản của tôi
+    import build_member
+    base = build_public("GioiThieu.html", "gioi-thieu.html", "gioi-thieu")
+    for name, html in build_member.build(base, public_header).items():
+        write(name, html)
     # Trang quản trị: mỗi chức năng trong sơ đồ draw.io là một trang (xem build_admin.py)
     import build_admin as split
     stitch = {key: build_admin(src, dst, key) for src, (dst, key) in ADMIN.items()}

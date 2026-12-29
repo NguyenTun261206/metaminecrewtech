@@ -35,6 +35,8 @@ public class Main {
         UserAdminController.register(router);
         ContentAdminController.register(router);
         SystemAdminController.register(router);
+        vn.metamindcrew.controller.MediaController.register(router);
+        vn.metamindcrew.controller.MemberController.register(router);
 
         new HttpApp(router, cfg).start();
         scheduleAutoBackup(cfg);

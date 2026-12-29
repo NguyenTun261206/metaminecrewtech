@@ -97,7 +97,7 @@ public class HttpApp {
         var h = ex.getResponseHeaders();
         if (cfg.corsOrigins.contains("*")) {
             h.set("Access-Control-Allow-Origin", "*");
-        } else if (origin != null && cfg.corsOrigins.contains(origin)) {
+        } else if (origin != null && cfg.corsOrigins.contains(origin.toLowerCase())) {
             h.set("Access-Control-Allow-Origin", origin);
             h.set("Vary", "Origin");
         }

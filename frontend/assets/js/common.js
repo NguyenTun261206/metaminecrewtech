@@ -43,6 +43,7 @@
   }
   /** Ảnh lưu dạng "assets/img/..." là tương đối với thư mục frontend. */
   function mediaUrl(u) {
+    if (u && /^\/api\/media\/\d+$/.test(u)) return window.MMC_CONFIG.API_BASE + u;  // ảnh tải lên nằm ở backend
     if (!u || /^(https?:|data:|\/)/i.test(u)) return u;
     return (/\/admin\//.test(location.pathname) ? '../' : '') + u;
   }
@@ -90,6 +91,8 @@
         var v = typeof o === 'object' ? o.value : o, t = typeof o === 'object' ? o.label : o;
         return '<option value="' + esc(v) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(t) + '</option>';
       }).join('') + '</select>';
+    } else if (f.type === 'image') {
+      return imageField(f.name, f.label, f.value, f.purpose);
     } else if (f.type === 'checkbox') {
       return '<label class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface"><input id="' + id + '" name="' + f.name + '" type="checkbox" class="w-4 h-4 rounded-sm border-light-outline text-light-primary focus:ring-light-primary"' + (val ? ' checked' : '') + '> ' + esc(f.label) + '</label>';
     } else {
@@ -118,6 +121,7 @@
       '</div></form></div>';
     document.body.appendChild(overlay);
     document.body.classList.add('mmc-no-scroll');
+    bindImageFields(overlay);
     var form = overlay.querySelector('form');
     var err = overlay.querySelector('[data-error]');
     function close() {
@@ -234,14 +238,17 @@
     var mob = document.querySelector('[data-auth-slot="mobile"]');
     var staff = user.role === 'ADMIN' || user.role === 'LEADER';
     var dashHref = staff ? prefix + 'admin/index.html' : prefix + 'dang-nhap.html';
+    var acc = '<a href="' + prefix + 'tai-khoan.html" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap">' +
+      '<img src="' + esc(mediaUrl(user.avatarUrl) || prefix + 'assets/img/avatar.svg') + '" alt="" class="w-6 h-6 rounded-full object-cover border border-light-outline-variant" onerror="this.src=\'' + prefix + 'assets/img/avatar.svg\'">' +
+      '<span class="max-w-[10rem] truncate">' + esc(user.fullName) + '</span></a>';
     if (desk) {
-      desk.innerHTML =
-        '<span class="hidden xl:inline font-label text-label-md text-light-on-surface-variant whitespace-nowrap">Xin chào, ' + esc(user.fullName) + '</span>' +
-        (staff ? '<a href="' + dashHref + '" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>Bảng quản trị</a>' : '') +
+      desk.innerHTML = acc +
+        (staff ? '<a href="' + dashHref + '" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>Quản trị</a>' : '') +
         '<button type="button" data-logout class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap">Đăng xuất</button>';
     }
     if (mob) {
       mob.innerHTML =
+        '<a href="' + prefix + 'tai-khoan.html" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">Tài khoản của tôi</a>' +
         (staff ? '<a href="' + dashHref + '" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">Bảng quản trị</a>' : '') +
         '<button type="button" data-logout class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Đăng xuất (' + esc(user.username) + ')</button>';
     }
@@ -359,7 +366,70 @@
     return run();
   }
 
+  /**
+   * Tải ảnh lên máy chủ: thu nhỏ còn tối đa maxSize px (JPEG) ngay trên trình duyệt để nhẹ, rồi gửi.
+   * Trả về Promise<{url}>; url dạng /api/media/123 (dùng ui.mediaUrl để hiển thị).
+   */
+  function uploadImage(file, purpose, maxSize) {
+    maxSize = maxSize || 900;
+    return new Promise(function (resolve, reject) {
+      if (!file) return reject(new Error('Chưa chọn ảnh'));
+      if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return reject(new Error('Chỉ nhận ảnh JPG, PNG, WebP hoặc GIF'));
+      if (file.size > 15 * 1024 * 1024) return reject(new Error('Ảnh quá lớn (tối đa 15MB trước khi thu nhỏ)'));
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Không đọc được ảnh')); };
+      reader.onload = function () {
+        if (file.type === 'image/gif') return resolve(reader.result);
+        var img = new Image();
+        img.onerror = function () { reject(new Error('Ảnh bị lỗi, hãy chọn ảnh khác')); };
+        img.onload = function () {
+          var scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          var g = c.getContext('2d');
+          g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.86));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }).then(function (dataUrl) {
+      return api.post('/api/media', { dataBase64: dataUrl, fileName: file.name, purpose: purpose || 'OTHER' });
+    });
+  }
+
+  function defaultImg() { return (/\/admin\//.test(location.pathname) ? '../' : '') + 'assets/img/avatar.svg'; }
+
+  /** Ô chọn ảnh dùng trong hộp thoại: html + gắn sự kiện. Giá trị lưu ở input[name=field] (ẩn). */
+  function imageField(name, label, value, purpose) {
+    return '<div class="flex flex-col gap-gutter-xs" data-image-field="' + esc(name) + '" data-purpose="' + esc(purpose || 'OTHER') + '">' +
+      '<span class="font-label text-label-md text-light-on-surface">' + esc(label) + '</span>' +
+      '<div class="flex items-center gap-gutter-md"><img data-preview src="' + esc(mediaUrl(value) || defaultImg()) + '" alt="" class="w-16 h-16 rounded-md object-cover border border-light-outline-variant bg-light-surface-container">' +
+      '<label class="' + BTN_SECONDARY + ' cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span><span data-upload-label>Chọn ảnh</span>' +
+      '<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only"></label>' +
+      (value ? '<button type="button" data-remove-image class="font-label text-label-sm text-light-primary hover:underline">Bỏ ảnh</button>' : '') + '</div>' +
+      '<input type="hidden" name="' + esc(name) + '" value="' + esc(value || '') + '"><span class="font-body text-body-sm text-light-on-surface-variant">JPG, PNG, WebP hoặc GIF. Ảnh lớn được tự thu nhỏ.</span></div>';
+  }
+  function bindImageFields(root) {
+    root.querySelectorAll('[data-image-field]').forEach(function (box) {
+      var input = box.querySelector('input[type=file]'), hidden = box.querySelector('input[type=hidden]');
+      var label = box.querySelector('[data-upload-label]'), prev = box.querySelector('[data-preview]');
+      input.addEventListener('change', function () {
+        var f = input.files[0];
+        if (!f) return;
+        label.textContent = 'Đang tải…';
+        uploadImage(f, box.getAttribute('data-purpose')).then(function (r) {
+          hidden.value = r.url; prev.src = mediaUrl(r.url); label.textContent = 'Đổi ảnh';
+        }, function (e) { label.textContent = 'Chọn ảnh'; toast(e.message, 'error'); });
+      });
+      var rm = box.querySelector('[data-remove-image]');
+      if (rm) rm.addEventListener('click', function () { hidden.value = ''; prev.src = defaultImg(); rm.remove(); });
+    });
+  }
+
   MMC.ui = {
+    uploadImage: uploadImage, imageField: imageField, bindImageFields: bindImageFields,
     esc: esc, safeUrl: safeUrl, fmtDate: fmtDate, fmtTime: fmtTime, fmtNumber: fmtNumber, fmtRelative: fmtRelative,
     initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,

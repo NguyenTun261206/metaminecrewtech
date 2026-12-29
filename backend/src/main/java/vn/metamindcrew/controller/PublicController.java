@@ -103,8 +103,8 @@ public final class PublicController {
         SettingsService.checkMaintenance(ctx);
         String cat = ctx.q("category");
         List<Map<String, Object>> list = cat == null || "all".equals(cat)
-                ? Database.query("SELECT id, title, category, year, description FROM projects WHERE is_published ORDER BY sort_order, year DESC, id")
-                : Database.query("SELECT id, title, category, year, description FROM projects WHERE is_published AND category = ? ORDER BY sort_order, year DESC, id", cat);
+                ? Database.query("SELECT id, title, category, year, description, image_url FROM projects WHERE is_published ORDER BY sort_order, year DESC, id")
+                : Database.query("SELECT id, title, category, year, description, image_url FROM projects WHERE is_published AND category = ? ORDER BY sort_order, year DESC, id", cat);
         attachProjectMembers(list);
         return Map.of("projects", list, "categories", CATEGORIES);
     }
@@ -169,8 +169,11 @@ public final class PublicController {
 
     static Object events(Ctx ctx) {
         SettingsService.checkMaintenance(ctx);
-        return Map.of("events", Database.query("SELECT id, title, event_date, location, registrations, is_open FROM events " +
-                "WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 20"));
+        return Map.of("events", Database.query("SELECT id, title, event_date, location, description, registrations, is_open, capacity, " +
+                "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered FROM events " +
+                ("past".equals(ctx.q("scope")) ? "WHERE event_date < CURRENT_DATE ORDER BY event_date DESC LIMIT 30" : "WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 50")),
+                "mine", ctx.user == null ? List.of() : Database.query("SELECT event_id FROM event_registrations WHERE user_id = ?", ctx.user.id())
+                        .stream().map(r -> r.get("eventId")).toList());
     }
 
     static Object contact(Ctx ctx) {

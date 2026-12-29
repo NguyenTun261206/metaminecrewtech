@@ -60,7 +60,8 @@ public final class SystemAdminController {
                 {"AI_KEY_ADD", "Thêm khóa AI"}, {"AI_KEY_UPDATE", "Sửa khóa AI"}, {"AI_KEY_DELETE", "Xóa khóa AI"}, {"AI_KEY_TEST", "Thử khóa AI"},
                 {"AI_CHECK_QUESTION", "Sửa câu hỏi chuẩn"}, {"AI_CHECK_RUN", "Kiểm tra trợ lý AI"},
                 {"BACKUP_CREATE", "Sao lưu thủ công"}, {"BACKUP_AUTO", "Sao lưu tự động"}, {"BACKUP_RESTORE", "Khôi phục sao lưu"}, {"BACKUP_DELETE", "Xóa bản sao lưu"},
-                {"REVISION_RESTORE", "Khôi phục bản cũ"}, {"LOG_EXPORT", "Xuất nhật ký"}, {"SYSTEM", "Hệ thống"},
+                {"REVISION_RESTORE", "Khôi phục bản cũ"}, {"DATA_RESET", "Xóa toàn bộ dữ liệu"}, {"PROFILE_SUBMIT", "Gửi hồ sơ chờ duyệt"}, {"PROFILE_APPROVE", "Duyệt hồ sơ"}, {"PROFILE_REJECT", "Trả lại hồ sơ"},
+                {"EVENT_REGISTER", "Đăng ký sự kiện"}, {"EVENT_UNREGISTER", "Hủy đăng ký sự kiện"}, {"EVENT_EXPORT", "Xuất danh sách đăng ký"}, {"MESSAGE_REPLY", "Trả lời tin nhắn"}, {"LOG_EXPORT", "Xuất nhật ký"}, {"SYSTEM", "Hệ thống"},
         };
         for (String[] x : a) ACTIONS.put(x[0], x[1]);
     }
@@ -148,6 +149,8 @@ public final class SystemAdminController {
             AuditService.action(ctx, "BACKUP_DELETE", "BACKUP", ctx.idParam(), "Xóa bản sao lưu " + b.get("fileName"));
             return Map.of("ok", true);
         });
+
+        r.post("/api/admin/system/reset-data", SystemAdminController::resetData);
 
         // ---- Lịch sử thay đổi ----
         r.get("/api/admin/revisions", SystemAdminController::revisions);
@@ -354,6 +357,21 @@ public final class SystemAdminController {
         ctx.requirePermission("BACKUP");
         return Map.of("backups", Database.query("SELECT b.id, b.file_name, b.kind, b.size_bytes, b.created_at, u.full_name AS created_by_name " +
                 "FROM backups b LEFT JOIN users u ON u.id = b.created_by ORDER BY b.created_at DESC"));
+    }
+
+    public static final String RESET_PHRASE = "XOA TOAN BO DU LIEU";
+
+    /**
+     * Xóa toàn bộ dữ liệu nội dung để bắt đầu lại (chỉ Admin): tự sao lưu trước, giữ lại tài khoản Admin,
+     * cấu hình, khóa AI, bộ câu hỏi chuẩn, các bản sao lưu và nhật ký.
+     */
+    static Object resetData(Ctx ctx) {
+        var u = ctx.requirePermission("BACKUP");
+        if (!"ADMIN".equals(u.role())) throw ApiException.forbidden();
+        if (!RESET_PHRASE.equals(ctx.str("confirm"))) throw ApiException.badRequest("Gõ đúng \"" + RESET_PHRASE + "\" để xác nhận");
+        Map<String, Object> r = DataResetService.wipe(ctx, "Xóa toàn bộ dữ liệu để bắt đầu lại");
+        return Map.of("ok", true, "backup", r.get("backup"), "counts", r.get("counts"),
+                "message", "Đã xóa toàn bộ dữ liệu. Bản sao lưu trước khi xóa: " + r.get("backup") + " (khôi phục được nếu cần).");
     }
 
     static Object revisions(Ctx ctx) {

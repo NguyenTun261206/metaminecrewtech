@@ -191,7 +191,8 @@ public final class ContentAdminController {
     static Object events(Ctx ctx) {
         ctx.requirePermission("EVENT_MANAGE");
         boolean all = "all".equals(ctx.q("scope"));
-        return Map.of("events", Database.query("SELECT id, title, event_date, location, registrations, is_open, description FROM events " +
+        return Map.of("events", Database.query("SELECT id, title, event_date, location, registrations, is_open, description, capacity, " +
+                "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered FROM events " +
                 (all ? "" : "WHERE event_date >= CURRENT_DATE ") + "ORDER BY event_date"),
                 "upcoming", Database.count("SELECT COUNT(*) FROM events WHERE event_date >= CURRENT_DATE"));
     }
@@ -204,9 +205,11 @@ public final class ContentAdminController {
         Integer reg = ctx.integer("registrations");
         if (reg != null && reg < 0) throw ApiException.badRequest("Số đăng ký không được âm");
         Boolean open = ctx.bool("isOpen");
+        Integer cap = ctx.integer("capacity");
+        if (cap != null && cap < 1) cap = null;
         if (id == null) {
-            long nid = Database.insert("INSERT INTO events(title, event_date, location, registrations, is_open, description) VALUES (?,?,?,?,?,?)",
-                    title, date, ctx.str("location"), reg == null ? 0 : reg, open == null || open, ctx.str("description"));
+            long nid = Database.insert("INSERT INTO events(title, event_date, location, registrations, is_open, description, capacity) VALUES (?,?,?,?,?,?,?)",
+                    title, date, ctx.str("location"), reg == null ? 0 : reg, open == null || open, ctx.str("description"), cap);
             AuditService.action(ctx, "EVENT_CREATE", "EVENT", nid, "Tạo sự kiện \"" + title + "\"");
             ctx.status = 201;
             return Map.of("id", nid);
@@ -214,8 +217,9 @@ public final class ContentAdminController {
         Map<String, Object> cur = Database.queryOne("SELECT title, event_date, location, registrations, is_open FROM events WHERE id = ?", id);
         if (cur == null) throw ApiException.notFound("sự kiện");
         Database.update("UPDATE events SET title = COALESCE(?, title), event_date = COALESCE(?, event_date), location = COALESCE(?, location), " +
-                "registrations = COALESCE(?, registrations), is_open = COALESCE(?, is_open), description = COALESCE(?, description) WHERE id = ?",
-                title, date, ctx.str("location"), reg, open, ctx.str("description"), id);
+                "registrations = COALESCE(?, registrations), is_open = COALESCE(?, is_open), description = COALESCE(?, description), " +
+                "capacity = CASE WHEN ? THEN ? ELSE capacity END WHERE id = ?",
+                title, date, ctx.str("location"), reg, open, ctx.str("description"), ctx.body().has("capacity"), cap, id);
         Map<String, Object> next = new HashMap<>();
         next.put("title", title); next.put("eventDate", date == null ? null : date.toString()); next.put("location", ctx.str("location"));
         next.put("registrations", reg); next.put("isOpen", open);
@@ -407,11 +411,14 @@ public final class ContentAdminController {
         String slug = Optional.ofNullable(ctx.str("slug")).orElse(name == null ? null : slugify(name));
         Object exp = list(ctx, "experiences"), ach = list(ctx, "achievements"), cert = list(ctx, "certificates");
         if (id == null) {
-            long nid = Database.insert("INSERT INTO members(slug, full_name, position, short_bio, field, major, school, year_label, email, contact_extra, avatar_url, experiences, achievements, certificates, sort_order, user_id) " +
-                            "VALUES (?,?,?,?,?,?,?,?,?,?,?, COALESCE(?, '[]'::jsonb), COALESCE(?, '[]'::jsonb), COALESCE(?, '[]'::jsonb), COALESCE(?, 99), ?)",
+            if (slug == null || slug.isBlank()) slug = "thanh-vien";
+            String baseSlug = slug;
+            for (int i = 2; Database.count("SELECT COUNT(*) FROM members WHERE slug = ?", slug) > 0; i++) slug = baseSlug + "-" + i;
+            long nid = Database.insert("INSERT INTO members(slug, full_name, position, short_bio, field, major, school, year_label, email, contact_extra, avatar_url, experiences, achievements, certificates, sort_order, user_id, is_key_member) " +
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?, COALESCE(?, '[]'::jsonb), COALESCE(?, '[]'::jsonb), COALESCE(?, '[]'::jsonb), COALESCE(?, 99), ?, COALESCE(?, TRUE))",
                     slug, name, ctx.str("position"), ctx.str("shortBio"), ctx.str("field"), ctx.str("major"), ctx.str("school"), ctx.str("yearLabel"),
                     ctx.str("email"), ctx.str("contactExtra"), ctx.str("avatarUrl"), exp, ach, cert, ctx.integer("sortOrder"),
-                    ctx.integer("userId") == null ? null : ctx.integer("userId").longValue());
+                    ctx.integer("userId") == null ? null : ctx.integer("userId").longValue(), ctx.bool("isKeyMember"));
             AuditService.action(ctx, "PROFILE_CREATE", "PROFILE", nid, "Thêm hồ sơ thành viên công khai " + name);
             ctx.status = 201;
             return Map.of("id", nid);
@@ -450,7 +457,7 @@ public final class ContentAdminController {
 
     static Object projects(Ctx ctx) {
         ctx.requirePermission("STAFF_VIEW");
-        List<Map<String, Object>> list = Database.query("SELECT p.id, p.title, p.category, p.year, p.description, p.is_published, p.leader_user_id, u.full_name AS leader_name " +
+        List<Map<String, Object>> list = Database.query("SELECT p.id, p.title, p.category, p.year, p.description, p.image_url, p.sort_order, p.is_published, p.leader_user_id, u.full_name AS leader_name " +
                 "FROM projects p LEFT JOIN users u ON u.id = p.leader_user_id ORDER BY p.sort_order, p.id");
         PublicController.attachProjectMembers(list);
         return Map.of("projects", list);
@@ -466,13 +473,15 @@ public final class ContentAdminController {
         return Database.tx(() -> {
             long pid;
             if (id == null) {
-                pid = Database.insert("INSERT INTO projects(title, category, year, description, leader_user_id, is_published, sort_order) VALUES (?,?,?,?,?, COALESCE(?, TRUE), COALESCE(?, 99))",
-                        title, cat, ctx.integer("year"), ctx.str("description"), leader, ctx.bool("isPublished"), ctx.integer("sortOrder"));
+                pid = Database.insert("INSERT INTO projects(title, category, year, description, leader_user_id, is_published, sort_order, image_url) VALUES (?,?,?,?,?, COALESCE(?, TRUE), COALESCE(?, 99), ?)",
+                        title, cat, ctx.integer("year"), ctx.str("description"), leader, ctx.bool("isPublished"), ctx.integer("sortOrder"), ctx.str("imageUrl"));
             } else {
                 pid = id;
                 int n = Database.update("UPDATE projects SET title = COALESCE(?, title), category = COALESCE(?, category), year = COALESCE(?, year), description = COALESCE(?, description), " +
-                        "leader_user_id = COALESCE(?, leader_user_id), is_published = COALESCE(?, is_published), sort_order = COALESCE(?, sort_order), updated_at = NOW() WHERE id = ?",
-                        title, cat, ctx.integer("year"), ctx.str("description"), leader, ctx.bool("isPublished"), ctx.integer("sortOrder"), id);
+                        "leader_user_id = CASE WHEN ? THEN ? ELSE leader_user_id END, is_published = COALESCE(?, is_published), sort_order = COALESCE(?, sort_order), " +
+                        "image_url = CASE WHEN ? THEN ? ELSE image_url END, updated_at = NOW() WHERE id = ?",
+                        title, cat, ctx.integer("year"), ctx.str("description"), ctx.body().has("leaderUserId"), leader, ctx.bool("isPublished"), ctx.integer("sortOrder"),
+                        ctx.body().has("imageUrl"), ctx.str("imageUrl"), id);
                 if (n == 0) throw ApiException.notFound("dự án");
             }
             JsonNode members = ctx.body().get("members");

@@ -240,7 +240,7 @@ public final class DashboardController {
         boolean unread = "unread".equals(ctx.q("filter"));
         int limit = ctx.qInt("limit", 30, 1, 200), offset = ctx.qInt("offset", 0, 0, 1_000_000);
         String where = unread ? " WHERE NOT is_read" : "";
-        return Map.of("messages", Database.query("SELECT id, sender_name, sender_title, sender_avatar, content, is_read, created_at FROM admin_messages" + where +
+        return Map.of("messages", Database.query("SELECT id, sender_id, sender_name, sender_title, sender_avatar, content, is_read, reply, replied_at, created_at FROM admin_messages" + where +
                         " ORDER BY created_at DESC LIMIT " + limit + " OFFSET " + offset),
                 "total", Database.count("SELECT COUNT(*) FROM admin_messages" + where),
                 "unread", Database.count("SELECT COUNT(*) FROM admin_messages WHERE NOT is_read"));

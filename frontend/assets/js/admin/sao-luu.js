@@ -118,6 +118,23 @@
     var hint = document.getElementById('backups-list').closest('section').querySelector('p');
     if (hint) hint.textContent = 'Bản sao lưu toàn bộ dữ liệu (giữ 14 bản gần nhất) và lịch sử thay đổi từng hồ sơ, dự án, bài báo, sự kiện, thí sinh, cấu hình';
     if (A.can('BACKUP')) { if (A.can('REVISION_RESTORE')) histTabs(); ui.load('backups-list', loadBackups); }
+    if (A.isAdmin) {
+      var sec = document.getElementById('backups-list').closest('section');
+      sec.insertAdjacentHTML('afterend', '<section aria-label="Xóa toàn bộ dữ liệu" class="p-gutter-lg rounded-md border border-light-error bg-light-surface-container-lowest flex flex-col gap-gutter-md">' +
+        '<div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant"><h2 class="font-title text-title-lg text-light-primary">Xóa toàn bộ dữ liệu để bắt đầu lại</h2>' +
+        '<p class="font-body text-body-sm text-light-on-surface-variant">Xóa hết thành viên, Leader, hồ sơ, dự án, bài báo, sự kiện, thí sinh, tin nhắn, thống kê truy cập. Giữ lại tài khoản Admin, cấu hình, khóa AI, các bản sao lưu và nhật ký. Hệ thống tự sao lưu ngay trước khi xóa để khôi phục được.</p></div>' +
+        '<button type="button" id="reset-data-btn" class="self-start inline-flex items-center gap-gutter-xs px-gutter-md h-10 rounded border border-light-error bg-light-error-container text-light-on-error-container font-label text-label-md hover:opacity-90"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete_forever</span>Xóa toàn bộ dữ liệu…</button></section>');
+      document.getElementById('reset-data-btn').addEventListener('click', function () {
+        ui.modal({
+          title: 'Xóa toàn bộ dữ liệu?', submitLabel: 'Xóa toàn bộ dữ liệu',
+          description: 'Tất cả tài khoản không phải Admin và mọi nội dung sẽ bị xóa. Hệ thống tự tạo bản sao lưu trước khi xóa. Gõ đúng XOA TOAN BO DU LIEU để xác nhận.',
+          fields: [{ name: 'confirm', label: 'Gõ: XOA TOAN BO DU LIEU', required: true }],
+          onSubmit: function (v) {
+            return api.post('/api/admin/system/reset-data', { confirm: v.confirm }).then(function (r) { ui.toast(r.message); histTab = 'backups'; renderHistTabs(); loadBackups(); });
+          }
+        });
+      });
+    }
     else { histTab = 'revisions'; ui.load('backups-list', loadRevisions); if (backupBtn) backupBtn.hidden = true; }
   });
 })();

@@ -151,6 +151,8 @@ public final class AuthController {
         String fullName = ctx.maxLen("fullName", "Họ và tên", 120);
         String email = ctx.str("email");
         if (email != null && !email.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) throw ApiException.badRequest("Email không hợp lệ");
+        String av = ctx.str("avatarUrl");
+        if (av != null && !av.matches("^(/api/media/\\d+|https://\\S+)$")) throw ApiException.badRequest("Ảnh đại diện không hợp lệ");
         Database.update("UPDATE users SET full_name = COALESCE(?, full_name), email = COALESCE(?, email), " +
                         "school = COALESCE(?, school), major = COALESCE(?, major), avatar_url = COALESCE(?, avatar_url), updated_at = NOW() WHERE id = ?",
                 fullName, email == null ? null : email.toLowerCase(), ctx.maxLen("school", "Tên trường", 160),

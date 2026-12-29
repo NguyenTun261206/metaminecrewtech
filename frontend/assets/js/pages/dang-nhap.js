@@ -21,7 +21,7 @@
       if (next.indexOf('/admin/') >= 0 && !(user.role === 'ADMIN' || user.role === 'LEADER')) return 'index.html';
       return next;
     }
-    return (user.role === 'ADMIN' || user.role === 'LEADER') ? 'admin/index.html' : 'index.html';
+    return (user.role === 'ADMIN' || user.role === 'LEADER') ? 'admin/index.html' : 'tai-khoan.html';
   }
 
   var current = MMC.Auth.user();

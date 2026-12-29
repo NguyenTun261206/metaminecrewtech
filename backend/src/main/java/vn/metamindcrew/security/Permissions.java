@@ -33,6 +33,7 @@ public final class Permissions {
         g("EVENT_MANAGE", "ADMIN", "LEADER");         // Quản lý sự kiện
         g("PROSPECT_MANAGE", "ADMIN", "LEADER");      // Thí sinh tiềm năng
         g("CONTENT_MANAGE", "ADMIN");                 // Hồ sơ công khai, dự án
+        g("PROFILE_REVIEW", "ADMIN", "LEADER");       // Duyệt hồ sơ công khai thành viên tự sửa
         g("DATA_CHECK", "ADMIN", "LEADER");           // Kiểm tra dữ liệu
         g("IMPORT_DATA", "ADMIN", "LEADER");          // Nhập dữ liệu nhanh bằng AI
         g("AI_CHECK", "ADMIN", "LEADER");             // Kiểm tra trợ lý AI (xem, chạy)

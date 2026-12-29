@@ -46,8 +46,8 @@
     btn.disabled = true;
     MMC.api.post('/api/auth/register', v, { auth: false }).then(function (session) {
       MMC.Auth.save(session, true);
-      show('Đăng ký thành công! Chào mừng ' + session.user.fullName + ' đến với Meta-mind-crew. Đang chuyển về trang chủ…', false);
-      setTimeout(function () { location.href = 'index.html'; }, 1500);
+      show('Đăng ký thành công! Chào mừng ' + session.user.fullName + ' đến với Meta-mind-crew. Đang chuyển tới trang tài khoản của bạn…', false);
+      setTimeout(function () { location.href = 'tai-khoan.html'; }, 1500);
     }, function (err) {
       show(err.message, true);
       btn.disabled = false;

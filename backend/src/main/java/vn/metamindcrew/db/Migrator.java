@@ -25,6 +25,7 @@ public final class Migrator {
         // Tham số nghiệp vụ: chỉ thêm khóa còn thiếu, không ghi đè giá trị Admin đã sửa.
         vn.metamindcrew.service.SettingsService.ensureDefaults();
         vn.metamindcrew.service.AssistantCheckService.seedDefaults();
+        vn.metamindcrew.service.DataResetService.runOnceV2Reset(cfg);
     }
 
     /** Tạo tài khoản Admin đầu tiên nếu hệ thống chưa có Admin nào. */
