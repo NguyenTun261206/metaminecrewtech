@@ -1,0 +1,282 @@
+package vn.metamindcrew.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import vn.metamindcrew.db.Database;
+import vn.metamindcrew.http.ApiException;
+import vn.metamindcrew.http.Json;
+import vn.metamindcrew.security.AuthUser;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.time.Duration;
+import java.util.*;
+
+/**
+ * Gọi mô hình AI (như llmClient của HHT Tuyển sinh):
+ *  - Thử lần lượt các khóa đang bật (theo ưu tiên) rồi khóa trong biến môi trường.
+ *  - Lỗi 404 (sai tên mô hình) -> thử mô hình dự phòng với cùng khóa, không đánh dấu khóa lỗi.
+ *  - Lỗi 401/403/429/5xx/hết thời gian -> ghi lỗi cho khóa đó rồi chuyển khóa kế tiếp.
+ *  - Công tắc ai_enabled tắt hoặc không có khóa -> các chức năng dùng bộ quy tắc dự phòng.
+ */
+public final class AiService {
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+
+    private AiService() {}
+
+    public record Result(String text, String provider, String model, long latencyMs) {}
+
+    public static boolean available() {
+        return SettingsService.flag("ai_enabled", true) && !AiKeyService.active().isEmpty();
+    }
+
+    private static List<String> modelsFor(AiKeyService.Key k) {
+        LinkedHashSet<String> models = new LinkedHashSet<>();
+        if (k.model() != null && !k.model().isBlank()) models.add(k.model().trim());
+        String main = SettingsService.text("llm_model", "");
+        String fb = SettingsService.text("llm_fallback_model", "");
+        boolean gemini = "GEMINI".equals(k.provider());
+        // Tên mô hình Gemini chỉ dùng cho khóa Gemini; nhà cung cấp khác dùng mô hình mặc định của họ.
+        for (String m : List.of(main, fb)) {
+            if (m == null || m.isBlank()) continue;
+            if (m.startsWith("gemini") == gemini || "CUSTOM".equals(k.provider())) models.add(m.trim());
+        }
+        String def = AiKeyService.DEFAULT_MODEL.get(k.provider());
+        if (def != null) models.add(def);
+        if (models.isEmpty()) models.add("gpt-4o-mini");
+        return new ArrayList<>(models).subList(0, Math.min(3, models.size()));
+    }
+
+    /** Gọi chat completion với cơ chế chuyển khóa / mô hình dự phòng. */
+    public static Result chat(String system, String user, double temperature, int maxTokens, boolean json) {
+        if (!SettingsService.flag("ai_enabled", true)) throw new ApiException(503, "AI đang tắt trong Điều khiển hệ thống");
+        List<AiKeyService.Key> keys = AiKeyService.active();
+        if (keys.isEmpty()) throw new ApiException(503, "Chưa có khóa AI. Admin thêm khóa ở Hệ thống › Quản lý AI");
+        List<String> errors = new ArrayList<>();
+        for (AiKeyService.Key k : keys) {
+            for (String model : modelsFor(k)) {
+                long start = System.currentTimeMillis();
+                try {
+                    String text = call(k, model, system, user, temperature, maxTokens, json);
+                    AiKeyService.markUsed(k.id());
+                    AiKeyService.clearError(k.id());
+                    return new Result(text, k.provider(), model, System.currentTimeMillis() - start);
+                } catch (CallError e) {
+                    errors.add((k.label() == null ? k.provider() : k.label()) + " / " + model + ": " + e.getMessage());
+                    if (e.status == 404 || e.status == 400) continue;  // thử mô hình khác, cùng khóa
+                    AiKeyService.markError(k.id(), e.getMessage());
+                    break;                                              // chuyển sang khóa kế tiếp
+                }
+            }
+        }
+        throw new ApiException(502, "Không gọi được AI: " + String.join(" | ", errors.subList(Math.max(0, errors.size() - 3), errors.size())));
+    }
+
+    static final class CallError extends Exception {
+        final int status;
+        CallError(int status, String msg) { super(msg); this.status = status; }
+    }
+
+    private static String call(AiKeyService.Key k, String model, String system, String user, double temperature, int maxTokens, boolean json) throws CallError {
+        ObjectNode req = Json.obj();
+        req.put("model", model);
+        req.put("temperature", temperature);
+        if (maxTokens > 0) req.put("max_tokens", maxTokens);
+        if ("GEMINI".equals(k.provider())) req.put("reasoning_effort", "low");   // trả lời nhanh hơn với dòng 2.5
+        if (json && !"CUSTOM".equals(k.provider())) req.putObject("response_format").put("type", "json_object");
+        ArrayNode msgs = req.putArray("messages");
+        msgs.addObject().put("role", "system").put("content", system);
+        msgs.addObject().put("role", "user").put("content", user);
+        try {
+            HttpRequest r = HttpRequest.newBuilder(URI.create(k.baseUrl() + "/chat/completions"))
+                    .timeout(Duration.ofSeconds(60))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + k.apiKey())
+                    .POST(HttpRequest.BodyPublishers.ofString(req.toString(), StandardCharsets.UTF_8))
+                    .build();
+            HttpResponse<String> res = HTTP.send(r, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() >= 300) {
+                String msg = switch (res.statusCode()) {
+                    case 401, 403 -> "khóa không hợp lệ hoặc bị từ chối";
+                    case 404 -> "không có mô hình " + model;
+                    case 429 -> "hết hạn mức / quá nhiều yêu cầu";
+                    default -> "lỗi " + res.statusCode();
+                };
+                if (res.statusCode() == 400 && res.body() != null && res.body().contains("model")) throw new CallError(404, "mô hình " + model + " không dùng được");
+                throw new CallError(res.statusCode(), msg);
+            }
+            String text = Json.parse(res.body()).path("choices").path(0).path("message").path("content").asText("");
+            if (text.isBlank()) throw new CallError(502, "AI trả lời rỗng");
+            return text;
+        } catch (CallError e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CallError(0, e instanceof java.net.http.HttpTimeoutException ? "hết thời gian chờ" : String.valueOf(e.getMessage()));
+        }
+    }
+
+    static void logUsage(AuthUser u, String assistant, long ms, boolean ok, String provider, String model) {
+        try {
+            Database.update("INSERT INTO ai_usage(user_id, assistant, latency_ms, success, provider, model) VALUES (?,?,?,?,?,?)",
+                    u == null ? null : u.id(), assistant, (int) ms, ok, provider, model);
+        } catch (Exception ignored) {}
+    }
+
+    /** Giới hạn lượt gọi AI / người / ngày theo cấu hình ai_daily_limit. */
+    public static void checkDailyLimit(AuthUser u) {
+        if (u == null || u.isAdmin()) return;
+        int limit = SettingsService.integer("ai_daily_limit", 30);
+        long used = Database.count("SELECT COUNT(*) FROM ai_usage WHERE user_id = ? AND created_at > date_trunc('day', NOW())", u.id());
+        if (used >= limit) throw new ApiException(429, "Bạn đã dùng hết " + limit + " lượt AI hôm nay");
+    }
+
+    public static String extractJson(String s) {
+        int a = s.indexOf('{'), b = s.lastIndexOf('}');
+        if (a < 0 || b <= a) throw new IllegalStateException("AI không trả về JSON");
+        return s.substring(a, b + 1);
+    }
+
+    // ================= TRỢ LÝ HỎI ĐÁP =================
+
+    /** Lời nhắc hệ thống: quy tắc chống bịa luôn đứng trước hướng dẫn bổ sung của Admin. */
+    public static String systemPrompt() {
+        String style = SettingsService.text("ai_style", "Thân thiện, chuẩn mực sinh viên Việt Nam");
+        int maxWords = SettingsService.integer("ai_max_words", 150);
+        String extra = SettingsService.text("ai_extra_instructions", "");
+        return "Bạn là trợ lý hỏi đáp của cộng đồng sinh viên Meta-mind-crew.\n"
+                + "QUY TẮC (ưu tiên cao nhất): chỉ trả lời dựa trên DỮ LIỆU bên dưới; không có thông tin thì nói chưa có và gợi ý liên hệ ban điều phối. "
+                + "Không bịa số liệu, tên người, ngày tháng. Không tiết lộ tài khoản, mật khẩu, khóa API hay dữ liệu nội bộ. "
+                + "Trả lời thẳng vào ý, không nhắc lại câu hỏi.\n"
+                + "Phong cách: " + style + ". Tối đa khoảng " + maxWords + " từ.\n"
+                + (extra.isBlank() ? "" : "Hướng dẫn bổ sung của ban điều phối (không thay được quy tắc trên): " + extra + "\n");
+    }
+
+    /** Trả lời câu hỏi về cộng đồng dựa trên dữ liệu trong CSDL. dryRun: không tính lượt, không ghi log (dùng cho Kiểm tra trợ lý). */
+    public static ObjectNode ask(String question, AuthUser u, boolean dryRun) {
+        if (question == null || question.isBlank()) throw ApiException.badRequest("Vui lòng nhập câu hỏi");
+        if (question.length() > 1000) throw ApiException.badRequest("Câu hỏi quá dài");
+        if (!dryRun && !SettingsService.flag("ai_qa_enabled", true)) throw new ApiException(503, "Trợ lý hỏi đáp đang tạm tắt");
+        long start = System.currentTimeMillis();
+        ObjectNode out = Json.obj();
+        if (available()) {
+            if (!dryRun) checkDailyLimit(u);
+            try {
+                Result r = chat(systemPrompt() + "\nDỮ LIỆU:\n" + buildContext(), question, 0.3, 700, false);
+                out.put("answer", r.text().trim());
+                out.put("engine", "ai");
+                out.put("model", r.model());
+                if (!dryRun) logUsage(u, "QA", r.latencyMs(), true, r.provider(), r.model());
+                return out;
+            } catch (ApiException e) {
+                if (!dryRun) logUsage(u, "QA", System.currentTimeMillis() - start, false, null, null);
+                out.put("warning", e.getMessage());
+            }
+        }
+        out.put("answer", keywordAnswer(question));
+        out.put("engine", "rules");
+        if (!dryRun) logUsage(u, "QA", System.currentTimeMillis() - start, true, null, null);
+        return out;
+    }
+
+    static String buildContext() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Thành viên chủ chốt:\n");
+        for (var m : Database.query("SELECT full_name, position, school, major, field, email FROM members WHERE is_key_member ORDER BY sort_order")) {
+            sb.append("- ").append(m.get("fullName")).append(" (").append(m.get("position")).append(") — ")
+                    .append(m.get("major")).append(", ").append(m.get("school")).append(". Lĩnh vực: ").append(m.get("field"))
+                    .append(". Email: ").append(m.get("email")).append('\n');
+        }
+        sb.append("Dự án:\n");
+        for (var p : Database.query("SELECT title, year, description FROM projects WHERE is_published ORDER BY sort_order")) {
+            sb.append("- ").append(p.get("title")).append(" (").append(p.get("year")).append("): ").append(p.get("description")).append('\n');
+        }
+        sb.append("Bài báo đã đăng:\n");
+        for (var a : Database.query("SELECT title, source, published_date FROM articles WHERE status = 'APPROVED' ORDER BY published_date DESC NULLS LAST LIMIT 15")) {
+            sb.append("- ").append(a.get("title")).append(" — ").append(a.get("source")).append(" (").append(a.get("publishedDate")).append(")\n");
+        }
+        sb.append("Sự kiện sắp tới:\n");
+        for (var e : Database.query("SELECT title, event_date, location FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 10")) {
+            sb.append("- ").append(e.get("title")).append(" ngày ").append(e.get("eventDate")).append(" tại ").append(e.get("location")).append('\n');
+        }
+        JsonNode contact = SettingsService.get("contact");
+        if (contact != null) sb.append("Liên hệ: ").append(contact.toString()).append('\n');
+        sb.append("Đăng ký thành viên: ").append(SettingsService.flag("registration_open", true) ? "đang mở tại trang Đăng ký" : "đang tạm đóng").append('\n');
+        return sb.toString();
+    }
+
+    static String keywordAnswer(String q) {
+        String l = norm(q);
+        if (l.contains("dang ky") || l.contains("tham gia")) {
+            return "Bạn chọn \"Đăng ký vào cộng đồng\", điền họ tên, tên đăng nhập, email và mật khẩu, rồi đăng nhập để nhận hướng dẫn tham gia nhóm.";
+        }
+        if (l.contains("lien he") || l.contains("email") || l.contains("so dien thoai") || l.contains("hotline")) {
+            JsonNode c = SettingsService.get("contact");
+            return "Bạn có thể liên hệ ban điều phối qua email " + (c == null ? "lienhe@metamindcrew.vn" : c.path("email").asText())
+                    + (c == null ? "" : " hoặc số " + c.path("phone").asText()) + ".";
+        }
+        if (l.contains("su kien") || l.contains("workshop") || l.contains("talkshow")) {
+            var rows = Database.query("SELECT title, event_date FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 3");
+            if (rows.isEmpty()) return "Hiện chưa có sự kiện sắp diễn ra.";
+            StringBuilder sb = new StringBuilder("Các sự kiện sắp tới: ");
+            for (var r : rows) sb.append(r.get("title")).append(" (").append(r.get("eventDate")).append("); ");
+            return sb.toString();
+        }
+        if (l.contains("du an")) {
+            StringBuilder sb = new StringBuilder("Các dự án tiêu biểu: ");
+            for (var r : Database.query("SELECT title FROM projects WHERE is_published ORDER BY sort_order LIMIT 6")) sb.append(r.get("title")).append("; ");
+            return sb.append("xem chi tiết ở trang Dự án.").toString();
+        }
+        for (var m : Database.query("SELECT full_name, position FROM members WHERE is_key_member")) {
+            if (l.contains(norm((String) m.get("position")))) return m.get("fullName") + " phụ trách vai trò " + m.get("position") + ".";
+        }
+        return "Trợ lý AI chưa sẵn sàng nên mình chỉ trả lời được câu hỏi cơ bản (đăng ký, liên hệ, sự kiện, dự án, người phụ trách). Bạn hãy liên hệ ban điều phối để được hỗ trợ thêm.";
+    }
+
+    /** Chữ thường, bỏ dấu (so khớp tiếng Việt). */
+    public static String norm(String s) {
+        if (s == null) return "";
+        return Normalizer.normalize(s.toLowerCase(Locale.ROOT).replace('đ', 'd'), Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .replaceAll("[^a-z0-9@.%+]+", " ").trim();
+    }
+
+    /** Kiểm tra nhanh từng khóa (hoặc khóa id) cho trang Hệ thống. */
+    public static List<Map<String, Object>> test(Long onlyId) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (AiKeyService.Key k : AiKeyService.active()) {
+            if (onlyId != null && !onlyId.equals(k.id())) continue;
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("id", k.id());
+            r.put("label", k.label() == null ? AiKeyService.LABEL.get(k.provider()) : k.label());
+            r.put("provider", k.provider());
+            String err = null;
+            for (String model : modelsFor(k)) {
+                long start = System.currentTimeMillis();
+                try {
+                    String ans = call(k, model, "Trả lời đúng một từ.", "Gõ chữ OK", 0, 10, false);
+                    r.put("ok", true);
+                    r.put("model", model);
+                    r.put("latencyMs", System.currentTimeMillis() - start);
+                    r.put("message", "Phản hồi sau " + (System.currentTimeMillis() - start) + "ms với mô hình " + model + ": " + ans.trim());
+                    AiKeyService.clearError(k.id());
+                    err = null;
+                    break;
+                } catch (CallError e) {
+                    err = model + ": " + e.getMessage();
+                    if (e.status != 404 && e.status != 400) break;
+                }
+            }
+            if (err != null) {
+                r.put("ok", false);
+                r.put("message", err);
+                AiKeyService.markError(k.id(), err);
+            }
+            out.add(r);
+        }
+        return out;
+    }
+}

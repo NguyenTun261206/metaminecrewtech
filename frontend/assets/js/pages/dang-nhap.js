@@ -1,0 +1,107 @@
+/* Đăng nhập hệ thống */
+(function () {
+  var ui = MMC.ui;
+  var form = document.getElementById('login-form');
+  var feedback = document.getElementById('login-feedback');
+  if (!form) return;
+
+  var ERR = ['border-light-error', 'bg-light-error-container', 'text-light-on-error-container'];
+  var OK = ['border-light-outline-variant', 'bg-light-surface-container-low', 'text-light-on-surface'];
+
+  function show(msg, isError) {
+    feedback.hidden = false;
+    (isError ? OK : ERR).forEach(function (c) { feedback.classList.remove(c); });
+    (isError ? ERR : OK).forEach(function (c) { feedback.classList.add(c); });
+    feedback.innerHTML = '<span data-design-text-token="body-sm">' + ui.esc(msg) + '</span>';
+  }
+
+  function destination(user) {
+    var next = new URLSearchParams(location.search).get('next');
+    if (next && /^\/[\w\-\/.]*$/.test(next) && next.indexOf('//') < 0) {
+      if (next.indexOf('/admin/') >= 0 && !(user.role === 'ADMIN' || user.role === 'LEADER')) return 'index.html';
+      return next;
+    }
+    return (user.role === 'ADMIN' || user.role === 'LEADER') ? 'admin/index.html' : 'index.html';
+  }
+
+  var current = MMC.Auth.user();
+  if (current) show('Bạn đang đăng nhập với tài khoản @' + current.username + '.', false);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var username = form.elements['username'].value.trim();
+    var password = form.elements['password'].value;
+    var agree = document.getElementById('login-terms');
+    if (!username || !password) return show('Vui lòng nhập tên đăng nhập và mật khẩu.', true);
+    if (agree && !agree.checked) return show('Bạn cần đồng ý với Điều khoản sử dụng trước khi đăng nhập.', true);
+    var btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    MMC.api.post('/api/auth/login', { username: username, password: password }, { auth: false }).then(function (session) {
+      MMC.Auth.save(session, true);
+      show('Đăng nhập thành công. Đang chuyển bạn vào không gian làm việc cộng đồng.', false);
+      var go = function () { location.href = destination(session.user); };
+      if (session.user.mustChangePw) {
+        setTimeout(function () { changePassword(password, go); }, 300);
+      } else {
+        setTimeout(go, 800);
+      }
+    }, function (err) {
+      show(err.message, true);
+      btn.disabled = false;
+    });
+  });
+
+  /** Bắt buộc đổi mật khẩu tạm do Admin cấp. */
+  function changePassword(current, finish) {
+    var called = false;
+    var done = function () { if (!called) { called = true; finish(); } };
+    ui.modal({
+      title: 'Đổi mật khẩu tạm thời',
+      description: 'Tài khoản của bạn đang dùng mật khẩu do Admin cấp. Vui lòng đặt mật khẩu mới.',
+      cancelLabel: 'Để sau',
+      submitLabel: 'Đổi mật khẩu',
+      fields: [
+        { name: 'newPassword', label: 'Mật khẩu mới', type: 'password', required: true, hint: 'Tối thiểu 8 ký tự, gồm chữ và số' },
+        { name: 'confirm', label: 'Nhập lại mật khẩu mới', type: 'password', required: true }
+      ],
+      onSubmit: function (v) {
+        if (v.newPassword !== v.confirm) return Promise.reject(new Error('Mật khẩu nhập lại không khớp'));
+        return MMC.api.post('/api/auth/change-password', { currentPassword: current, newPassword: v.newPassword }).then(function () {
+          ui.toast('Đã đổi mật khẩu');
+          setTimeout(done, 600);
+        });
+      }
+    });
+    var obs = new MutationObserver(function () {
+      if (!document.querySelector('.mmc-overlay')) { obs.disconnect(); setTimeout(done, 200); }
+    });
+    obs.observe(document.body, { childList: true });
+  }
+
+  // Quên mật khẩu
+  Array.prototype.forEach.call(form.querySelectorAll('a'), function (a) {
+    if (/Quên mật khẩu/.test(a.textContent)) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        ui.modal({
+          title: 'Quên mật khẩu?', cancelLabel: 'Đóng',
+          html: '<p class="font-body text-body-md text-light-on-surface-variant">Vì lý do bảo mật, mật khẩu mới do Admin cấp lại. ' +
+            'Hãy gửi email từ địa chỉ đã đăng ký tới <a class="text-light-secondary hover:underline" href="mailto:lienhe@metamindcrew.vn">lienhe@metamindcrew.vn</a> ' +
+            'hoặc liên hệ qua <a class="text-light-secondary hover:underline" href="lien-he.html">trang Liên hệ</a>, kèm tên đăng nhập của bạn.</p>'
+        });
+      });
+    }
+    if (/Điều khoản/.test(a.textContent)) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        ui.modal({
+          title: 'Điều khoản sử dụng', cancelLabel: 'Đã hiểu',
+          html: '<ul class="list-disc pl-gutter-lg flex flex-col gap-gutter-sm font-body text-body-sm text-light-on-surface-variant">' +
+            '<li>Không chia sẻ tài khoản hoặc mật khẩu cho người khác.</li>' +
+            '<li>Đăng xuất khi dùng máy tính công cộng.</li>' +
+            '<li>Mọi thao tác quản trị được ghi lại trong nhật ký hệ thống.</li></ul>'
+        });
+      });
+    }
+  });
+})();

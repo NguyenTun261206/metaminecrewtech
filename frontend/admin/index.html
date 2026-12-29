@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin: Tổng quan &amp; Phân tích — Meta-mind-crew</title>
+  <link rel="stylesheet" href="../assets/css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="admin-tong-quan" class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div id="admin-shell" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar (Shared Admin Shell) -->
+    <aside class="hidden lg:flex w-64 shrink-0 flex-col justify-between border-r border-light-outline-variant bg-light-surface-container-low">
+      <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+        <!-- Brand + Admin Badge -->
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
+          <a href="../index.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded border border-dashed border-light-outline bg-light-surface-container-lowest text-light-primary font-mono text-mono-sm">M</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Meta-mind-crew</span>
+          </a>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2 py-0.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Admin</span>
+          </span>
+        </div>
+
+        <!-- Primary Admin Navigation -->
+        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-xs">
+          <a href="index.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-md">Tổng quan &amp; Phân tích</span>
+          </a>
+          <a href="thanh-vien.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-md">Thành viên &amp; Leader</span>
+          </a>
+          <a href="noi-dung.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+            <span data-design-text-token="label-md">Nội dung &amp; Sự kiện</span>
+          </a>
+          <a href="he-thong.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-md">Hệ thống, AI &amp; Nhật ký</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Admin Profile & Public Site Link -->
+      <div class="p-gutter-lg border-t border-light-outline-variant flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="../assets/img/avatar.svg" data-me="avatar" alt="" class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface truncate" data-me="name">Đang tải…</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate" data-me="role">&nbsp;</span>
+          </div>
+        </div>
+        <a href="../index.html" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-secondary hover:underline">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+          <span data-design-text-token="label-sm">Xem trang công khai</span>
+        </a>
+          <button type="button" data-logout class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-primary"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span><span data-design-text-token="label-sm">Đăng xuất</span></button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar (Mobile menu + Page Title + Quick Action) -->
+      <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+        <div class="px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <button id="mobile-menu-toggle" type="button" aria-label="Mở menu quản trị" aria-expanded="false" aria-controls="mobile-nav-drawer" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+            </button>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Cổng quản trị • Meta-mind-crew</span>
+              <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface truncate">Tổng quan &amp; Phân tích</h1>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <button id="export-report-btn" data-admin-only type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change hover:bg-light-primary-container whitespace-nowrap">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">summarize</span>
+              <span data-design-text-token="label-md">Xuất báo cáo lãnh đạo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Drawer -->
+        <div id="mobile-nav-drawer" hidden class="lg:hidden border-t border-light-outline-variant px-gutter-md py-gutter-md bg-light-surface-container-low flex flex-col gap-gutter-xs">
+          <a href="index.html" aria-current="page" class="px-gutter-sm py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-primary">
+            <span data-design-text-token="label-md">Tổng quan &amp; Phân tích</span>
+          </a>
+          <a href="thanh-vien.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant">
+            <span data-design-text-token="label-md">Thành viên &amp; Leader</span>
+          </a>
+          <a href="noi-dung.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant">
+            <span data-design-text-token="label-md">Nội dung &amp; Sự kiện</span>
+          </a>
+          <a href="he-thong.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant">
+            <span data-design-text-token="label-md">Hệ thống, AI &amp; Nhật ký</span>
+          </a>
+          <a href="../index.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-secondary">
+            <span data-design-text-token="label-md">Xem trang công khai</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-gutter-md md:p-gutter-xl flex flex-col gap-gutter-xl max-w-7xl w-full mx-auto">
+
+        <!-- Export Toast Feedback -->
+        <div id="report-toast" hidden role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-gutter-md">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+            <span id="report-toast-text">Đang tổng hợp…</span>
+          </span>
+          <button type="button" id="close-toast" class="font-label text-label-sm text-light-primary hover:underline">
+            <span data-design-text-token="label-sm">Đóng</span>
+          </button>
+        </div>
+
+        <!-- Section 1: Tổng quan (4 KPI Cards) -->
+        <section aria-label="Chỉ số tổng quan cộng đồng" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Tổng quan hoạt động</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" id="updated-at">Cập nhật: …</span>
+          </div>
+
+          <div id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch"><p data-loading class="col-span-full font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>
+        </section>
+
+        <!-- Section 2: Lượt truy cập & Báo cáo lãnh đạo -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Lượt truy cập -->
+          <section class="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Lượt truy cập 7 ngày qua</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Phân bố lượt xem theo ngày trên nền tảng Web</p>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums" id="visits-avg">Trung bình: …</span>
+            </div>
+
+            <!-- Bar Chart (Token-based CSS bars, zero arbitrary values) -->
+            <div id="visits-chart" class="grid grid-cols-7 gap-gutter-sm items-end h-44 pt-gutter-md"></div>
+
+            <div id="top-pages" class="pt-gutter-md border-t border-light-outline-variant grid grid-cols-3 gap-gutter-md"></div>
+          </section>
+
+          <!-- Báo cáo lãnh đạo -->
+          <section class="lg:col-span-5 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Báo cáo lãnh đạo</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Tóm tắt nhanh phục vụ họp ban điều phối liên trường</p>
+            </div>
+
+            <ul id="reports-list" class="flex flex-col gap-gutter-md flex-1"></ul>
+          </section>
+
+        </div>
+
+        <!-- Section 3: Quản lý tin nhắn, lịch hẹn của Admin -->
+        <section aria-label="Quản lý tin nhắn và lịch hẹn của Admin" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Tin nhắn đến Admin -->
+          <div class="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Tin nhắn gửi Admin</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary" id="unread-count">… chưa đọc</span>
+            </div>
+
+            <div id="messages-list" class="flex flex-col gap-gutter-sm"></div>
+          </div>
+
+          <!-- Lịch hẹn của Admin -->
+          <div class="lg:col-span-5 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Lịch hẹn của Admin</h2>
+              <button type="button" id="add-appointment" data-admin-only title="Thêm lịch hẹn" aria-label="Thêm lịch hẹn" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">calendar_month</span></button>
+            </div>
+
+            <ol id="appointments-list" class="flex flex-col gap-gutter-md"></ol>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/admin-common.js"></script>
+  <script src="../assets/js/admin/tong-quan.js"></script>
+
+
+</body></html>

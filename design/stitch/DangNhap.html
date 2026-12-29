@@ -1,0 +1,452 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập — Meta-mind-crew</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="68b90552dc181929===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#760009',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#991B1B',
+        'light-on-primary-container': '#FFAAA1',
+        'light-secondary': '#1D4ED8',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#4069F2',
+        'light-on-secondary-container': '#FFFBFF',
+        'light-tertiary': '#003A5C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#00527F',
+        'light-on-tertiary-container': '#8CC5F8',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F5',
+        'light-on-background': '#1F1B17',
+        'light-surface': '#FFF8F5',
+        'light-surface-dim': '#E2D8D2',
+        'light-surface-bright': '#FFF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FCF2EB',
+        'light-surface-container': '#F6ECE6',
+        'light-surface-container-high': '#F0E6E0',
+        'light-surface-container-highest': '#EAE1DA',
+        'light-on-surface': '#1F1B17',
+        'light-surface-variant': '#FEDAD6',
+        'light-on-surface-variant': '#59413E',
+        'light-outline': '#8D706D',
+        'light-outline-variant': '#E1BFBB',
+        'light-inverse-surface': '#342F2B',
+        'light-inverse-on-surface': '#F9EFE8',
+        'light-inverse-primary': '#FFB4AC',
+        'dark-primary': '#FFB4AC',
+        'dark-on-primary': '#690007',
+        'dark-primary-container': '#991B1B',
+        'dark-on-primary-container': '#FFAAA1',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#002682',
+        'dark-secondary-container': '#0040CB',
+        'dark-on-secondary-container': '#B2C0FF',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#00527F',
+        'dark-on-tertiary-container': '#8CC5F8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#17130F',
+        'dark-on-background': '#EAE1DA',
+        'dark-surface': '#17130F',
+        'dark-surface-dim': '#17130F',
+        'dark-surface-bright': '#3E3834',
+        'dark-surface-container-lowest': '#110D0A',
+        'dark-surface-container-low': '#1F1B17',
+        'dark-surface-container': '#231F1B',
+        'dark-surface-container-high': '#2E2925',
+        'dark-surface-container-highest': '#393430',
+        'dark-on-surface': '#EAE1DA',
+        'dark-surface-variant': '#59413E',
+        'dark-on-surface-variant': '#E1BFBB',
+        'dark-outline': '#A88A86',
+        'dark-outline-variant': '#59413E',
+        'dark-inverse-surface': '#EAE1DA',
+        'dark-inverse-on-surface': '#342F2B',
+        'dark-inverse-primary': '#B02D29',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Header (Shell Parity with Trang chủ, Giới thiệu, Dự án, Bài Báo, Liên hệ, Đăng ký) -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl">
+        <div class="flex items-center justify-between gap-gutter-md py-gutter-md">
+
+          <!-- Brand Logo Placeholder + Name -->
+          <a href="../trang-chu/TrangChu.html" class="inline-flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded border border-dashed border-light-outline bg-light-surface-container-low text-light-primary font-mono text-mono-sm" title="Vị trí logo cộng đồng (đang hoàn thiện)">M</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface whitespace-nowrap">Meta-mind-crew</span>
+          </a>
+
+          <!-- Desktop Navigation (5 primary destinations) -->
+          <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-gutter-md">
+            <a href="../trang-chu/TrangChu.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Trang chủ</span>
+            </a>
+            <a href="../gioi-thieu/GioiThieu.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Giới thiệu</span>
+            </a>
+            <a href="../du-an/DuAn.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Dự án</span>
+            </a>
+            <a href="../bai-bao/BaiBao.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Bài Báo</span>
+            </a>
+            <a href="../lien-he/LienHe.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Liên hệ</span>
+            </a>
+          </nav>
+
+          <!-- Desktop Auth Actions (2 header actions) -->
+          <div class="hidden lg:flex items-center gap-gutter-sm shrink-0">
+            <!-- COMPONENT: button-secondary (current page) -->
+            <a href="#login-panel" aria-current="page" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded border border-light-primary bg-light-surface-container-low text-light-primary font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary whitespace-nowrap">
+              <span data-design-text-token="label-md">Đăng nhập hệ thống</span>
+            </a>
+
+            <!-- COMPONENT: button-primary -->
+            <a href="../dang-ky/DangKy.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary whitespace-nowrap">
+              <span data-design-text-token="label-md">Đăng ký vào cộng đồng</span>
+            </a>
+          </div>
+
+          <!-- Mobile Menu Button -->
+          <button id="mobile-menu-toggle" type="button" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-nav-drawer" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <!-- Mobile Navigation Panel -->
+        <div id="mobile-nav-drawer" hidden class="lg:hidden border-t border-light-outline-variant py-gutter-md flex flex-col gap-gutter-sm">
+          <nav aria-label="Điều hướng di động" class="flex flex-col gap-gutter-xs">
+            <a href="../trang-chu/TrangChu.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Trang chủ</span>
+            </a>
+            <a href="../gioi-thieu/GioiThieu.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Giới thiệu</span>
+            </a>
+            <a href="../du-an/DuAn.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Dự án</span>
+            </a>
+            <a href="../bai-bao/BaiBao.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Bài Báo</span>
+            </a>
+            <a href="../lien-he/LienHe.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Liên hệ</span>
+            </a>
+          </nav>
+          <div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row gap-gutter-sm">
+            <a href="#login-panel" aria-current="page" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-primary bg-light-surface-container-low text-light-primary font-label text-label-lg">
+              <span data-design-text-token="label-lg">Đăng nhập hệ thống</span>
+            </a>
+            <a href="../dang-ky/DangKy.html" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+              <span data-design-text-token="label-lg">Đăng ký vào cộng đồng</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 py-12 md:py-section">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Left Column: Returning Member Context -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-sm border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-sm">
+                <span data-design-text-token="label-sm">Cổng thành viên</span>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+                Web &amp; App Meta-mind-crew
+              </span>
+            </div>
+
+            <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
+              Chào mừng bạn quay lại
+            </h1>
+
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+              Đăng nhập vào hệ thống để theo dõi tiến độ các dự án đang tham gia, cập nhật bài viết chuyên môn và kết nối với nhóm sinh viên liên trường.
+            </p>
+
+            <ul class="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">folder_shared</span>
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Theo dõi dự án của bạn</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Truy cập nhanh bảng công việc và tài liệu của nhóm đang sinh hoạt.</span>
+                </div>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">sync</span>
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Đồng bộ phiên bản di động</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Thông tin phiên đăng nhập được giữ nhất quán khi bạn chuyển sang bản App.</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Right Column: Dedicated Login Card -->
+          <div id="login-panel" class="lg:col-span-7">
+            <section data-component-id="card-action" data-component-type="card" data-component-variant="action" aria-label="Biểu mẫu đăng nhập hệ thống" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+              <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+                  Đăng nhập hệ thống
+                </h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                  Nhập tên đăng nhập và mật khẩu thành viên Meta-mind-crew của bạn.
+                </p>
+              </div>
+
+              <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+                <!-- User -->
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="login-username" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">
+                    Tên đăng nhập (User)
+                  </label>
+                  <input id="login-username" name="username" type="text" required placeholder="Ví dụ: minhquan_bk" class="w-full px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                </div>
+
+                <!-- Pass -->
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <label for="login-password" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">
+                      Mật khẩu (Pass)
+                    </label>
+                    <a href="../lien-he/LienHe.html" class="font-label text-label-sm text-light-secondary hover:underline">
+                      <span data-design-text-token="label-sm">Quên mật khẩu?</span>
+                    </a>
+                  </div>
+                  <div class="relative">
+                    <input id="login-password" name="password" type="password" required placeholder="Nhập mật khẩu của bạn" class="w-full pl-gutter-md pr-10 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                    <button type="button" data-toggle-password="login-password" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute inset-y-0 right-0 px-3 inline-flex items-center text-light-on-surface-variant hover:text-light-on-surface focus-visible:outline-none">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Checkbox điều khoản -->
+                <label class="flex items-start gap-gutter-sm pt-gutter-xs cursor-pointer">
+                  <input id="login-terms" type="checkbox" required class="mt-0.5 w-4 h-4 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                    Tôi đồng ý với <a href="../lien-he/LienHe.html" class="text-light-secondary hover:underline">Điều khoản sử dụng</a> và quy định bảo mật tài khoản của cộng đồng Meta-mind-crew.
+                  </span>
+                </label>
+
+                <!-- Feedback Message (hidden by default) -->
+                <div id="login-feedback" hidden role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface">
+                  <span data-design-text-token="body-sm">Đăng nhập thành công. Đang chuyển bạn vào không gian làm việc cộng đồng.</span>
+                </div>
+
+                <!-- Button Đăng nhập -->
+                <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <span data-design-text-token="label-lg">Đăng nhập</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+                </button>
+              </form>
+
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- Chân trang (Footer — Shell Parity) -->
+    <footer class="bg-light-surface-container border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-12">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl pb-gutter-xl border-b border-light-outline-variant">
+
+          <!-- Brand Column -->
+          <div class="md:col-span-5 flex flex-col gap-gutter-md">
+            <div class="inline-flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded border border-dashed border-light-outline bg-light-surface-container-lowest text-light-primary font-mono text-mono-sm">M</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Meta-mind-crew</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-sm text-pretty">
+              Cộng đồng sinh viên đa lĩnh vực hướng tới kết nối liên trường, cùng thực hiện dự án và chia sẻ tri thức trên cả nền tảng web lẫn ứng dụng di động.
+            </p>
+          </div>
+
+          <!-- Navigation Column -->
+          <div class="md:col-span-4 flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Khám phá</h2>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../trang-chu/TrangChu.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Trang chủ</span></a></li>
+              <li><a href="../gioi-thieu/GioiThieu.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Giới thiệu</span></a></li>
+              <li><a href="../du-an/DuAn.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Dự án</span></a></li>
+              <li><a href="../bai-bao/BaiBao.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Bài Báo</span></a></li>
+            </ul>
+          </div>
+
+          <!-- Account & Contact Column -->
+          <div class="md:col-span-3 flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Thành viên &amp; Liên hệ</h2>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../dang-ky/DangKy.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Đăng ký vào cộng đồng</span></a></li>
+              <li><a href="#login-panel" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Đăng nhập hệ thống</span></a></li>
+              <li class="pt-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+                <span data-design-text-token="body-sm">Email: lienhe@metamindcrew.vn</span>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-sm">
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            © 2026 Meta-mind-crew. Thiết kế dành cho cộng đồng sinh viên liên trường.
+          </p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+            Phiên bản Web • Đồng bộ hệ thống App
+          </p>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var drawer = document.getElementById('mobile-nav-drawer');
+      if (toggle && drawer) {
+        toggle.addEventListener('click', function () {
+          var isOpen = !drawer.hasAttribute('hidden');
+          if (isOpen) {
+            drawer.setAttribute('hidden', '');
+            toggle.setAttribute('aria-expanded', 'false');
+          } else {
+            drawer.removeAttribute('hidden');
+            toggle.setAttribute('aria-expanded', 'true');
+          }
+        });
+      }
+
+      var passwordToggles = document.querySelectorAll('[data-toggle-password]');
+      passwordToggles.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-toggle-password');
+          var input = document.getElementById(targetId);
+          var icon = btn.querySelector('.material-symbols-outlined');
+          if (!input) return;
+          if (input.type === 'password') {
+            input.type = 'text';
+            if (icon) icon.textContent = 'visibility_off';
+          } else {
+            input.type = 'password';
+            if (icon) icon.textContent = 'visibility';
+          }
+        });
+      });
+
+      var loginForm = document.getElementById('login-form');
+      var loginFeedback = document.getElementById('login-feedback');
+      if (loginForm && loginFeedback) {
+        loginForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          loginFeedback.removeAttribute('hidden');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

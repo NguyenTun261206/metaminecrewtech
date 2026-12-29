@@ -1,0 +1,385 @@
+/* Tiện ích dùng chung cho mọi trang: menu di động, trạng thái đăng nhập, thông báo, hộp thoại */
+(function () {
+  var MMC = window.MMC;
+  var api = MMC.api, Auth = MMC.Auth;
+
+  // ---------------- tiện ích ----------------
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function safeUrl(u) {
+    u = String(u || '');
+    return /^(https?:|mailto:|tel:)/i.test(u) ? u : '#';
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = String(iso).slice(0, 10).split('-');
+    return d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : iso;
+  }
+  function fmtTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function fmtNumber(n) {
+    return Number(n || 0).toLocaleString('vi-VN');
+  }
+  /** "09:40" nếu hôm nay, "Hôm qua", hoặc "27/12" */
+  function fmtRelative(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var now = new Date();
+    var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var diff = Math.floor((start - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (diff <= 0) return fmtTime(iso);
+    if (diff === 1) return 'Hôm qua';
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  function initials(name) {
+    var p = String(name || '?').trim().split(/\s+/);
+    return ((p.length > 1 ? p[p.length - 2][0] : '') + p[p.length - 1][0]).toUpperCase();
+  }
+  /** Ảnh lưu dạng "assets/img/..." là tương đối với thư mục frontend. */
+  function mediaUrl(u) {
+    if (!u || /^(https?:|data:|\/)/i.test(u)) return u;
+    return (/\/admin\//.test(location.pathname) ? '../' : '') + u;
+  }
+  function avatar(url, name, cls) {
+    url = mediaUrl(url);
+    if (url) return '<img src="' + esc(url) + '" alt="' + esc(name) + '" class="' + cls + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(MMC.ui.initialsEl(this.alt, this.className))">';
+    return MMC.ui.initialsHtml(name, cls);
+  }
+
+  // ---------------- thông báo nổi ----------------
+  function toast(message, type) {
+    var wrap = document.getElementById('mmc-toasts');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'mmc-toasts';
+      wrap.className = 'mmc-toasts';
+      wrap.setAttribute('aria-live', 'polite');
+      document.body.appendChild(wrap);
+    }
+    var el = document.createElement('div');
+    el.className = 'mmc-toast px-gutter-md py-gutter-sm rounded border font-body text-body-sm ' +
+      (type === 'error' ? 'border-light-error bg-light-error-container text-light-on-error-container'
+        : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface');
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    el.textContent = message;
+    wrap.appendChild(el);
+    setTimeout(function () { el.classList.add('mmc-toast-out'); }, 4200);
+    setTimeout(function () { el.remove(); }, 4600);
+  }
+
+  // ---------------- hộp thoại (modal) ----------------
+  var INPUT_CLS = 'w-full px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none';
+  var BTN_PRIMARY = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed';
+  var BTN_SECONDARY = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low';
+
+  function field(f) {
+    var id = 'mf-' + f.name;
+    var label = '<label for="' + id + '" class="font-label text-label-md text-light-on-surface">' + esc(f.label) + (f.required ? ' <span class="text-light-primary">*</span>' : '') + '</label>';
+    var val = f.value == null ? '' : f.value;
+    var input;
+    if (f.type === 'textarea') {
+      input = '<textarea id="' + id + '" name="' + f.name + '" rows="' + (f.rows || 3) + '" class="' + INPUT_CLS + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(val) + '</textarea>';
+    } else if (f.type === 'select') {
+      input = '<select id="' + id + '" name="' + f.name + '" class="' + INPUT_CLS + '">' + (f.options || []).map(function (o) {
+        var v = typeof o === 'object' ? o.value : o, t = typeof o === 'object' ? o.label : o;
+        return '<option value="' + esc(v) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(t) + '</option>';
+      }).join('') + '</select>';
+    } else if (f.type === 'checkbox') {
+      return '<label class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface"><input id="' + id + '" name="' + f.name + '" type="checkbox" class="w-4 h-4 rounded-sm border-light-outline text-light-primary focus:ring-light-primary"' + (val ? ' checked' : '') + '> ' + esc(f.label) + '</label>';
+    } else {
+      input = '<input id="' + id + '" name="' + f.name + '" type="' + (f.type || 'text') + '" value="' + esc(val) + '" class="' + INPUT_CLS + '" placeholder="' + esc(f.placeholder || '') + '"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + '>';
+    }
+    return '<div class="flex flex-col gap-gutter-xs">' + label + input + (f.hint ? '<span class="font-body text-body-sm text-light-on-surface-variant">' + esc(f.hint) + '</span>' : '') + '</div>';
+  }
+
+  /**
+   * Mở hộp thoại. opts: {title, description, fields[], html, submitLabel, onSubmit(values) → Promise, cancelLabel, danger}
+   */
+  function modal(opts) {
+    var overlay = document.createElement('div');
+    overlay.className = 'mmc-overlay';
+    overlay.innerHTML =
+      '<div role="dialog" aria-modal="true" aria-labelledby="mmc-modal-title" class="mmc-dialog w-full ' + (opts.wide ? 'max-w-4xl' : 'max-w-lg') + ' rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">' +
+      '<div class="flex items-start justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">' +
+      '<div class="flex flex-col gap-gutter-xs"><h2 id="mmc-modal-title" class="font-title text-title-lg text-light-on-surface">' + esc(opts.title) + '</h2>' +
+      (opts.description ? '<p class="font-body text-body-sm text-light-on-surface-variant">' + esc(opts.description) + '</p>' : '') + '</div>' +
+      '<button type="button" data-close aria-label="Đóng" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button></div>' +
+      '<form novalidate class="flex flex-col gap-gutter-md">' + (opts.fields || []).map(field).join('') + (opts.html || '') +
+      '<p data-error hidden class="px-gutter-md py-gutter-sm rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm"></p>' +
+      '<div class="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm">' +
+      (opts.cancelLabel === false ? '' : '<button type="button" data-close class="' + BTN_SECONDARY + '">' + esc(opts.cancelLabel || 'Hủy') + '</button>') +
+      (opts.onSubmit ? '<button type="submit" class="' + BTN_PRIMARY + '">' + esc(opts.submitLabel || 'Lưu') + '</button>' : '') +
+      '</div></form></div>';
+    document.body.appendChild(overlay);
+    document.body.classList.add('mmc-no-scroll');
+    var form = overlay.querySelector('form');
+    var err = overlay.querySelector('[data-error]');
+    function close() {
+      overlay.remove();
+      document.body.classList.remove('mmc-no-scroll');
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+    overlay.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', close); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!opts.onSubmit) return close();
+      var values = {};
+      (opts.fields || []).forEach(function (f) {
+        var el = form.elements[f.name];
+        if (!el) return;
+        values[f.name] = f.type === 'checkbox' ? el.checked : (f.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value.trim());
+      });
+      var missing = (opts.fields || []).filter(function (f) { return f.required && !values[f.name] && values[f.name] !== 0; });
+      if (missing.length) {
+        err.textContent = 'Vui lòng nhập: ' + missing.map(function (f) { return f.label; }).join(', ');
+        err.hidden = false;
+        return;
+      }
+      var btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      err.hidden = true;
+      Promise.resolve(opts.onSubmit(values, form)).then(function (keepOpen) {
+        if (keepOpen !== true) close();
+        else btn.disabled = false;
+      }, function (ex) {
+        err.textContent = ex && ex.message ? ex.message : 'Có lỗi xảy ra';
+        err.hidden = false;
+        btn.disabled = false;
+      });
+    });
+    var first = form.querySelector('input,textarea,select');
+    if (first) setTimeout(function () { first.focus(); }, 30);
+    return { close: close, el: overlay };
+  }
+
+  function confirmDialog(title, description, okLabel) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var m = modal({
+        title: title, description: description, submitLabel: okLabel || 'Đồng ý',
+        onSubmit: function () { done = true; resolve(true); }
+      });
+      var obs = new MutationObserver(function () {
+        if (!document.body.contains(m.el)) { obs.disconnect(); if (!done) resolve(false); }
+      });
+      obs.observe(document.body, { childList: true });
+    });
+  }
+
+  /** Hiển thị mật khẩu tạm để Admin gửi cho người dùng. */
+  function showSecret(title, label, secret, note) {
+    var m = modal({
+      title: title, cancelLabel: 'Đóng',
+      html: '<div class="flex flex-col gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface">' + esc(label) + '</span>' +
+        '<div class="flex items-center gap-gutter-sm"><code class="flex-1 px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-sm text-light-on-surface select-all">' + esc(secret) + '</code>' +
+        '<button type="button" data-copy class="' + BTN_SECONDARY + '">Sao chép</button></div>' +
+        '<span class="font-body text-body-sm text-light-on-surface-variant">' + esc(note || 'Mật khẩu chỉ hiển thị một lần. Hãy gửi riêng cho người dùng và yêu cầu đổi sau khi đăng nhập.') + '</span></div>'
+    });
+    m.el.querySelector('[data-copy]').addEventListener('click', function (e) {
+      if (navigator.clipboard) navigator.clipboard.writeText(secret).catch(function () {});
+      e.currentTarget.textContent = 'Đã sao chép';
+    });
+  }
+
+  // ---------------- khởi tạo trang ----------------
+  function initMobileMenu() {
+    var toggle = document.getElementById('mobile-menu-toggle');
+    var drawer = document.getElementById('mobile-nav-drawer');
+    if (!toggle || !drawer) return;
+    toggle.addEventListener('click', function () {
+      var open = !drawer.hasAttribute('hidden');
+      if (open) drawer.setAttribute('hidden', '');
+      else drawer.removeAttribute('hidden');
+      toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+    });
+  }
+
+  function initPasswordToggles() {
+    document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var input = document.getElementById(btn.getAttribute('data-toggle-password'));
+        var icon = btn.querySelector('.material-symbols-outlined');
+        if (!input) return;
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+      });
+    });
+  }
+
+  /** Đăng xuất: hủy phiên trên máy chủ rồi xóa phiên ở trình duyệt. */
+  function logout(redirect) {
+    var go = function () {
+      Auth.clear();
+      location.href = redirect || (/\/admin\//.test(location.pathname) ? '../index.html' : 'index.html');
+    };
+    if (!Auth.token()) return go();
+    api.post('/api/auth/logout', {}, { redirectOn401: false }).then(go, go);
+  }
+
+  function renderAuthSlots() {
+    var user = Auth.user();
+    if (!user) return;
+    var prefix = /\/admin\//.test(location.pathname) ? '../' : '';
+    var desk = document.querySelector('[data-auth-slot="desktop"]');
+    var mob = document.querySelector('[data-auth-slot="mobile"]');
+    var staff = user.role === 'ADMIN' || user.role === 'LEADER';
+    var dashHref = staff ? prefix + 'admin/index.html' : prefix + 'dang-nhap.html';
+    if (desk) {
+      desk.innerHTML =
+        '<span class="hidden xl:inline font-label text-label-md text-light-on-surface-variant whitespace-nowrap">Xin chào, ' + esc(user.fullName) + '</span>' +
+        (staff ? '<a href="' + dashHref + '" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>Bảng quản trị</a>' : '') +
+        '<button type="button" data-logout class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap">Đăng xuất</button>';
+    }
+    if (mob) {
+      mob.innerHTML =
+        (staff ? '<a href="' + dashHref + '" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">Bảng quản trị</a>' : '') +
+        '<button type="button" data-logout class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Đăng xuất (' + esc(user.username) + ')</button>';
+    }
+  }
+
+  function initGlobalClicks() {
+    document.addEventListener('click', function (e) {
+      var lo = e.target.closest('[data-logout]');
+      if (lo) { e.preventDefault(); logout(); return; }
+      var h = e.target.closest('[data-href]');
+      if (h) { location.href = h.getAttribute('data-href'); }
+    });
+  }
+
+  /**
+   * Ghi nhận lượt xem (như visits của HHT Tuyển sinh): mã người truy cập ngẫu nhiên lưu trên máy (không có thông tin cá nhân),
+   * mã phiên theo tab, nguồn đến (Google, Facebook, Zalo…) và loại thiết bị do máy chủ suy ra.
+   */
+  function randomId(prefix) {
+    var a = new Uint8Array(12);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return prefix + Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function trackVisit() {
+    var page = document.body.getAttribute('data-page');
+    if (!page || page.indexOf('admin') === 0) return;
+    var visitorId = null, sessionId = null, isNew = false, seen = false;
+    try {
+      visitorId = window.localStorage.getItem('mmc_vid');
+      if (!visitorId) { visitorId = randomId('v-'); isNew = true; window.localStorage.setItem('mmc_vid', visitorId); }
+    } catch (e) { visitorId = randomId('v-'); }
+    try {
+      sessionId = window.sessionStorage.getItem('mmc_sid');
+      if (!sessionId) { sessionId = randomId('s-'); window.sessionStorage.setItem('mmc_sid', sessionId); }
+      var key = 'mmc_visit_' + page;
+      seen = !!window.sessionStorage.getItem(key);
+      window.sessionStorage.setItem(key, '1');
+    } catch (e) { sessionId = sessionId || randomId('s-'); }
+    if (seen) return; // mỗi trang chỉ đếm một lần trong một phiên
+    var params = new URLSearchParams(location.search);
+    api.post('/api/public/visit', {
+      page: page, visitorId: visitorId, sessionId: sessionId, isNew: isNew,
+      referrer: document.referrer && document.referrer.indexOf(location.origin) !== 0 ? document.referrer : '',
+      utmSource: params.get('utm_source') || ''
+    }, { auth: false }).catch(function () {});
+  }
+
+  var BANNER_STYLE = {
+    INFO: { cls: 'bg-light-surface-container-high text-light-on-surface', icon: 'campaign' },
+    WARN: { cls: 'bg-light-surface-variant text-light-on-surface', icon: 'event_busy' },
+    URGENT: { cls: 'bg-light-primary text-light-on-primary', icon: 'priority_high' }
+  };
+  function siteBanner(b) {
+    if (!b || !b.text) return;
+    var key = 'mmc_banner_closed_' + b.text.length + '_' + b.text.slice(0, 20);
+    try { if (window.sessionStorage.getItem(key) && b.level !== 'URGENT') return; } catch (e) { /* bỏ qua */ }
+    var st = BANNER_STYLE[b.level] || BANNER_STYLE.INFO;
+    var bar = document.createElement('div');
+    bar.setAttribute('role', b.level === 'URGENT' ? 'alert' : 'status');
+    bar.className = 'relative px-10 py-gutter-sm font-label text-label-md text-center border-b border-light-outline-variant ' + st.cls;
+    var link = b.link ? safeUrl(b.link) : '';
+    bar.innerHTML = '<span class="material-symbols-outlined text-[18px] align-middle mr-1" aria-hidden="true">' + st.icon + '</span>' + esc(b.text) +
+      (link ? ' <a class="underline font-semibold ml-1" href="' + esc(link) + '">Xem chi tiết</a>' : '') +
+      (b.level !== 'URGENT' ? '<button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:opacity-70" aria-label="Đóng thông báo"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button>' : '');
+    var close = bar.querySelector('button');
+    if (close) close.addEventListener('click', function () {
+      bar.remove();
+      try { window.sessionStorage.setItem(key, '1'); } catch (e) { /* bỏ qua */ }
+    });
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+
+  function maintenanceBanner() {
+    var page = document.body.getAttribute('data-page') || '';
+    if (page.indexOf('admin') === 0) return;
+    api.get('/api/public/config', { auth: false }).then(function (cfg) {
+      MMC.siteConfig = cfg;
+      document.dispatchEvent(new CustomEvent('mmc:config', { detail: cfg }));
+      siteBanner(cfg.banner);
+      if (!cfg.maintenance || Auth.isStaff()) return;
+      var bar = document.createElement('div');
+      bar.className = 'px-gutter-md py-gutter-sm bg-light-surface-variant text-light-on-surface font-label text-label-md text-center border-b border-light-outline-variant';
+      bar.textContent = 'Hệ thống đang bảo trì để nâng cấp máy chủ. Một số nội dung tạm thời chưa hiển thị.';
+      document.body.insertBefore(bar, document.body.firstChild);
+    }).catch(function () {});
+  }
+
+  function renderInto(el, html) {
+    if (typeof el === 'string') el = document.getElementById(el);
+    if (el) el.innerHTML = html;
+    return el;
+  }
+
+  function errorBox(message, retry) {
+    return '<div class="col-span-full p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">' +
+      '<span class="font-body text-body-md text-light-on-surface-variant">' + esc(message) + '</span>' +
+      (retry ? '<button type="button" data-retry class="' + BTN_SECONDARY + '">Thử lại</button>' : '') + '</div>';
+  }
+
+  function emptyBox(message) {
+    return '<p class="col-span-full p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-center font-body text-body-md text-light-on-surface-variant">' + esc(message) + '</p>';
+  }
+
+  /** Tải dữ liệu và hiển thị lỗi kèm nút "Thử lại" nếu thất bại. */
+  function load(container, fn) {
+    var el = typeof container === 'string' ? document.getElementById(container) : container;
+    function run() {
+      return fn().catch(function (e) {
+        if (!el) return;
+        el.innerHTML = errorBox(e.message || 'Không tải được dữ liệu', true);
+        var b = el.querySelector('[data-retry]');
+        if (b) b.addEventListener('click', run);
+      });
+    }
+    return run();
+  }
+
+  MMC.ui = {
+    esc: esc, safeUrl: safeUrl, fmtDate: fmtDate, fmtTime: fmtTime, fmtNumber: fmtNumber, fmtRelative: fmtRelative,
+    initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
+    renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
+    INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY,
+    initialsHtml: function (name, cls) {
+      return '<span class="' + esc(cls) + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" aria-label="' + esc(name) + '">' + esc(initials(name)) + '</span>';
+    },
+    initialsEl: function (name, cls) {
+      var s = document.createElement('span');
+      s.className = cls + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm';
+      s.textContent = initials(name);
+      return s;
+    }
+  };
+
+  document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
+  initMobileMenu();
+  initPasswordToggles();
+  initGlobalClicks();
+  renderAuthSlots();
+  trackVisit();
+  maintenanceBanner();
+})();

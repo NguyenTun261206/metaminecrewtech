@@ -1,0 +1,29 @@
+# Java / Maven
+backend/target/
+*.class
+*.jar
+
+# Node (chỉ dùng để build CSS)
+node_modules/
+
+# Bí mật & môi trường
+.env
+*.env
+!.env.example
+
+# IDE / hệ điều hành
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Nhật ký
+*.log
+
+# File tạm xuất từ Stitch (đã tách vào design/stitch)
+stitch-metamindcrew-screens.json
+
+# Gói xuất gốc từ Stitch (25MB) và thư mục tạm
+stitch_*.zip
+_to_delete/

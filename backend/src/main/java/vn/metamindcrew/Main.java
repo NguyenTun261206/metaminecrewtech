@@ -1,0 +1,69 @@
+package vn.metamindcrew;
+
+import vn.metamindcrew.config.AppConfig;
+import vn.metamindcrew.controller.*;
+import vn.metamindcrew.db.Database;
+import vn.metamindcrew.db.Migrator;
+import vn.metamindcrew.http.HttpApp;
+import vn.metamindcrew.http.Router;
+import vn.metamindcrew.service.BackupService;
+
+import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Điểm khởi động backend Meta-mind-crew.
+ * Java 21 thuần + JDBC PostgreSQL (Neon) — không dùng framework.
+ */
+public class Main {
+    public static void main(String[] args) throws Exception {
+        // In log tiếng Việt đúng dấu trên mọi hệ điều hành
+        System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8));
+        System.setErr(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true, java.nio.charset.StandardCharsets.UTF_8));
+        AppConfig cfg = AppConfig.get();
+        Database.init(cfg);
+        Migrator.run(cfg);
+
+        Router router = new Router();
+        PublicController.register(router);
+        AuthController.register(router);
+        DashboardController.register(router);
+        UserAdminController.register(router);
+        ContentAdminController.register(router);
+        SystemAdminController.register(router);
+
+        new HttpApp(router, cfg).start();
+        scheduleAutoBackup(cfg);
+    }
+
+    /** Sao lưu tự động lúc 02:00 mỗi ngày (giờ Việt Nam). */
+    private static void scheduleAutoBackup(AppConfig cfg) {
+        ZoneId zone = ZoneId.of(cfg.timezone);
+        ScheduledExecutorService ses = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "auto-backup");
+            t.setDaemon(true);
+            return t;
+        });
+        ZonedDateTime now = ZonedDateTime.now(zone);
+        ZonedDateTime next = now.withHour(2).withMinute(0).withSecond(0).withNano(0);
+        if (!next.isAfter(now)) next = next.plusDays(1);
+        long delay = Duration.between(now, next).toMillis();
+        ses.scheduleAtFixedRate(() -> {
+            try {
+                BackupService.create("AUTO", null, zone);
+            } catch (Exception e) {
+                System.err.println("[BACKUP] Lỗi sao lưu tự động: " + e.getMessage());
+            }
+            // Kiểm tra trợ lý AI mỗi đêm bằng bộ câu hỏi chuẩn (chỉ khi có khóa AI)
+            try {
+                if (vn.metamindcrew.service.AiService.available()) vn.metamindcrew.service.AssistantCheckService.run(null, "NIGHTLY");
+            } catch (Exception e) {
+                System.err.println("[AI-CHECK] " + e.getMessage());
+            }
+        }, delay, TimeUnit.DAYS.toMillis(1), TimeUnit.MILLISECONDS);
+    }
+}

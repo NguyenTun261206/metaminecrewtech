@@ -1,0 +1,474 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin: Nội dung, Sự kiện &amp; Dữ liệu — Meta-mind-crew</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="68b90552dc181929===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#760009',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#991B1B',
+        'light-on-primary-container': '#FFAAA1',
+        'light-secondary': '#1D4ED8',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#4069F2',
+        'light-on-secondary-container': '#FFFBFF',
+        'light-tertiary': '#003A5C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#00527F',
+        'light-on-tertiary-container': '#8CC5F8',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F5',
+        'light-on-background': '#1F1B17',
+        'light-surface': '#FFF8F5',
+        'light-surface-dim': '#E2D8D2',
+        'light-surface-bright': '#FFF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FCF2EB',
+        'light-surface-container': '#F6ECE6',
+        'light-surface-container-high': '#F0E6E0',
+        'light-surface-container-highest': '#EAE1DA',
+        'light-on-surface': '#1F1B17',
+        'light-surface-variant': '#FEDAD6',
+        'light-on-surface-variant': '#59413E',
+        'light-outline': '#8D706D',
+        'light-outline-variant': '#E1BFBB',
+        'light-inverse-surface': '#342F2B',
+        'light-inverse-on-surface': '#F9EFE8',
+        'light-inverse-primary': '#FFB4AC',
+        'dark-primary': '#FFB4AC',
+        'dark-on-primary': '#690007',
+        'dark-primary-container': '#991B1B',
+        'dark-on-primary-container': '#FFAAA1',
+        'dark-secondary': '#B7C4FF',
+        'dark-on-secondary': '#002682',
+        'dark-secondary-container': '#0040CB',
+        'dark-on-secondary-container': '#B2C0FF',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#00527F',
+        'dark-on-tertiary-container': '#8CC5F8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#17130F',
+        'dark-on-background': '#EAE1DA',
+        'dark-surface': '#17130F',
+        'dark-surface-dim': '#17130F',
+        'dark-surface-bright': '#3E3834',
+        'dark-surface-container-lowest': '#110D0A',
+        'dark-surface-container-low': '#1F1B17',
+        'dark-surface-container': '#231F1B',
+        'dark-surface-container-high': '#2E2925',
+        'dark-surface-container-highest': '#393430',
+        'dark-on-surface': '#EAE1DA',
+        'dark-surface-variant': '#59413E',
+        'dark-on-surface-variant': '#E1BFBB',
+        'dark-outline': '#A88A86',
+        'dark-outline-variant': '#59413E',
+        'dark-inverse-surface': '#EAE1DA',
+        'dark-inverse-on-surface': '#342F2B',
+        'dark-inverse-primary': '#B02D29',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar (Shared Admin Shell) -->
+    <aside class="hidden lg:flex w-64 shrink-0 flex-col justify-between border-r border-light-outline-variant bg-light-surface-container-low">
+      <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
+          <a href="../trang-chu/TrangChu.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded border border-dashed border-light-outline bg-light-surface-container-lowest text-light-primary font-mono text-mono-sm">M</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Meta-mind-crew</span>
+          </a>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2 py-0.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Admin</span>
+          </span>
+        </div>
+
+        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-xs">
+          <a href="../admin-tong-quan/AdminTongQuan.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-md">Tổng quan &amp; Phân tích</span>
+          </a>
+          <a href="../admin-thanh-vien/AdminThanhVien.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-md">Thành viên &amp; Leader</span>
+          </a>
+          <a href="AdminNoiDung.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+            <span data-design-text-token="label-md">Nội dung &amp; Sự kiện</span>
+          </a>
+          <a href="../admin-he-thong/AdminHeThong.html" class="flex items-center gap-gutter-sm px-gutter-sm py-2.5 rounded border border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-md">Hệ thống, AI &amp; Nhật ký</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-lg border-t border-light-outline-variant flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCigsrm2SfNZZBwr-SfOmaUhBrjPC8VIbcmJeqYUZ9iY1C0zJKMeShUampdl88Nz3S9MF_qo0IZuVjzT8xouUPmy4AZHnJKP222WPJ8lrYRcjRNvEttXIHJzeRJQjAHXrZNr0kMWd7sWtrBr6UNHUSV-WjAEok1sNFhFz26D5i3yEB0z_b5R2S0SYUZXWZ8zg2cwUsRU4m8SuHGE_8Ej2vZn_jqXW-CMnQ_Fjbk3ls853IO_cXqiGZPGIQ" alt="Nguyễn Minh Anh" class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="4bd67b340717bdf1===../../images/member_minh_anh.jpg">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface truncate">Nguyễn Minh Anh</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate">Quản trị viên hệ thống</span>
+          </div>
+        </div>
+        <a href="../trang-chu/TrangChu.html" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-secondary hover:underline">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+          <span data-design-text-token="label-sm">Xem trang công khai</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+        <div class="px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <button id="mobile-menu-toggle" type="button" aria-label="Mở menu quản trị" aria-expanded="false" aria-controls="mobile-nav-drawer" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+            </button>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Cổng quản trị • Meta-mind-crew</span>
+              <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface truncate">Nội dung, Sự kiện &amp; Dữ liệu</h1>
+            </div>
+          </div>
+
+          <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change hover:bg-light-primary-container whitespace-nowrap shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event</span>
+            <span data-design-text-token="label-md">Tạo sự kiện mới</span>
+          </button>
+        </div>
+
+        <div id="mobile-nav-drawer" hidden class="lg:hidden border-t border-light-outline-variant px-gutter-md py-gutter-md bg-light-surface-container-low flex flex-col gap-gutter-xs">
+          <a href="../admin-tong-quan/AdminTongQuan.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant">
+            <span data-design-text-token="label-md">Tổng quan &amp; Phân tích</span>
+          </a>
+          <a href="../admin-thanh-vien/AdminThanhVien.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant">
+            <span data-design-text-token="label-md">Thành viên &amp; Leader</span>
+          </a>
+          <a href="AdminNoiDung.html" aria-current="page" class="px-gutter-sm py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-primary">
+            <span data-design-text-token="label-md">Nội dung &amp; Sự kiện</span>
+          </a>
+          <a href="../admin-he-thong/AdminHeThong.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant">
+            <span data-design-text-token="label-md">Hệ thống, AI &amp; Nhật ký</span>
+          </a>
+          <a href="../trang-chu/TrangChu.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-secondary">
+            <span data-design-text-token="label-md">Xem trang công khai</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-gutter-md md:p-gutter-xl flex flex-col gap-gutter-xl max-w-7xl w-full mx-auto">
+
+        <!-- Section 1: Duyệt bài báo & Quản lý sự kiện -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Duyệt bài báo -->
+          <section class="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Duyệt bài báo</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Kiểm duyệt bài viết liên quan đến thành viên trước khi đăng công khai</p>
+              </div>
+              <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-sm bg-light-surface-variant text-light-primary font-label text-label-sm">2 chờ duyệt</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Tạp chí Khoa học Sinh viên</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">29/12/2026</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Ứng dụng AI hỗ trợ tóm tắt tài liệu cho sinh viên năm nhất</h3>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Người gửi: Trần Thảo Vy • Thành viên nhắc đến: Nguyễn Minh Anh</span>
+                <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+                  <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Duyệt đăng</button>
+                  <button type="button" class="px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">Yêu cầu sửa</button>
+                </div>
+              </article>
+
+              <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Diễn đàn Kiến trúc Trẻ</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">28/12/2026</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Thiết kế không gian học tập mở tại ký túc xá liên trường</h3>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Người gửi: Phạm Gia Hân • Thành viên nhắc đến: Phạm Gia Hân</span>
+                <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+                  <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Duyệt đăng</button>
+                  <button type="button" class="px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">Yêu cầu sửa</button>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Quản lý sự kiện -->
+          <section class="lg:col-span-5 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Quản lý sự kiện</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">3 sắp diễn ra</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Workshop Ghép đội Dự án Mùa Xuân</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">05/01</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Hội trường B1 ĐH Bách Khoa • 84 lượt đăng ký</span>
+              </article>
+
+              <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Talkshow Chia sẻ Nghiên cứu Liên ngành</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">12/01</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Trực tuyến qua nền tảng cộng đồng • 112 lượt đăng ký</span>
+              </article>
+
+              <article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Ngày hội Trưng bày Sản phẩm Web &amp; App</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">25/01</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cơ sở ĐH Kinh tế Quốc dân • Đang mở đăng ký</span>
+              </article>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Section 2: Thí sinh tiềm năng -->
+        <section aria-label="Thí sinh tiềm năng" class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Thí sinh tiềm năng</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Hồ sơ sinh viên nổi bật qua các cuộc thi và hoạt động tuyển chọn vào nhóm nòng cốt</p>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">3 ứng viên nổi bật</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant text-light-on-surface-variant">
+                  <th class="py-3 pr-gutter-md font-label text-label-sm">Ứng viên</th>
+                  <th class="py-3 px-gutter-md font-label text-label-sm">Lĩnh vực thế mạnh</th>
+                  <th class="py-3 px-gutter-md font-label text-label-sm">Điểm đánh giá</th>
+                  <th class="py-3 pl-gutter-md font-label text-label-sm text-right">Hành động</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr>
+                  <td class="py-3 pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Ngô Bảo Trâm</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">ĐH Ngoại thương • Năm 3</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-gutter-md font-body text-body-sm text-light-on-surface-variant">Phân tích kinh doanh &amp; Quản trị sản phẩm</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-light-primary tabular-nums">94/100</td>
+                  <td class="py-3 pl-gutter-md text-right">
+                    <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Mời vào nhóm</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Bùi Quang Huy</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">ĐH Công nghệ (ĐHQGHN) • Năm 2</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-gutter-md font-body text-body-sm text-light-on-surface-variant">Kỹ thuật dữ liệu &amp; Hệ thống web</td>
+                  <td class="py-3 px-gutter-md font-mono text-mono-sm text-light-primary tabular-nums">91/100</td>
+                  <td class="py-3 pl-gutter-md text-right">
+                    <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Mời vào nhóm</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Section 3: Kiểm tra dữ liệu & Nhập dữ liệu nhanh bằng AI -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Kiểm tra dữ liệu -->
+          <section class="lg:col-span-5 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Kiểm tra dữ liệu</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Rà soát trùng lặp hồ sơ, liên kết bài báo hỏng và dữ liệu thiếu</p>
+            </div>
+
+            <ul class="flex flex-col gap-gutter-sm">
+              <li class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Hồ sơ thành viên trùng email</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary tabular-nums">0 lỗi</span>
+              </li>
+              <li class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Bài báo thiếu liên kết nguồn</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">1 mục</span>
+              </li>
+              <li class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Dự án chưa gắn Leader phụ trách</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary tabular-nums">0 mục</span>
+              </li>
+            </ul>
+
+            <button type="button" class="w-full px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-md">Chạy kiểm tra toàn bộ dữ liệu</span>
+            </button>
+          </section>
+
+          <!-- Nhập dữ liệu nhanh bằng AI -->
+          <section class="lg:col-span-7 p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Nhập dữ liệu nhanh bằng AI</h2>
+                <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">auto_awesome</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dán danh sách thành viên, bài báo hoặc sự kiện dạng văn bản thô để AI tự tách cột và chuẩn hóa</p>
+            </div>
+
+            <textarea id="ai-import-input" rows="4" placeholder="Ví dụ: Nguyễn Văn Bình - ĐH Bách Khoa - Ngành Tự động hóa - Dự án Xe tự hành..." class="w-full p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface placeholder:text-light-outline font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"></textarea>
+
+            <div id="ai-import-feedback" hidden role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface">
+              <span data-design-text-token="body-sm">AI đã phân tích dữ liệu và chuẩn bị bản xem trước 3 bản ghi hợp lệ.</span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Hỗ trợ dán bảng Excel, CSV hoặc ghi chú tự nhiên</span>
+              <button id="ai-parse-btn" type="button" class="px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
+                <span data-design-text-token="label-md">Phân tích &amp; Nhập dữ liệu</span>
+              </button>
+            </div>
+          </section>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var drawer = document.getElementById('mobile-nav-drawer');
+      if (toggle && drawer) {
+        toggle.addEventListener('click', function () {
+          var isOpen = !drawer.hasAttribute('hidden');
+          if (isOpen) {
+            drawer.setAttribute('hidden', '');
+            toggle.setAttribute('aria-expanded', 'false');
+          } else {
+            drawer.removeAttribute('hidden');
+            toggle.setAttribute('aria-expanded', 'true');
+          }
+        });
+      }
+
+      var aiBtn = document.getElementById('ai-parse-btn');
+      var aiFeedback = document.getElementById('ai-import-feedback');
+      if (aiBtn && aiFeedback) {
+        aiBtn.addEventListener('click', function () {
+          aiFeedback.removeAttribute('hidden');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

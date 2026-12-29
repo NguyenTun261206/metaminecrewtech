@@ -1,0 +1,403 @@
+"""
+Chuyển 11 màn HTML xuất từ Google Stitch (design/stitch/*.html) thành frontend chạy thật (frontend/).
+- Dùng chung tailwind-config.js, header, footer, sidebar quản trị.
+- Sửa toàn bộ liên kết sang trang thật.
+- Gắn id cho vùng dữ liệu động để JavaScript đổ dữ liệu từ backend.
+Chạy lại: python design/build_frontend.py  (ghi đè các file .html trong frontend/)
+"""
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "design", "stitch")
+OUT = os.path.join(ROOT, "frontend")
+
+PUBLIC = {
+    "TrangChu.html": ("index.html", "trang-chu"),
+    "GioiThieu.html": ("gioi-thieu.html", "gioi-thieu"),
+    "DuAn.html": ("du-an.html", "du-an"),
+    "BaiBao.html": ("bai-bao.html", "bai-bao"),
+    "LienHe.html": ("lien-he.html", "lien-he"),
+    "DangKy.html": ("dang-ky.html", "dang-ky"),
+    "DangNhap.html": ("dang-nhap.html", "dang-nhap"),
+}
+ADMIN = {
+    "AdminTongQuan.html": ("admin/index.html", "tong-quan"),
+    "AdminThanhVien.html": ("admin/thanh-vien.html", "thanh-vien"),
+    "AdminNoiDung.html": ("admin/noi-dung.html", "noi-dung"),
+    "AdminHeThong.html": ("admin/he-thong.html", "he-thong"),
+}
+
+LINKS = {
+    "#trang-chu": "index.html", "#gioi-thieu": "gioi-thieu.html", "#du-an": "du-an.html",
+    "#bai-bao": "bai-bao.html", "#lien-he": "lien-he.html",
+    "#huong-dan-dang-nhap": "dang-nhap.html", "#huong-dan-dang-ky": "dang-ky.html",
+    "#thanh-vien": "gioi-thieu.html",
+}
+
+
+def read(name):
+    with open(os.path.join(SRC, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def find_block(html, start_pat, tag, from_idx=0):
+    """Trả về (start, end) của phần tử bắt đầu bằng start_pat, tính cả thẻ con lồng nhau cùng tên."""
+    s = html.find(start_pat, from_idx)
+    if s < 0:
+        raise ValueError("Không tìm thấy: " + start_pat[:80])
+    depth = 0
+    for m in re.finditer(r"<(/?)%s\b[^>]*>" % tag, html[s:]):
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return s, s + m.end()
+    raise ValueError("Thẻ không đóng: " + start_pat[:80])
+
+
+def replace_block(html, start_pat, tag, new, from_pat=None):
+    base = html.find(from_pat) if from_pat else 0
+    s, e = find_block(html, start_pat, tag, base)
+    return html[:s] + new + html[e:]
+
+
+def set_inner(html, start_pat, tag, new_open, inner, from_pat=None):
+    """Thay thẻ mở bằng new_open và toàn bộ nội dung bên trong bằng inner."""
+    base = html.find(from_pat) if from_pat else 0
+    s, e = find_block(html, start_pat, tag, base)
+    return html[:s] + new_open + inner + "</%s>" % tag + html[e:]
+
+
+def head(html, prefix, title=None):
+    s = html.find('<script src="https://app-companion')
+    if s < 0:
+        s = html.find('<script src="https://cdn.tailwindcss.com')
+    t = html.find('<script id="tailwind-config"')
+    if s < 0 or t < 0 or t < s:
+        raise ValueError("Không nhận diện được phần <head> của Stitch")
+    e = html.find("</script>", t) + len("</script>")
+    new = '<link rel="stylesheet" href="%sassets/css/tailwind.css">' % prefix
+    html = html[:s] + new + html[e:]
+    html = re.sub(r'<link href="https://app-companion[^"]*material-symbols-outlined\.css"[^>]*>',
+                  '<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">', html)
+    html = html.replace("</head>", '  <link rel="stylesheet" href="%sassets/css/app.css">\n'
+                                   '  <link rel="icon" href="%sassets/img/favicon.svg" type="image/svg+xml">\n</head>' % (prefix, prefix), 1)
+    html = re.sub(r'\sdata-stitch-original-src="[^"]*"', "", html)
+    html = re.sub(r'\sdata-stitch-cdn-(src|href)="[^"]*"', "", html)
+    return html
+
+
+def scripts(html, prefix, page_js):
+    s = html.rfind("<script>")
+    e = html.find("</script>", s) + len("</script>")
+    tags = "\n".join('  <script src="%sassets/js/%s"></script>' % (prefix, j)
+                     for j in ["config.js", "api.js", "common.js"] + page_js)
+    return html[:s] + tags.strip() + html[e:]
+
+
+# ---------------------------------------------------------------- header / footer công khai
+HOME = read("TrangChu.html")
+H_START = '<header class="sticky top-0 z-30'
+F_START = '<footer id="lien-he"'
+_hs, _he = find_block(HOME, H_START, "header")
+HEADER_TPL = HOME[_hs:_he]
+_fs, _fe = find_block(HOME, F_START, "footer")
+FOOTER_TPL = HOME[_fs:_fe].replace(' id="lien-he"', ' id="site-footer"', 1)
+
+DESK_ACTIVE = 'aria-current="page" class="font-label text-label-md text-light-primary border-b-2 border-light-primary py-1 whitespace-nowrap"'
+DESK_IDLE = 'class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap"'
+MOB_ACTIVE = 'aria-current="page" class="px-gutter-sm py-2 rounded bg-light-surface-container-low font-label text-label-lg text-light-primary"'
+MOB_IDLE = 'class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low"'
+
+
+def fix_links(html):
+    for k, v in LINKS.items():
+        html = html.replace('href="%s"' % k, 'href="%s"' % v)
+    return html
+
+
+def public_header(active):
+    h = fix_links(HEADER_TPL)
+    h = h.replace(DESK_ACTIVE, DESK_IDLE).replace(MOB_ACTIVE, MOB_IDLE)
+    if active in ("trang-chu", "gioi-thieu", "du-an", "bai-bao", "lien-he"):
+        target = LINKS["#" + active]
+        h = h.replace('href="%s" %s' % (target, DESK_IDLE), 'href="%s" %s' % (target, DESK_ACTIVE), 1)
+        h = h.replace('href="%s" %s' % (target, MOB_IDLE), 'href="%s" %s' % (target, MOB_ACTIVE), 1)
+    # Nhóm nút tài khoản: JS đổi thành "Tài khoản / Đăng xuất" khi đã đăng nhập
+    h = h.replace('<div class="hidden lg:flex items-center gap-gutter-sm shrink-0">',
+                  '<div data-auth-slot="desktop" class="hidden lg:flex items-center gap-gutter-sm shrink-0">', 1)
+    h = h.replace('<div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row gap-gutter-sm">',
+                  '<div data-auth-slot="mobile" class="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row gap-gutter-sm">', 1)
+    h = h.replace('title="Vị trí logo cộng đồng (đang hoàn thiện)"', 'title="Meta-mind-crew"')
+    return h
+
+
+def public_footer():
+    f = fix_links(FOOTER_TPL)
+    f = f.replace('<span data-design-text-token="body-sm">Email: lienhe@metamindcrew.vn</span>',
+                  '<span data-design-text-token="body-sm">Email: <a data-contact="email-link" href="mailto:lienhe@metamindcrew.vn" class="hover:text-light-on-surface">lienhe@metamindcrew.vn</a></span>')
+    f = f.replace("© 2026 Meta-mind-crew.", '© <span data-year>2026</span> Meta-mind-crew.')
+    return f
+
+
+def build_public(src, dst, key):
+    html = read(src)
+    html = head(html, "")
+    s, e = find_block(html, H_START, "header")
+    html = html[:s] + public_header(key) + html[e:]
+    if F_START in html:
+        s, e = find_block(html, F_START, "footer")
+    else:
+        s, e = find_block(html, '<footer class="bg-light-surface-container border-t border-light-outline-variant">', "footer")
+    html = html[:s] + public_footer() + html[e:]
+    html = html.replace('href="../trang-chu/TrangChu.html#huong-dan-dang-nhap"', 'href="dang-nhap.html"')
+    html = html.replace('href="../trang-chu/TrangChu.html#huong-dan-dang-ky"', 'href="dang-ky.html"')
+    for a, b in [("../trang-chu/TrangChu.html", "index.html"), ("../gioi-thieu/GioiThieu.html", "gioi-thieu.html"),
+                 ("../du-an/DuAn.html", "du-an.html"), ("../bai-bao/BaiBao.html", "bai-bao.html"),
+                 ("../lien-he/LienHe.html", "lien-he.html"), ("../dang-ky/DangKy.html", "dang-ky.html"),
+                 ("../dang-nhap/DangNhap.html", "dang-nhap.html")]:
+        html = html.replace('href="%s' % a, 'href="%s' % b)
+    html = PAGE_FIX[key](html)
+    html = scripts(html, "", ["pages/%s.js" % key])
+    html = html.replace("<body ", '<body data-page="%s" ' % key, 1)
+    return html
+
+
+LOADING = ('<p data-loading class="col-span-full font-body text-body-sm text-light-on-surface-variant">'
+           'Đang tải dữ liệu…</p>')
+
+
+HERO_IMG = re.compile(r'src="https://lh3\.googleusercontent\.com/[^"]*"(\s+alt="Nhóm sinh viên)')
+
+
+def fix_home(h):
+    h = fix_links(h)
+    h = HERO_IMG.sub(r'src="assets/img/hero-students.jpg"\1', h)
+    h = h.replace('tabular-nums">14 trường</dd>', 'tabular-nums" id="stat-schools">14 trường</dd>')
+    h = h.replace('tabular-nums">28 dự án</dd>', 'tabular-nums" id="stat-projects">28 dự án</dd>')
+    h = h.replace('tabular-nums">160+ bạn</dd>', 'tabular-nums" id="stat-members">160+ bạn</dd>')
+    h = set_inner(h, '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">', "div",
+                  '<div id="home-members" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">',
+                  LOADING, from_pat='<section id="thanh-vien"')
+    # Nút trong thẻ hướng dẫn → chuyển trang
+    i = h.find('id="huong-dan-dang-ky"')
+    j = h.find('<button type="button"', i)
+    h = h[:j] + '<button type="button" data-href="dang-ky.html"' + h[j + len('<button type="button"'):]
+    i = h.find('id="huong-dan-dang-nhap"')
+    j = h.find('<button type="button"', i)
+    h = h[:j] + '<button type="button" data-href="dang-nhap.html"' + h[j + len('<button type="button"'):]
+    return h
+
+
+def fix_about(h):
+    h = set_inner(h, '<div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-xl">', "div",
+                  '<div id="profiles-list" class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-xl">',
+                  LOADING, from_pat='<section id="thanh-vien-chu-chot"')
+    h = h.replace('href="#du-an"', 'href="du-an.html"').replace('href="#bai-bao"', 'href="bai-bao.html"')
+    h = h.replace('href="#thanh-vien-chu-chot" class', 'href="gioi-thieu.html" class')
+    return h
+
+
+def fix_projects(h):
+    h = set_inner(h, '<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-stretch">', "div",
+                  '<div id="projects-list" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-stretch">',
+                  LOADING, from_pat='<section id="danh-sach-du-an"')
+    h = h.replace(">4 dự án tiêu biểu đang vận hành<", ' id="projects-count">4 dự án tiêu biểu đang vận hành<')
+    h = h.replace('href="#du-an"', 'href="du-an.html"').replace('href="#bai-bao"', 'href="bai-bao.html"')
+    return h
+
+
+def fix_articles(h):
+    # nhóm nút lọc theo thành viên được sinh từ dữ liệu
+    i = h.find('data-member-filter="all"')
+    gs = h.rfind("<div", 0, i)
+    s, e = find_block(h, h[gs:h.find(">", gs) + 1], "div", gs)
+    open_tag = h[gs:h.find(">", gs) + 1]
+    first_btn_s = h.find("<button", gs)
+    first_btn_e = h.find("</button>", first_btn_s) + len("</button>")
+    all_btn = h[first_btn_s:first_btn_e]
+    h = h[:s] + open_tag.replace("<div", '<div id="member-filters"', 1) + all_btn + "</div>" + h[e:]
+    h = set_inner(h, '<div id="articles-list"', "div", '<div id="articles-list" class="flex flex-col gap-gutter-lg">', LOADING)
+    h = re.sub(r'>\s*5 bài viết ghi nhận hoạt động thành viên\s*<', ' id="articles-count">5 bài viết ghi nhận hoạt động thành viên<', h, count=1)
+    h = h.replace('href="#du-an"', 'href="du-an.html"').replace('href="#bai-bao"', 'href="bai-bao.html"')
+    return h
+
+
+def fix_contact(h):
+    h = h.replace('href="#du-an"', 'href="du-an.html"').replace('href="#bai-bao"', 'href="bai-bao.html"')
+    h = h.replace('<a href="mailto:lienhe@metamindcrew.vn"', '<a data-contact="email-link" href="mailto:lienhe@metamindcrew.vn"')
+    h = h.replace('<span data-design-text-token="body-md">lienhe@metamindcrew.vn</span>', '<span data-design-text-token="body-md" data-contact="email">lienhe@metamindcrew.vn</span>')
+    h = h.replace('<a href="tel:0904821956"', '<a data-contact="tel-link" href="tel:0904821956"')
+    h = h.replace('<span data-design-text-token="headline-md">0904 821 956</span>', '<span data-design-text-token="headline-md" data-contact="phone">0904 821 956</span>')
+    h = h.replace("Phụ trách tiếp nhận: Nguyễn Minh Anh", 'Phụ trách tiếp nhận: <span data-contact="phoneOwner">Nguyễn Minh Anh</span>')
+    h = re.sub(r'(<dd[^>]*>)(Thứ 2 – Thứ 7 • 08:30 – 20:00)</dd>', r'\1<span data-contact="hours">\2</span></dd>', h, count=1)
+    h = h.replace('data-copy-text="0904821956"', 'data-copy-text="0904821956" data-contact="copy"')
+    for sid, url, key in [("facebook-lien-he", "https://facebook.com", "facebook"), ("zalo-lien-he", "https://zalo.me", "zalo"),
+                          ("telegram-lien-he", "https://t.me", "telegram"), ("tiktok-lien-he", "https://tiktok.com", "tiktok")]:
+        i = h.find('id="%s"' % sid)
+        j = h.find('<a href="%s"' % url, i)
+        h = h[:j] + '<a data-contact="%s" href="%s"' % (key, url) + h[j + len('<a href="%s"' % url):]
+    return h
+
+
+def fix_register(h):
+    h = h.replace('href="#auth-panel"', 'href="dang-ky.html"')
+    h = h.replace('<a href="lien-he.html" class="text-light-secondary hover:underline">Điều khoản tham gia</a>',
+                  '<a href="#dieu-khoan" data-terms class="text-light-secondary hover:underline">Điều khoản tham gia</a>')
+    return h
+
+
+def fix_login(h):
+    h = h.replace('href="#login-panel"', 'href="dang-nhap.html"')
+    return h
+
+
+PAGE_FIX = {"trang-chu": fix_home, "gioi-thieu": fix_about, "du-an": fix_projects, "bai-bao": fix_articles,
+            "lien-he": fix_contact, "dang-ky": fix_register, "dang-nhap": fix_login}
+
+
+# ---------------------------------------------------------------- trang quản trị
+ADMIN_LINKS = [("../trang-chu/TrangChu.html", "../index.html"), ("AdminTongQuan.html", "index.html"),
+               ("../admin-tong-quan/AdminTongQuan.html", "index.html"),
+               ("../admin-thanh-vien/AdminThanhVien.html", "thanh-vien.html"), ("AdminThanhVien.html", "thanh-vien.html"),
+               ("../admin-noi-dung/AdminNoiDung.html", "noi-dung.html"), ("AdminNoiDung.html", "noi-dung.html"),
+               ("../admin-he-thong/AdminHeThong.html", "he-thong.html"), ("AdminHeThong.html", "he-thong.html")]
+
+
+def build_admin(src, dst, key):
+    html = read(src)
+    html = head(html, "../")
+    for a, b in ADMIN_LINKS:
+        html = html.replace('href="%s"' % a, 'href="%s"' % b)
+    # Hồ sơ người đang đăng nhập ở chân sidebar
+    i = html.find('aria-label="Điều hướng quản trị"')
+    j = html.find('<img src="', i)
+    k = html.find(">", j) + 1
+    img = html[j:k]
+    img2 = re.sub(r'src="[^"]*"', 'src="../assets/img/avatar.svg" data-me="avatar"', img)
+    img2 = re.sub(r'alt="[^"]*"', 'alt=""', img2)
+    html = html[:j] + img2 + html[k:]
+    html = re.sub(r'(<span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface truncate")>Nguyễn Minh Anh<',
+                  r'\1 data-me="name">Đang tải…<', html, count=1)
+    html = re.sub(r'(<span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate")>Quản trị viên hệ thống<',
+                  r'\1 data-me="role">&nbsp;<', html, count=1)
+    # Thêm nút đăng xuất dưới "Xem trang công khai"
+    pub = html.find('<span data-design-text-token="label-sm">Xem trang công khai</span>', i)
+    end_a = html.find("</a>", pub) + 4
+    html = html[:end_a] + ('\n          <button type="button" data-logout class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">'
+                           '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>'
+                           '<span data-design-text-token="label-sm">Đăng xuất</span></button>') + html[end_a:]
+    html = ADMIN_FIX[key](html)
+    html = scripts(html, "../", ["admin-common.js", "admin/%s.js" % key])
+    html = html.replace("<body ", '<body data-page="admin-%s" ' % key, 1)
+    html = html.replace('<div class="min-h-screen flex', '<div id="admin-shell" class="min-h-screen flex', 1)
+    return html
+
+
+def fix_overview(h):
+    h = h.replace('<button id="export-report-btn"', '<button id="export-report-btn" data-admin-only')
+    h = h.replace("Đã tổng hợp gói Báo cáo lãnh đạo kỳ tháng 12/2026 và lưu vào lịch sử hệ thống.", '<span id="report-toast-text">Đang tổng hợp…</span>')
+    h = h.replace('tabular-nums">Cập nhật: 29/12/2026</span>', 'tabular-nums" id="updated-at">Cập nhật: …</span>')
+    h = set_inner(h, '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">', "div",
+                  '<div id="kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">', LOADING)
+    h = h.replace('tabular-nums">Trung bình: 688/ngày</span>', 'tabular-nums" id="visits-avg">Trung bình: …</span>')
+    h = set_inner(h, '<div class="grid grid-cols-7 gap-gutter-sm items-end h-44 pt-gutter-md">', "div",
+                  '<div id="visits-chart" class="grid grid-cols-7 gap-gutter-sm items-end h-44 pt-gutter-md">', "")
+    h = set_inner(h, '<div class="pt-gutter-md border-t border-light-outline-variant grid grid-cols-3 gap-gutter-md">', "div",
+                  '<div id="top-pages" class="pt-gutter-md border-t border-light-outline-variant grid grid-cols-3 gap-gutter-md">', "")
+    h = set_inner(h, '<ul class="flex flex-col gap-gutter-md flex-1">', "ul", '<ul id="reports-list" class="flex flex-col gap-gutter-md flex-1">', "")
+    h = h.replace('text-light-primary">3 chưa đọc</span>', 'text-light-primary" id="unread-count">… chưa đọc</span>')
+    h = set_inner(h, '<div class="flex flex-col gap-gutter-sm">', "div", '<div id="messages-list" class="flex flex-col gap-gutter-sm">', "",
+                  from_pat="Tin nhắn gửi Admin</h2>")
+    h = set_inner(h, '<ol class="flex flex-col gap-gutter-md">', "ol", '<ol id="appointments-list" class="flex flex-col gap-gutter-md">', "")
+    h = h.replace('<span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">calendar_month</span>',
+                  '<button type="button" id="add-appointment" data-admin-only title="Thêm lịch hẹn" aria-label="Thêm lịch hẹn" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">calendar_month</span></button>')
+    return h
+
+
+def fix_members_admin(h):
+    h = h.replace('<button type="button" data-component-id="button-primary"', '<button type="button" id="add-member-btn" data-admin-only data-component-id="button-primary"', 1)
+    h = h.replace('text-label-sm">2 hồ sơ chờ duyệt</span>', 'text-label-sm" id="nominations-count">… hồ sơ chờ duyệt</span>')
+    h = set_inner(h, '<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">', "div",
+                  '<div id="nominations-list" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">', "")
+    h = h.replace('<select aria-label="Lọc trạng thái tài khoản"', '<select id="member-status" aria-label="Lọc trạng thái tài khoản"')
+    h = set_inner(h, '<tbody class="divide-y divide-light-outline-variant">', "tbody", '<tbody id="members-tbody" class="divide-y divide-light-outline-variant">', "")
+    i = h.find("Quản lý Leader</h2>")
+    j = h.find('<button type="button"', i)
+    h = h[:j] + '<button type="button" id="add-leader-btn" data-admin-only' + h[j + len('<button type="button"'):]
+    h = set_inner(h, '<tbody class="divide-y divide-light-outline-variant">', "tbody", '<tbody id="leaders-tbody" class="divide-y divide-light-outline-variant">', "",
+                  from_pat="Quản lý Leader</h2>")
+    # phân trang thành viên
+    h = h.replace('<tbody id="members-tbody"', '<tbody id="members-tbody"', 1)
+    return h
+
+
+def fix_content_admin(h):
+    h = h.replace('<button type="button" data-component-id="button-primary"', '<button type="button" id="add-event-btn" data-component-id="button-primary"', 1)
+    h = h.replace('text-label-sm">2 chờ duyệt</span>', 'text-label-sm" id="pending-count">… chờ duyệt</span>')
+    h = set_inner(h, '<div class="flex flex-col gap-gutter-sm">', "div", '<div id="pending-articles" class="flex flex-col gap-gutter-sm">', "",
+                  from_pat="Duyệt bài báo</h2>")
+    h = h.replace('text-light-secondary">3 sắp diễn ra</span>', 'text-light-secondary" id="events-count">… sắp diễn ra</span>')
+    h = set_inner(h, '<div class="flex flex-col gap-gutter-sm">', "div", '<div id="events-list" class="flex flex-col gap-gutter-sm">', "",
+                  from_pat="Quản lý sự kiện</h2>")
+    h = h.replace('tabular-nums">3 ứng viên nổi bật</span>', 'tabular-nums" id="candidates-count">… ứng viên nổi bật</span>')
+    h = set_inner(h, '<tbody class="divide-y divide-light-outline-variant">', "tbody", '<tbody id="candidates-tbody" class="divide-y divide-light-outline-variant">', "")
+    h = set_inner(h, '<ul class="flex flex-col gap-gutter-sm">', "ul", '<ul id="data-checks" class="flex flex-col gap-gutter-sm">', "",
+                  from_pat="Kiểm tra dữ liệu</h2>")
+    i = h.find('<span data-design-text-token="label-md">Chạy kiểm tra toàn bộ dữ liệu</span>')
+    j = h.rfind("<button", 0, i)
+    h = h[:j] + h[j:].replace("<button", '<button id="run-data-check"', 1)
+    h = h.replace('<span data-design-text-token="body-sm">AI đã phân tích dữ liệu và chuẩn bị bản xem trước 3 bản ghi hợp lệ.</span>',
+                  '<span data-design-text-token="body-sm" id="ai-import-message"></span>')
+    # vùng xem trước kết quả AI
+    h = h.replace('<div id="ai-import-feedback"', '<div id="ai-import-preview" hidden class="flex flex-col gap-gutter-sm"></div>\n<div id="ai-import-feedback"', 1)
+    return h
+
+
+def fix_system_admin(h):
+    h = h.replace('<span data-design-text-token="body-sm">Đã tạo bản sao lưu thủ công lúc 15:20 — 29/12/2026 thành công.</span>',
+                  '<span data-design-text-token="body-sm" id="backup-toast-text"></span>')
+    h = set_inner(h, '<div class="flex flex-col gap-gutter-sm">', "div", '<div id="ai-assistants" class="flex flex-col gap-gutter-sm">', "",
+                  from_pat="Quản lý &amp; Kiểm tra trợ lý AI</h2>")
+    i = h.find('<span data-design-text-token="label-md">Kiểm tra phản hồi trợ lý AI ngay</span>')
+    j = h.rfind("<button", 0, i)
+    h = h[:j] + h[j:].replace("<button", '<button id="ai-test-btn"', 1)
+    h = h.replace('<div id="ai-assistants"', '<div id="ai-test-result" hidden role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface"></div>\n<div id="ai-assistants"', 1)
+    h = h.replace("<option>Thân thiện, chuẩn mực sinh viên Việt Nam</option>", '<option value="Thân thiện, chuẩn mực sinh viên Việt Nam">Thân thiện, chuẩn mực sinh viên Việt Nam</option>')
+    h = h.replace("<option>Ngắn gọn, tập trung kỹ thuật</option>", '<option value="Ngắn gọn, tập trung kỹ thuật">Ngắn gọn, tập trung kỹ thuật</option>')
+    i = h.find('<span data-design-text-token="label-md">Lưu cấu hình AI</span>')
+    j = h.rfind("<button", 0, i)
+    h = h[:j] + h[j:].replace("<button", '<button id="save-ai-config"', 1)
+    h = h.replace('<form class="flex flex-col gap-gutter-md">', '<form id="ai-config-form" class="flex flex-col gap-gutter-md">', 1)
+    for key, text in [("registration_open", "Cho phép đăng ký thành viên mới"), ("app_sync", "Đồng bộ API phiên bản App"),
+                      ("maintenance_mode", "Chế độ bảo trì hệ thống")]:
+        i = h.find(">%s</span>" % text)
+        j = h.find('<input type="checkbox"', i)
+        h = h[:j] + '<input type="checkbox" data-setting="%s"' % key + h[j + len('<input type="checkbox"'):]
+    h = set_inner(h, '<ul class="flex flex-col gap-gutter-sm">', "ul", '<ul id="backups-list" class="flex flex-col gap-gutter-sm">', "",
+                  from_pat="Sao lưu và lịch sử</h2>")
+    h = h.replace('font-mono text-mono-sm text-light-on-surface-variant">Hôm nay • 29/12/2026</span>',
+                  'font-mono text-mono-sm text-light-on-surface-variant" id="logs-date">…</span>')
+    h = set_inner(h, '<tbody class="divide-y divide-light-outline-variant">', "tbody", '<tbody id="logs-tbody" class="divide-y divide-light-outline-variant">', "")
+    return h
+
+
+ADMIN_FIX = {"tong-quan": fix_overview, "thanh-vien": fix_members_admin, "noi-dung": fix_content_admin, "he-thong": fix_system_admin}
+
+
+def main():
+    for src, (dst, key) in PUBLIC.items():
+        write(dst, build_public(src, dst, key))
+    for src, (dst, key) in ADMIN.items():
+        write(dst, build_admin(src, dst, key))
+
+
+def write(rel, html):
+    path = os.path.join(OUT, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(html)
+    print("Đã tạo", rel, len(html), "ký tự")
+
+
+if __name__ == "__main__":
+    main()

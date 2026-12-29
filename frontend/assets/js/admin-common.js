@@ -1,0 +1,131 @@
+/* Dùng chung cho các trang quản trị: kiểm tra quyền, thông tin người dùng ở sidebar */
+(function () {
+  var MMC = window.MMC, ui = MMC.ui;
+  var shell = document.getElementById('admin-shell');
+
+  function goLogin() {
+    location.replace('../dang-nhap.html?next=' + encodeURIComponent(location.pathname));
+  }
+
+  if (!MMC.Auth.token()) {
+    if (shell) shell.style.visibility = 'hidden';
+    goLogin();
+    return;
+  }
+
+  var ROLE_LABEL = { ADMIN: 'Quản trị viên hệ thống', LEADER: 'Leader điều phối', MEMBER: 'Thành viên' };
+
+  MMC.admin = {
+    ready: MMC.api.get('/api/auth/me').then(function (d) {
+      var u = d.user;
+      if (u.role !== 'ADMIN' && u.role !== 'LEADER') {
+        ui.toast('Tài khoản của bạn không có quyền vào trang quản trị', 'error');
+        setTimeout(function () { location.replace('../index.html'); }, 1200);
+        throw new Error('forbidden');
+      }
+      MMC.Auth.updateUser(u);
+      document.querySelectorAll('[data-me="name"]').forEach(function (el) { el.textContent = u.fullName; });
+      document.querySelectorAll('[data-me="role"]').forEach(function (el) { el.textContent = u.title || ROLE_LABEL[u.role]; });
+      document.querySelectorAll('[data-me="avatar"]').forEach(function (el) {
+        el.onerror = function () { el.onerror = null; el.src = '../assets/img/avatar.svg'; };
+        if (u.avatarUrl) { el.referrerPolicy = 'no-referrer'; el.src = ui.mediaUrl(u.avatarUrl); }
+        el.alt = u.fullName;
+      });
+      // Badge "Admin" cạnh logo
+      document.querySelectorAll('aside [data-design-text-token="label-sm"]').forEach(function (el) {
+        if (el.textContent.trim() === 'Admin' && u.role === 'LEADER') el.textContent = 'Leader';
+      });
+      // Nút "Đổi mật khẩu" cạnh "Đăng xuất" ở sidebar
+      document.querySelectorAll('aside [data-logout]').forEach(function (lo) {
+        if (lo.parentNode.querySelector('[data-change-pw]')) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('data-change-pw', '');
+        b.className = lo.className;
+        b.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">key</span><span data-design-text-token="label-sm">Đổi mật khẩu</span>';
+        b.addEventListener('click', function () { MMC.admin.changePassword(false); });
+        lo.parentNode.insertBefore(b, lo);
+      });
+      var perms = d.permissions || [];
+      MMC.admin.user = u;
+      MMC.admin.isAdmin = u.role === 'ADMIN';
+      MMC.admin.permissions = perms;
+      // Ẩn chức năng theo nhóm quyền máy chủ trả về (data-perm="A B" = cần ít nhất một quyền).
+      document.querySelectorAll('[data-perm]').forEach(function (el) {
+        var need = el.getAttribute('data-perm').split(/\s+/);
+        if (!need.some(function (p) { return perms.indexOf(p) >= 0; })) { el.hidden = true; el.style.display = 'none'; }
+      });
+      if (u.role !== 'ADMIN') {
+        document.querySelectorAll('[data-admin-only]').forEach(function (el) { el.hidden = true; el.style.display = 'none'; });
+      }
+      // Bắt buộc đổi mật khẩu tạm trước khi làm việc
+      if (u.mustChangePw) {
+        ui.toast('Bạn đang dùng mật khẩu tạm. Hãy đổi mật khẩu trước khi tiếp tục.', 'error');
+        setTimeout(function () { MMC.admin.changePassword(true); }, 400);
+      }
+      return u;
+    }, function (err) {
+      if (err.status === 401) goLogin();
+      else ui.toast(err.message, 'error');
+      throw err;
+    }),
+
+    /** Gọi API cho một nút: khóa nút trong lúc chờ, báo kết quả. */
+    action: function (btn, promise, okMessage) {
+      if (btn) btn.disabled = true;
+      return promise.then(function (r) {
+        if (okMessage) ui.toast(typeof okMessage === 'function' ? okMessage(r) : okMessage);
+        return r;
+      }, function (e) {
+        ui.toast(e.message, 'error');
+        throw e;
+      }).finally(function () { if (btn) btn.disabled = false; });
+    },
+
+    can: function (perm) { return (MMC.admin.permissions || []).indexOf(perm) >= 0; },
+
+    /** Đổi mật khẩu của chính mình (bắt buộc khi đang dùng mật khẩu tạm). */
+    changePassword: function (forced) {
+      return ui.modal({
+        title: forced ? 'Đổi mật khẩu tạm' : 'Đổi mật khẩu',
+        description: 'Ít nhất 8 ký tự, có cả chữ và số. Các thiết bị khác đang đăng nhập sẽ bị đăng xuất.',
+        submitLabel: 'Đổi mật khẩu',
+        fields: [
+          { name: 'currentPassword', label: 'Mật khẩu hiện tại', type: 'password', required: true },
+          { name: 'newPassword', label: 'Mật khẩu mới', type: 'password', required: true },
+          { name: 'confirm', label: 'Nhập lại mật khẩu mới', type: 'password', required: true }
+        ],
+        onSubmit: function (v) {
+          if (v.newPassword !== v.confirm) return Promise.reject(new Error('Mật khẩu nhập lại không khớp'));
+          return MMC.api.post('/api/auth/change-password', { currentPassword: v.currentPassword, newPassword: v.newPassword }).then(function (r) {
+            if (r && r.user) MMC.Auth.updateUser(r.user);
+            ui.toast('Đã đổi mật khẩu');
+          });
+        }
+      });
+    },
+
+    /** Tải tệp và báo kết quả. */
+    download: function (btn, path, body, name) {
+      return MMC.admin.action(btn, MMC.api.download(path, body, name), function (n) { return 'Đã tải ' + n; });
+    },
+
+    adminOnly: function () {
+      if (!MMC.admin.isAdmin) {
+        ui.toast('Chỉ Admin mới thực hiện được thao tác này', 'error');
+        return false;
+      }
+      return true;
+    },
+
+    ROLE_LABEL: ROLE_LABEL,
+    BTN_SM: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50',
+    BTN_SM_DANGER: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-primary hover:bg-light-surface-variant disabled:opacity-50',
+    BTN_SM_ACCENT: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-secondary hover:bg-light-surface-container-low disabled:opacity-50',
+    BTN_MD_PRIMARY: 'px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container disabled:opacity-50',
+    BTN_MD_SECONDARY: 'px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container disabled:opacity-50'
+  };
+
+  // Lỗi tải ban đầu không làm hỏng trang
+  MMC.admin.ready.catch(function () {});
+})();

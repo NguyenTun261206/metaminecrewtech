@@ -1,0 +1,48 @@
+# Render Blueprint — tạo 2 dịch vụ từ cùng một repo GitHub:
+#   metamindcrew-api : backend Java (Docker)      → https://metamindcrew-api.onrender.com
+#   metamindcrew-web : frontend HTML/CSS/JS tĩnh  → https://metamindcrew-web.onrender.com
+# Nếu Render đặt tên miền khác, sửa PRODUCTION_API trong frontend/assets/js/config.js và CORS_ORIGINS bên dưới.
+services:
+  - type: web
+    name: metamindcrew-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL            # chuỗi kết nối Neon (postgresql://...?sslmode=require)
+        sync: false
+      - key: APP_SECRET             # bí mật máy chủ: mã hóa khóa AI, băm mã người truy cập (không đổi sau khi chạy)
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://metamindcrew-web.onrender.com,https://metamindcrew.tech,https://www.metamindcrew.tech
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_INITIAL_PASSWORD  # mật khẩu Admin lần đầu (đổi sau khi đăng nhập)
+        sync: false
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: AI_API_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-2.5-flash
+      - key: APP_TIMEZONE
+        value: Asia/Ho_Chi_Minh
+
+  - type: web
+    name: metamindcrew-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: echo "Giao dien tinh - CSS da bien dich san"
+    staticPublishPath: .
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=3600
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
