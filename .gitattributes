@@ -1,0 +1,5 @@
+# Giu ky tu xuong dong thong nhat (LF) de chay dung tren Render/Linux
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jpg binary
+*.png binary

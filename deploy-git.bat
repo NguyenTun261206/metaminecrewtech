@@ -9,8 +9,12 @@ setlocal EnableExtensions
 chcp 65001 >nul
 cd /d "%~dp0"
 
-set "REPO_URL=https://github.com/NguyenTun261206/metaminecrewtech.git"
+set "GH_USER=NguyenTun261206"
+rem Ghi ten tai khoan vao dia chi de Git dung dung tai khoan nay,
+rem khong lay nham tai khoan GitHub khac da luu tren may (vd luuhainam-hht).
+set "REPO_URL=https://%GH_USER%@github.com/NguyenTun261206/metaminecrewtech.git"
 set "BRANCH=main"
+set "GIT_TERMINAL_PROMPT=1"
 
 echo.
 echo ===== DAY CODE META-MIND-CREW LEN GITHUB =====
@@ -108,11 +112,12 @@ if not errorlevel 1 (
 
 rem ---- 8. Day len ----
 echo [6/6] Day len GitHub (lan dau se mo cua so dang nhap GitHub)...
-git push -u origin %BRANCH%
+git -c credential.username=%GH_USER% push -u origin %BRANCH%
 if errorlevel 1 (
   echo.
   echo [LOI] Day len that bai. Kiem tra:
-  echo   - Da dang nhap dung tai khoan NguyenTun261206 chua ^(cua so dang nhap GitHub^)
+  echo   - Cua so dang nhap GitHub phai dang nhap bang tai khoan %GH_USER%
+  echo     ^(neu trinh duyet dang dang nhap tai khoan khac, dang xuat tai khoan do tren github.com roi chay lai^)
   echo   - Repo metaminecrewtech co ton tai va ban co quyen ghi khong
   echo   - Mang Internet
   goto :fail
