@@ -52,3 +52,15 @@ services:
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
+      - path: /admin/*              # trang quản trị: không lưu bộ nhớ đệm (bấm Quay lại sau đăng xuất không hiện lại)
+        name: Cache-Control
+        value: no-store
+      - path: /tai-khoan.html
+        name: Cache-Control
+        value: no-store
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

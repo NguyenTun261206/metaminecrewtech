@@ -6,7 +6,7 @@ Dựng trên cùng khung trang của build_member.py (header, footer, phông ch�
 SUB_ITEMS = [("cong-dong", "cong-dong.html", "forum", "Bảng tin chia sẻ", False),
              ("chat", "chat.html", "chat", "Chat tổng", False),
              ("thu-vien", "thu-vien.html", "menu_book", "Thư viện tài liệu", False),
-             ("khong-gian-leader", "khong-gian-leader.html", "shield_person", "Không gian Leader", True)]
+             ("khong-gian-leader", "admin/khong-gian-leader.html", "shield_person", "Không gian Leader", True)]
 
 
 def subnav(active):
@@ -145,6 +145,30 @@ LEADER_MAIN = subnav("khong-gian-leader") + """
         </div>
       </section>""" % {"input": INPUT, "card": CARD}
 
+def leader_admin_main():
+    """Nội dung Không gian Leader đặt trong khung trang quản trị."""
+    return ("""<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Bạn xử lý nội dung của thành viên trong nhóm mình phụ trách và thành viên chưa vào nhóm nào. Mọi thao tác được ghi vào Nhật ký thao tác.</p>
+        <div id="leader-app" class="flex flex-col gap-gutter-lg">
+          <div id="kpis" class="grid grid-cols-2 xl:grid-cols-5 gap-gutter-md"><p data-loading class="col-span-full font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>
+          <section class="%(card)s">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Hàng chờ xử lý</h2>
+            <div id="queue-tabs" role="group" aria-label="Loại việc" class="flex flex-wrap gap-gutter-xs"></div>
+            <ul id="queue-list" class="flex flex-col gap-gutter-sm"></ul>
+          </section>
+          <section class="%(card)s">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Nhóm phụ trách</h2>
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <label for="group-select" class="sr-only">Chọn nhóm</label>
+                <select id="group-select" class="%(input)s"></select>
+                <span id="group-actions" class="flex flex-wrap gap-gutter-xs"></span>
+              </div>
+            </div>
+            <div id="group-body" class="flex flex-col gap-gutter-lg"></div>
+          </section>
+        </div>""" % {"input": INPUT, "card": CARD})
+
+
 PROFILE_MAIN = subnav("") + """
       <section class="py-8 md:py-10 bg-light-surface-container-low">
         <div id="profile-app" class="max-w-5xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-lg">
@@ -193,5 +217,4 @@ PAGES = {
     "quen-mat-khau.html": ("Quên mật khẩu — Meta-mind-crew", None, RESET_MAIN, "quen-mat-khau"),
     "cong-dong.html": ("Cộng đồng — Meta-mind-crew", "cong-dong", COMMUNITY_MAIN, "cong-dong"),
     "chat.html": ("Chat tổng — Meta-mind-crew", "cong-dong", CHAT_MAIN, "chat"),
-    "khong-gian-leader.html": ("Không gian Leader — Meta-mind-crew", "cong-dong", LEADER_MAIN, "khong-gian-leader"),
 }

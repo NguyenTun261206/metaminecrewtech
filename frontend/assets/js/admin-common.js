@@ -7,11 +7,20 @@
     location.replace('../dang-nhap.html?next=' + encodeURIComponent(location.pathname));
   }
 
+  // Ẩn toàn bộ trang quản trị cho tới khi máy chủ xác nhận phiên và quyền (không lộ nội dung khi phiên đã hết)
+  if (shell) shell.style.visibility = 'hidden';
   if (!MMC.Auth.token()) {
-    if (shell) shell.style.visibility = 'hidden';
     goLogin();
     return;
   }
+  // Trang mở lại từ bộ nhớ đệm khi bấm "Quay lại" sau khi đăng xuất: kiểm tra lại phiên với máy chủ
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    if (!MMC.Auth.token()) { if (shell) shell.style.visibility = 'hidden'; goLogin(); return; }
+    MMC.api.get('/api/auth/me', { redirectOn401: false }).then(function (d) {
+      if (d.user.role !== 'ADMIN' && d.user.role !== 'LEADER') { MMC.Auth.clear(); goLogin(); }
+    }, function () { if (shell) shell.style.visibility = 'hidden'; MMC.Auth.clear(); goLogin(); });
+  });
 
   var ROLE_LABEL = { ADMIN: 'Quản trị viên hệ thống', LEADER: 'Leader điều phối', MEMBER: 'Thành viên' };
 
@@ -19,11 +28,13 @@
     ready: MMC.api.get('/api/auth/me').then(function (d) {
       var u = d.user;
       if (u.role !== 'ADMIN' && u.role !== 'LEADER') {
-        ui.toast('Tài khoản của bạn không có quyền vào trang quản trị', 'error');
-        setTimeout(function () { location.replace('../index.html'); }, 1200);
-        throw new Error('forbidden');
+        // Thành viên thường: không cho thấy trang quản trị, chuyển về trang tài khoản của họ
+        location.replace('../tai-khoan.html');
+        return new Promise(function () {});   // dừng mọi xử lý tiếp theo, không báo lỗi
       }
       MMC.Auth.updateUser(u);
+      if (shell) shell.style.visibility = '';
+      ui.mountAccountMenu(u);
       document.querySelectorAll('[data-me="name"]').forEach(function (el) { el.textContent = u.fullName; });
       document.querySelectorAll('[data-me="role"]').forEach(function (el) { el.textContent = u.title || ROLE_LABEL[u.role]; });
       document.querySelectorAll('[data-me="avatar"]').forEach(function (el) {
@@ -78,8 +89,17 @@
       }
       return u;
     }, function (err) {
-      if (err.status === 401) goLogin();
-      else ui.toast(err.message, 'error');
+      if (err.status === 401 || err.status === 403) { MMC.Auth.clear(); goLogin(); }
+      else {
+        // Máy chủ chưa phản hồi (bản miễn phí đang khởi động): vẫn ẩn trang, cho thử lại
+        var box = document.createElement('div');
+        box.setAttribute('role', 'alert');
+        box.className = 'fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-light-surface';
+        box.innerHTML = '<div class="max-w-md p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md">' +
+          '<p class="font-body text-body-md text-light-on-surface">' + ui.esc(err.message || 'Không kết nối được máy chủ.') + '</p>' +
+          '<button type="button" class="' + ui.BTN_PRIMARY + '" onclick="location.reload()">Thử lại</button></div>';
+        document.body.appendChild(box);
+      }
       throw err;
     }),
 

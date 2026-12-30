@@ -460,6 +460,10 @@ def main():
     stitch = {key: build_admin(src, dst, key) for src, (dst, key) in ADMIN.items()}
     for name, html in split.build(stitch).items():
         write("admin/" + name, html)
+    # Không gian Leader đã chuyển vào trang quản trị; giữ đường dẫn cũ bằng trang chuyển hướng
+    write("khong-gian-leader.html", '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="robots" content="noindex">'
+          '<meta http-equiv="refresh" content="0; url=admin/khong-gian-leader.html"><title>Chuyển trang…</title></head>'
+          '<body><a href="admin/khong-gian-leader.html">Mở Không gian Leader</a></body></html>')
 
 
 def write(rel, html):

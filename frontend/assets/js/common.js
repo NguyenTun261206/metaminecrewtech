@@ -224,7 +224,8 @@
   function logout(redirect) {
     var go = function () {
       Auth.clear();
-      location.href = redirect || (/\/admin\//.test(location.pathname) ? '../index.html' : 'index.html');
+      // replace(): không để trang đang đăng nhập lại trong lịch sử, bấm "Quay lại" không vào lại được
+      location.replace(redirect || (/\/admin\//.test(location.pathname) ? '../dang-nhap.html' : 'dang-nhap.html'));
     };
     if (!Auth.token()) return go();
     api.post('/api/auth/logout', {}, { redirectOn401: false }).then(go, go);
@@ -241,11 +242,7 @@
     var acc = '<a href="' + prefix + 'tai-khoan.html" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap">' +
       '<img src="' + esc(mediaUrl(user.avatarUrl) || prefix + 'assets/img/avatar.svg') + '" alt="" class="w-6 h-6 rounded-full object-cover border border-light-outline-variant" onerror="this.src=\'' + prefix + 'assets/img/avatar.svg\'">' +
       '<span class="max-w-[10rem] truncate">' + esc(user.fullName) + '</span></a>';
-    if (desk) {
-      desk.innerHTML = bellHtml('desk') + acc +
-        (staff ? '<a href="' + dashHref + '" title="Quản trị" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span><span class="hidden xl:inline">Quản trị</span><span class="sr-only xl:hidden">Quản trị</span></a>' : '') +
-        '<button type="button" data-logout title="Đăng xuất" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap"><span class="material-symbols-outlined text-[18px] xl:hidden" aria-hidden="true">logout</span><span class="hidden xl:inline">Đăng xuất</span><span class="sr-only xl:hidden">Đăng xuất</span></button>';
-    }
+    if (desk) desk.innerHTML = bellHtml('desk') + accountMenuHtml(user, 'public');
     if (mob) {
       mob.innerHTML =
         '<a href="' + prefix + 'tai-khoan.html" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">Tài khoản của tôi</a>' +
@@ -253,6 +250,123 @@
         '<button type="button" data-logout class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Đăng xuất (' + esc(user.username) + ')</button>';
     }
   }
+
+  // ---------------- Ô tài khoản: ảnh, tên, quyền + menu thả xuống ----------------
+  var ROLE_NAME = { ADMIN: 'Quản trị viên', LEADER: 'Leader', MEMBER: 'Thành viên' };
+  function accountMenuHtml(u, where) {
+    var admin = where === 'admin', prefix = /\/admin\//.test(location.pathname) ? '../' : '';
+    var staff = u.role === 'ADMIN' || u.role === 'LEADER';
+    var item = function (attrs, icon, label, extra) {
+      return '<li role="none"><' + (attrs.indexOf('href=') === 0 ? 'a ' : 'button type="button" ') + attrs + ' role="menuitem" class="w-full flex items-center gap-gutter-sm px-gutter-md py-2.5 text-left font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">' +
+        '<span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">' + icon + '</span><span class="flex-1">' + label + '</span>' + (extra || '') +
+        '</' + (attrs.indexOf('href=') === 0 ? 'a' : 'button') + '></li>';
+    };
+    var items = item('data-acc="profile"', 'manage_accounts', 'Thông tin tài khoản') + item('data-acc="password"', 'key', 'Đổi mật khẩu');
+    if (!admin) items += item('href="' + prefix + 'tai-khoan.html"', 'person', 'Tài khoản của tôi');
+    if (!admin && staff) items += item('href="' + prefix + 'admin/index.html"', 'dashboard', 'Trang quản trị');
+    if (admin) items += item('href="../index.html" target="_blank" rel="noopener"', 'public', 'Xem trang công khai', '<span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">open_in_new</span>');
+    items += '<li role="none" class="border-t border-light-outline-variant">' + '</li>' + item('data-logout', 'logout', 'Đăng xuất');
+    return '<div class="relative" data-acc-wrap><button type="button" data-acc-toggle aria-haspopup="menu" aria-expanded="false" ' +
+      'class="flex items-center gap-gutter-sm pl-1 pr-gutter-sm py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low max-w-[16rem]">' +
+      avatar(u.avatarUrl, u.fullName, 'w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0') +
+      '<span class="hidden sm:flex flex-col items-start min-w-0 leading-tight"><span data-acc-name class="font-label text-label-md text-light-on-surface truncate max-w-[9rem]">' + esc(u.fullName) + '</span>' +
+      '<span class="font-label text-label-sm text-light-primary">' + (ROLE_NAME[u.role] || '') + '</span></span>' +
+      '<span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">expand_more</span></button>' +
+      '<div data-acc-panel hidden class="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg overflow-hidden">' +
+      '<div class="px-gutter-md py-gutter-md border-b border-light-outline-variant flex items-center gap-gutter-sm">' + avatar(u.avatarUrl, u.fullName, 'w-11 h-11 rounded-full object-cover border border-light-outline-variant shrink-0') +
+      '<div class="flex flex-col min-w-0"><span class="font-title text-title-md text-light-on-surface truncate">' + esc(u.fullName) + '</span>' +
+      '<span class="font-label text-label-sm text-light-on-surface-variant truncate">@' + esc(u.username) + ' · ' + (ROLE_NAME[u.role] || '') + '</span></div></div>' +
+      '<ul role="menu" class="py-1">' + items + '</ul></div></div>';
+  }
+
+  function profileModal() {
+    return api.get('/api/auth/me').then(function (d) {
+      var u = d.user;
+      modal({
+        title: 'Thông tin tài khoản', submitLabel: 'Lưu thay đổi',
+        description: 'Tên đăng nhập: @' + u.username + ' (không đổi được). Thông tin này hiện ở thanh tài khoản, bình luận, chat.',
+        fields: [
+          { name: 'avatarUrl', label: 'Ảnh đại diện', type: 'image', value: u.avatarUrl || '', purpose: 'AVATAR' },
+          { name: 'fullName', label: 'Họ và tên', value: u.fullName, required: true },
+          { name: 'email', label: 'Email', type: 'email', value: u.email || '' },
+          { name: 'school', label: 'Trường', value: u.school || '' },
+          { name: 'major', label: 'Ngành học', value: u.major || '' }
+        ],
+        onSubmit: function (v) {
+          if (!v.fullName || v.fullName.trim().length < 2) return Promise.reject(new Error('Họ và tên cần ít nhất 2 ký tự'));
+          return api.put('/api/auth/me', v).then(function (r) {
+            Auth.updateUser(r.user);
+            toast('Đã lưu thông tin tài khoản');
+            refreshAccountUi(r.user);
+          });
+        }
+      });
+    }, function (e) { toast(e.message, 'error'); });
+  }
+
+  function passwordModal() {
+    modal({
+      title: 'Đổi mật khẩu', submitLabel: 'Đổi mật khẩu',
+      description: 'Ít nhất 8 ký tự, có cả chữ và số. Các thiết bị khác đang đăng nhập sẽ bị đăng xuất.',
+      fields: [
+        { name: 'currentPassword', label: 'Mật khẩu hiện tại', type: 'password', required: true },
+        { name: 'newPassword', label: 'Mật khẩu mới', type: 'password', required: true },
+        { name: 'confirm', label: 'Nhập lại mật khẩu mới', type: 'password', required: true }
+      ],
+      onSubmit: function (v) {
+        if (v.newPassword !== v.confirm) return Promise.reject(new Error('Hai mật khẩu mới chưa khớp'));
+        return api.post('/api/auth/change-password', { currentPassword: v.currentPassword, newPassword: v.newPassword }).then(function () { toast('Đã đổi mật khẩu'); });
+      }
+    });
+  }
+
+  /** Cập nhật mọi chỗ hiện tên/ảnh sau khi đổi thông tin. */
+  function refreshAccountUi(u) {
+    document.querySelectorAll('[data-acc-wrap]').forEach(function (w) {
+      var where = w.closest('[data-account-menu]') ? 'admin' : 'public';
+      w.outerHTML = accountMenuHtml(u, where);
+    });
+    document.querySelectorAll('[data-me="name"]').forEach(function (el) { el.textContent = u.fullName; });
+  }
+
+  function mountAccountMenu(u) {
+    document.querySelectorAll('[data-account-menu]').forEach(function (slot) {
+      slot.className = 'shrink-0 flex items-center gap-gutter-sm';
+      slot.innerHTML = '<span class="hidden lg:block">' + bellHtml('admin') + '</span>' + accountMenuHtml(u, slot.getAttribute('data-account-menu'));
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-acc-toggle]');
+    if (t) {
+      var panel = t.parentNode.querySelector('[data-acc-panel]'), open = panel.hidden;
+      document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; });
+      document.querySelectorAll('[data-acc-toggle]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+      panel.hidden = !open; t.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    var a = e.target.closest('[data-acc]');
+    if (a) {
+      document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; });
+      if (a.getAttribute('data-acc') === 'profile') profileModal(); else passwordModal();
+      return;
+    }
+    if (!e.target.closest('[data-acc-panel]')) document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; }); });
+
+  // Đăng xuất ở thẻ khác -> thẻ này cũng thoát; trang lấy lại từ bộ nhớ đệm (nút Quay lại) phải kiểm tra lại phiên
+  window.addEventListener('storage', function (e) {
+    if (e.key && /token/i.test(e.key) && !Auth.token()) {
+      if (/\/admin\/|tai-khoan\.html|chat\.html/.test(location.pathname)) location.replace((/\/admin\//.test(location.pathname) ? '../' : '') + 'dang-nhap.html');
+      else location.reload();
+    }
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && /\/admin\/|tai-khoan\.html|chat\.html/.test(location.pathname) && !Auth.token()) {
+      location.replace((/\/admin\//.test(location.pathname) ? '../' : '') + 'dang-nhap.html');
+    }
+  });
 
   // ---------------- Chuông thông báo ----------------
   var NOTI_ICON = { MENTION: 'alternate_email', COMMENT: 'chat_bubble', LIKE: 'thumb_up', REPLY: 'reply', DM: 'mail', SOLVED: 'verified', TASK: 'task_alt',
@@ -568,6 +682,7 @@
     initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
     INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, attachMention: attachMention,
+    mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, bellHtml: bellHtml,
     initialsHtml: function (name, cls) {
       return '<span class="' + esc(cls) + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" aria-label="' + esc(name) + '">' + esc(initials(name)) + '</span>';
     },

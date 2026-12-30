@@ -248,7 +248,7 @@ public final class LeaderController {
         long id = Database.insert("INSERT INTO crew_groups(name, description, leader_id) VALUES (?,?,?)", v);
         if (v[2] != null) Database.update("INSERT INTO group_members(group_id, user_id, role_label) VALUES (?,?, 'Leader') ON CONFLICT DO NOTHING", id, v[2]);
         CommunityService.ensureGroupChannel(id, (String) v[0]);
-        if (v[2] != null) NotificationService.notify((Long) v[2], "GROUP", "Bạn được giao phụ trách " + v[0], "Vào Không gian Leader để quản lý nhóm", "khong-gian-leader.html", ctx.user.id());
+        if (v[2] != null) NotificationService.notify((Long) v[2], "GROUP", "Bạn được giao phụ trách " + v[0], "Vào Không gian Leader để quản lý nhóm", "admin/khong-gian-leader.html", ctx.user.id());
         AuditService.action(ctx, "GROUP_CREATE", "GROUP", id, "Tạo nhóm \"" + v[0] + "\"");
         return Map.of("id", id);
     }

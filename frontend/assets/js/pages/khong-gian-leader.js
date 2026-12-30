@@ -1,6 +1,7 @@
 /* Không gian Leader: hàng chờ duyệt, báo cáo vi phạm, nhóm phụ trách (thành viên, giao việc, thông báo) */
 (function () {
   var ui = MMC.ui, esc = ui.esc, api = MMC.api, Auth = MMC.Auth;
+  var IN_ADMIN = /\/admin\//.test(location.pathname), ROOT = IN_ADMIN ? '../' : '';
   var ov = null, queueTab = 'posts', groups = [], groupId = null, members = [], tasks = [];
   var CHIP_ON = 'border-light-primary bg-light-primary text-light-on-primary';
   var CHIP_OFF = 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container';
@@ -11,7 +12,7 @@
   function deny(msg) {
     document.getElementById('leader-app').innerHTML = '<div class="p-gutter-xl rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col items-start gap-gutter-md">' +
       '<p class="font-body text-body-md text-light-on-surface">' + esc(msg) + '</p>' +
-      '<a href="' + (Auth.token() ? 'cong-dong.html' : 'dang-nhap.html?next=%2Fkhong-gian-leader.html') + '" class="' + ui.BTN_PRIMARY + '">' + (Auth.token() ? 'Về bảng tin cộng đồng' : 'Đăng nhập') + '</a></div>';
+      '<a href="' + ROOT + (Auth.token() ? 'cong-dong.html' : 'dang-nhap.html?next=%2Fadmin%2Fkhong-gian-leader.html') + '" class="' + ui.BTN_PRIMARY + '">' + (Auth.token() ? 'Về bảng tin cộng đồng' : 'Đăng nhập') + '</a></div>';
   }
   if (!Auth.token()) return deny('Bạn cần đăng nhập bằng tài khoản Leader hoặc Admin.');
   if (!Auth.isStaff()) return deny('Trang này dành cho Leader và Admin. Bạn vẫn có thể tham gia bảng tin và chat tổng của cộng đồng.');
@@ -75,7 +76,7 @@
     if (queueTab === 'reports') return api.get('/api/leader/queue/reports').then(function (d) {
       var TYPE = { POST: 'Bài viết', COMMENT: 'Bình luận', MESSAGE: 'Tin nhắn chat' };
       el.innerHTML = d.reports.length ? d.reports.map(function (r) {
-        var link = r.targetType === 'POST' ? 'cong-dong.html?post=' + r.targetId : r.targetType === 'COMMENT' ? 'cong-dong.html?post=' + r.postId : 'chat.html#' + (r.channel || 'chung');
+        var link = ROOT + (r.targetType === 'POST' ? 'cong-dong.html?post=' + r.targetId : r.targetType === 'COMMENT' ? 'cong-dong.html?post=' + r.postId : 'chat.html#' + (r.channel || 'chung'));
         return '<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs">' +
           '<div class="flex flex-wrap items-baseline justify-between gap-gutter-sm"><span class="font-label text-label-md text-light-primary">' + TYPE[r.targetType] + ' · ' + r.reports + ' báo cáo' + (r.hidden ? ' · đã tạm ẩn' : '') + '</span>' +
           '<span class="font-label text-label-sm text-light-on-surface-variant">' + esc(r.authorName || 'Trợ lý AI') + ' · ' + esc(ui.fmtRelative(r.lastAt)) + '</span></div>' +
@@ -107,7 +108,7 @@
           '<span class="font-label text-label-sm text-light-on-surface-variant truncate">@' + esc(r.username) + ' · ' + esc([x.major, x.school].filter(Boolean).join(' · ') || 'hồ sơ') + ' · ' + esc(ui.fmtRelative(r.createdAt)) + '</span></div></div>' +
           '<div class="flex flex-wrap gap-gutter-xs"><button type="button" data-prof-act="approve" data-id="' + r.id + '" class="' + BTN_SM_PRIMARY + '">Duyệt</button>' +
           '<button type="button" data-prof-act="reject" data-id="' + r.id + '" class="' + BTN_SM + '">Trả lại</button>' +
-          '<a href="admin/ho-so-cong-khai.html" class="' + BTN_SM + '">Xem chi tiết</a></div></li>';
+          '<a href="' + (IN_ADMIN ? '' : 'admin/') + 'ho-so-cong-khai.html" class="' + BTN_SM + '">Xem chi tiết</a></div></li>';
       }).join('') : empty('Không có hồ sơ nào chờ duyệt.');
     });
   }

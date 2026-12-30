@@ -35,6 +35,9 @@ GROUPS = [
         ("cau-hinh-ai.html", "Cấu hình AI", "tune", "AI_CONFIG", "cau-hinh-ai"),
         ("kiem-tra-ai.html", "Kiểm tra trợ lý AI", "fact_check", "AI_CHECK", "kiem-tra-ai"),
     ]),
+    ("Cộng đồng", [
+        ("khong-gian-leader.html", "Không gian Leader & nhóm", "shield_person", "COMMUNITY_MODERATE", "khong-gian-leader"),
+    ]),
     ("Hệ thống", [
         ("dieu-khien.html", "Điều khiển hệ thống", "toggle_on", "CONFIG SITE_BANNER", "dieu-khien"),
         ("sao-luu.html", "Sao lưu & lịch sử", "backup", "BACKUP REVISION_RESTORE", "sao-luu"),
@@ -45,8 +48,8 @@ GROUPS = [
 PAGES = [p for _, items in GROUPS for p in items]
 
 # v3: liên kết sang khu Cộng đồng công khai (không dựng trang quản trị riêng)
-COMMUNITY_LINKS = [("../khong-gian-leader.html", "Không gian Leader & nhóm", "shield_person", "COMMUNITY_MODERATE"),
-                   ("../cong-dong.html", "Bảng tin cộng đồng", "dynamic_feed", "COMMUNITY_MODERATE"),
+# Mở ở THẺ MỚI để không rời khỏi trang quản trị
+COMMUNITY_LINKS = [("../cong-dong.html", "Bảng tin cộng đồng", "dynamic_feed", "COMMUNITY_MODERATE"),
                    ("../chat.html", "Chat tổng", "chat", "COMMUNITY_MODERATE")]
 
 CARD = "p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
@@ -100,10 +103,14 @@ def nav_desktop(current):
             out.append('<a href="%s"%s data-perm="%s" class="%s"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span>'
                        '<span data-design-text-token="label-md">%s</span></a>' % (f, ' aria-current="page"' if on else "", perm, cls, icon, esc(title)))
         out.append('</div>')
-    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Cộng đồng</span>')
+    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Mở ở thẻ mới</span>')
     for f, title, icon, perm in COMMUNITY_LINKS:
-        out.append('<a href="%s" data-perm="%s" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border border-transparent font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface">'
-                   '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span><span data-design-text-token="label-md">%s</span></a>' % (f, perm, icon, esc(title)))
+        out.append('<a href="%s" target="_blank" rel="noopener" data-perm="%s" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border border-transparent font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface">'
+                   '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span><span data-design-text-token="label-md" class="flex-1">%s</span>'
+                   '<span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">open_in_new</span><span class="sr-only">(mở thẻ mới)</span></a>' % (f, perm, icon, esc(title)))
+    out.append('<a href="../index.html" target="_blank" rel="noopener" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border border-transparent font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface">'
+               '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span><span data-design-text-token="label-md" class="flex-1">Trang công khai</span>'
+               '<span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">open_in_new</span><span class="sr-only">(mở thẻ mới)</span></a>')
     out.append('</div>')
     out.append('</nav>')
     return "\n".join(out)
@@ -119,11 +126,11 @@ def nav_mobile(current):
                 f, ' aria-current="page"' if on else "", perm,
                 "bg-light-surface-container-lowest border border-light-outline-variant text-light-primary" if on else "text-light-on-surface-variant", esc(title)))
         out.append('</div>')
-    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Cộng đồng</span>')
+    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Mở ở thẻ mới</span>')
     for f, title, icon, perm in COMMUNITY_LINKS:
-        out.append('<a href="%s" data-perm="%s" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">%s</span></a>' % (f, perm, esc(title)))
+        out.append('<a href="%s" target="_blank" rel="noopener" data-perm="%s" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">%s ↗</span></a>' % (f, perm, esc(title)))
+    out.append('<a href="../index.html" target="_blank" rel="noopener" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Trang công khai ↗</span></a>')
     out.append('</div>')
-    out.append('<a href="../index.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-secondary"><span data-design-text-token="label-md">Xem trang công khai</span></a>')
     out.append('</div>')
     return "\n".join(out)
 
@@ -190,9 +197,25 @@ def frame(template, current, title, actions, main_inner, script):
         open_tag = h[s:h.find(">", s) + 1]
         h = h[:s] + open_tag + "\n" + main_inner + "\n</main>" + h[e:]
         h = h.replace('<script src="../assets/js/admin/tong-quan.js"></script>', '<script src="../assets/js/admin/%s.js"></script>' % script)
+    # Ô tài khoản (ảnh, tên, quyền, menu thả xuống) ở góc phải thanh trên; bỏ khối tài khoản cuối sidebar
+    i = h.find('<header class="sticky top-0')
+    rs, re_ = block(h, h[h.find('<div', i):h.find('>', h.find('<div', i)) + 1], "div")   # hàng trên cùng của thanh trên
+    k = re_ - len('</div>')
+    h = h[:k] + '  <div data-account-menu="admin" class="shrink-0"></div>\n        ' + h[k:]
+    hs = h.find('<header class="sticky top-0'); he = h.find('</header>', hs)
+    seg = h[hs:he]
+    seg = seg.replace('<div class="flex items-center gap-gutter-sm shrink-0">', '<div class="ml-auto flex items-center gap-gutter-sm shrink-0">', 1)
+    seg = seg.replace('<div class="flex flex-wrap items-center justify-end gap-gutter-sm shrink-0">', '<div class="ml-auto flex flex-wrap items-center justify-end gap-gutter-sm shrink-0">', 1)
+    h = h[:hs] + seg + h[he:]
+    h = h.replace('<div class="px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">',
+                  '<div class="px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">', 1)
+    s2 = h.find('<!-- Sidebar Footer')
+    if s2 >= 0:
+        s3, e3 = block(h, '<div class="p-gutter-lg border-t border-light-outline-variant flex flex-col gap-gutter-md">', "div")
+        h = h[:s2] + h[e3:]
     # Sidebar cuộn được khi nhiều mục
     h = h.replace('<aside class="hidden lg:flex w-64 shrink-0 flex-col justify-between',
-                  '<aside class="hidden lg:flex w-64 shrink-0 flex-col justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto', 1)
+                  '<aside class="hidden lg:flex w-64 xl:w-72 shrink-0 flex-col justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto', 1)
     return h
 
 
@@ -300,10 +323,15 @@ def build(stitch):
             .replace('<section ', '<section data-log-type="ACTION" ', 1),
         "nhat-ky")
 
+    from build_community import leader_admin_main
+    pages["khong-gian-leader.html"] = ("Không gian Leader & nhóm", '<div id="scope-chips" class="flex flex-wrap gap-gutter-xs"></div>', leader_admin_main(), "khong-gian-leader")
+
     out = {}
     for f, title, icon, perm, script in PAGES:
         v = pages[f]
         out[f] = v if isinstance(v, str) else frame(tq, f, v[0], v[1], v[2], v[3])
+        if script == "khong-gian-leader":   # dùng chung mã với trang công khai cũ
+            out[f] = out[f].replace('<script src="../assets/js/admin/khong-gian-leader.js"></script>', '<script src="../assets/js/pages/khong-gian-leader.js"></script>')
         if script in ("thanh-vien", "leader"):  # hộp thoại tài khoản dùng chung
             out[f] = out[f].replace('<script src="../assets/js/admin/%s.js"></script>' % script,
                                     '<script src="../assets/js/admin/tai-khoan.js"></script>\n  <script src="../assets/js/admin/%s.js"></script>' % script)
