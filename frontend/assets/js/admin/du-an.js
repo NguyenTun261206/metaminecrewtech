@@ -41,7 +41,7 @@
     return '<div data-member-row class="grid grid-cols-[auto_1fr_1fr_auto] gap-gutter-xs items-center">' +
       '<span class="relative inline-flex"><button type="button" data-member-photo title="Tải ảnh cho người này (dùng khi họ không có hồ sơ trong cộng đồng)" aria-label="Tải ảnh người tham gia" ' +
       'class="w-10 h-10 rounded-full overflow-hidden border border-dashed border-light-outline bg-light-surface-container-low inline-flex items-center justify-center hover:border-light-primary">' +
-      (av ? '<img src="' + esc(ui.mediaUrl(av)) + '" alt="" class="w-full h-full object-cover">' : '<span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">add_a_photo</span>') + '</button>' +
+      (av ? '<img src="' + esc(ui.mediaUrl(av)) + '" alt="" class="w-full h-full object-cover object-[50%_18%]">' : '<span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">add_a_photo</span>') + '</button>' +
       '<input type="hidden" data-m="avatarUrl" value="' + esc(av) + '"><input type="file" accept="image/*" data-member-file hidden>' +
       (av ? '<button type="button" data-member-photo-clear aria-label="Bỏ ảnh" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span></button>' : '') + '</span>' +
       '<input list="mmc-profiles" data-m="memberName" value="' + esc(m.memberName || '') + '" placeholder="Tên người tham gia" class="' + ui.INPUT_CLS + '">' +

@@ -16,7 +16,7 @@
         var cur = r.current || {};
         var rows = Object.keys(LABEL).filter(function (k) { return r.data[k] != null && show(r.data[k]) !== '' || cur[k]; }).map(function (k) {
           var nv = show(r.data[k]), ov = show(cur[k]), changed = r.current && nv !== ov;
-          var val = k === 'avatarUrl' ? (nv ? '<img src="' + esc(ui.mediaUrl(nv)) + '" alt="" class="w-12 h-12 rounded object-cover border border-light-outline-variant">' : '—') : esc(nv || '—');
+          var val = k === 'avatarUrl' ? (nv ? '<img src="' + esc(ui.mediaUrl(nv)) + '" alt="" class="w-12 h-12 rounded object-cover object-[50%_18%] border border-light-outline-variant">' : '—') : esc(nv || '—');
           return '<tr class="border-t border-light-outline-variant align-top"><td class="py-1 pr-gutter-sm font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">' + LABEL[k] + '</td>' +
             '<td class="py-1 font-body text-body-sm ' + (changed ? 'text-light-on-surface' : 'text-light-on-surface-variant') + '">' + val +
             (changed && k !== 'avatarUrl' ? '<span class="block text-light-outline line-through">' + esc(ov || '(trống)') + '</span>' : '') + '</td></tr>';

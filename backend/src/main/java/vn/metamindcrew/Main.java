@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class Main {
     public static void main(String[] args) throws Exception {
+        System.setProperty("java.awt.headless", "true");
         // In log tiếng Việt đúng dấu trên mọi hệ điều hành
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8));
         System.setErr(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true, java.nio.charset.StandardCharsets.UTF_8));
@@ -54,6 +55,7 @@ public class Main {
         new HttpApp(router, cfg).start();
         scheduleAutoBackup(cfg);
         vn.metamindcrew.service.NotificationService.startScheduler(cfg.timezone);
+        vn.metamindcrew.controller.MediaController.recropOldAvatars();
     }
 
     /** Sao lưu tự động lúc 02:00 mỗi ngày (giờ Việt Nam). */

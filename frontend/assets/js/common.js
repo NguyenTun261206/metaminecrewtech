@@ -43,12 +43,14 @@
   }
   /** Ảnh lưu dạng "assets/img/..." là tương đối với thư mục frontend. */
   function mediaUrl(u) {
-    if (u && /^\/api\/media\/\d+$/.test(u)) return window.MMC_CONFIG.API_BASE + u;  // ảnh tải lên nằm ở backend
+    if (u && /^\/api\/media\/\d+$/.test(u)) return window.MMC_CONFIG.API_BASE + u + '?v=2';  // ảnh tải lên nằm ở backend (?v=2: lấy bản đã tự căn, bỏ bản cũ trong bộ nhớ đệm)
     if (!u || /^(https?:|data:|\/)/i.test(u)) return u;
     return (/\/admin\//.test(location.pathname) ? '../' : '') + u;
   }
   function avatar(url, name, cls) {
     url = mediaUrl(url);
+    // Ảnh chân dung: căn khung lệch lên trên (giữ trọn đầu, tóc) thay vì cắt chính giữa
+    if (url && /object-cover/.test(cls || '') && !/object-\[|object-top|object-center/.test(cls)) cls += ' object-[50%_18%]';
     if (url) return '<img src="' + esc(url) + '" alt="' + esc(name) + '" class="' + cls + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(MMC.ui.initialsEl(this.alt, this.className))">';
     return MMC.ui.initialsHtml(name, cls);
   }
@@ -240,7 +242,7 @@
     var staff = user.role === 'ADMIN' || user.role === 'LEADER';
     var dashHref = staff ? prefix + 'admin/index.html' : prefix + 'dang-nhap.html';
     var acc = '<a href="' + prefix + 'tai-khoan.html" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap">' +
-      '<img src="' + esc(mediaUrl(user.avatarUrl) || prefix + 'assets/img/avatar.svg') + '" alt="" class="w-6 h-6 rounded-full object-cover border border-light-outline-variant" onerror="this.src=\'' + prefix + 'assets/img/avatar.svg\'">' +
+      '<img src="' + esc(mediaUrl(user.avatarUrl) || prefix + 'assets/img/avatar.svg') + '" alt="" class="w-6 h-6 rounded-full object-cover object-[50%_18%] border border-light-outline-variant" onerror="this.src=\'' + prefix + 'assets/img/avatar.svg\'">' +
       '<span class="max-w-[10rem] truncate">' + esc(user.fullName) + '</span></a>';
     if (desk) desk.innerHTML = bellHtml('desk') + accountMenuHtml(user, 'public');
     if (mob) {
@@ -917,6 +919,23 @@
    * Tải ảnh lên máy chủ: thu nhỏ còn tối đa maxSize px (JPEG) ngay trên trình duyệt để nhẹ, rồi gửi.
    * Trả về Promise<{url}>; url dạng /api/media/123 (dùng ui.mediaUrl để hiển thị).
    */
+  var smartcropPromise = null;
+  /** Thư viện smartcrop.js (MIT, tự lưu trong assets/js/vendor) để tự căn ảnh, chỉ tải khi cần. */
+  function loadSmartcrop() {
+    if (window.smartcrop) return Promise.resolve(window.smartcrop);
+    if (smartcropPromise) return smartcropPromise;
+    var me = document.querySelector('script[src*="assets/js/common.js"]');
+    var base = me ? me.src.replace(/common\.js.*$/, '') : 'assets/js/';
+    smartcropPromise = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = base + 'vendor/smartcrop.js';
+      s.onload = function () { window.smartcrop ? res(window.smartcrop) : rej(new Error('smartcrop')); };
+      s.onerror = rej;
+      document.head.appendChild(s);
+    });
+    return smartcropPromise;
+  }
+
   function uploadImage(file, purpose, maxSize) {
     maxSize = maxSize || 900;
     return new Promise(function (resolve, reject) {
@@ -930,13 +949,36 @@
         var img = new Image();
         img.onerror = function () { reject(new Error('Ảnh bị lỗi, hãy chọn ảnh khác')); };
         img.onload = function () {
-          var scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-          var c = document.createElement('canvas');
-          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-          var g = c.getContext('2d');
-          g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-          g.drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/jpeg', 0.86));
+          var draw = function (sx, sy, sw, sh) {
+            var scale = Math.min(1, maxSize / Math.max(sw, sh));
+            var c = document.createElement('canvas');
+            c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+            var g = c.getContext('2d');
+            g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+            g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', 0.86));
+          };
+          if (purpose !== 'AVATAR' && purpose !== 'PROFILE') return draw(0, 0, img.width, img.height);
+          // Ảnh đại diện / hồ sơ: tự căn khuôn mặt vào giữa khung vuông (nhận diện da + chi tiết), chừa khoảng trên đầu
+          maxSize = Math.min(maxSize, 640);
+          var side = Math.min(img.width, img.height);
+          var fallback = function () {
+            draw(img.width > img.height ? Math.round((img.width - side) / 2) : 0, img.height > img.width ? Math.round(Math.min(img.height - side, img.height * 0.06)) : 0, side, side);
+          };
+          if (img.width === img.height) return draw(0, 0, side, side);
+          loadSmartcrop().then(function (sc) {
+            return sc.crop(img, { width: 100, height: 100, minScale: 1, ruleOfThirds: false });
+          }).then(function (r) {
+            var t = r && r.topCrop;
+            if (!t) return fallback();
+            var s2 = Math.min(side, Math.max(t.width, t.height));
+            var cx = t.x + t.width / 2, cy = t.y + t.height / 2 - s2 * 0.08;   // nhích lên để giữ tóc
+            var x = Math.max(0, Math.min(img.width - s2, Math.round(cx - s2 / 2)));
+            var y = Math.max(0, Math.min(img.height - s2, Math.round(cy - s2 / 2)));
+            draw(x, y, s2, s2);
+          }).catch(fallback);
+          return;
+
         };
         img.src = reader.result;
       };

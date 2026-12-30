@@ -19,7 +19,7 @@
         '<article class="mmc-cert relative mx-auto w-full max-w-[960px] aspect-[1.414/1] rounded-md overflow-hidden" style="background:#fffdf9;color:#1f1b17;box-shadow:0 10px 40px rgba(31,27,23,.15)">' +
         '<div class="absolute inset-3 md:inset-5 rounded" style="border:2px solid #760009"></div><div class="absolute inset-5 md:inset-8 rounded" style="border:1px solid #e1bfbb"></div>' +
         '<div class="relative h-full flex flex-col items-center justify-center text-center gap-2 md:gap-4 px-8 md:px-20 py-8">' +
-        '<span class="inline-flex items-center justify-center w-12 h-12 md:w-16 md:h-16 rounded border-2 border-dashed font-mono text-xl md:text-2xl" style="border-color:#760009;color:#760009">M</span>' +
+        '<img src="assets/img/logo-mmc.webp" alt="Logo Meta-mind-crew" class="w-16 h-16 md:w-24 md:h-24 rounded-full object-cover" style="background:#000">' +
         '<p class="font-label tracking-[0.3em] uppercase text-[11px] md:text-sm" style="color:#59413e">Cộng đồng sinh viên Meta-mind-crew</p>' +
         '<h2 class="font-headline text-2xl md:text-5xl" style="color:#760009">GIẤY CHỨNG NHẬN</h2>' +
         '<p class="font-body text-sm md:text-lg" style="color:#59413e">Chứng nhận bạn</p>' +

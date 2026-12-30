@@ -52,12 +52,41 @@ public final class MediaController {
             throw new ApiException(429, "Bạn đã tải quá nhiều ảnh hôm nay");
         }
         String name = ctx.maxLen("fileName", "Tên tệp", 200);
+        boolean portrait = purpose.equals("AVATAR") || purpose.equals("PROFILE");
+        if (portrait && !mime.equals("image/gif")) {   // ảnh đại diện: tự căn khuôn mặt vào khung vuông
+            byte[] sq = vn.metamindcrew.util.SmartCrop.square(data, 640);
+            if (sq != null) { data = sq; mime = "image/jpeg"; }
+        }
         // Có cấu hình Cloudinary thì lưu ngoài để database không bị đầy; lỗi thì lưu vào database như cũ
         String ext = vn.metamindcrew.service.StorageService.upload(data, mime, "image", name);
-        long id = Database.insert("INSERT INTO media(mime, data, size_bytes, file_name, purpose, uploaded_by, external_url) VALUES (?,?,?,?,?,?,?)",
-                mime, ext == null ? data : null, data.length, name, purpose, u.id(), ext);
+        if (ext != null && portrait) ext = ext.replace("/image/upload/", "/image/upload/c_thumb,g_face,ar_1:1,w_640/");
+        long id = Database.insert("INSERT INTO media(mime, data, size_bytes, file_name, purpose, uploaded_by, external_url, auto_cropped) VALUES (?,?,?,?,?,?,?,?)",
+                mime, ext == null ? data : null, data.length, name, purpose, u.id(), ext, portrait);
         ctx.status = 201;
         return Map.of("id", id, "url", "/api/media/" + id, "size", data.length, "mime", mime);
+    }
+
+    /** Một lần sau khi khởi động: tự căn các ảnh đại diện cũ (ảnh dọc bị cắt mất đầu, tóc). */
+    public static void recropOldAvatars() {
+        Thread.ofVirtual().start(() -> {
+            try {
+                int n = 0;
+                for (var r : Database.query("SELECT m.id FROM media m WHERE NOT m.auto_cropped AND m.data IS NOT NULL AND m.mime <> 'image/gif' AND (m.purpose IN ('AVATAR','PROFILE') " +
+                        "OR EXISTS (SELECT 1 FROM users u WHERE u.avatar_url = '/api/media/' || m.id) OR EXISTS (SELECT 1 FROM members x WHERE x.avatar_url = '/api/media/' || m.id) " +
+                        "OR EXISTS (SELECT 1 FROM project_members p WHERE p.avatar_url = '/api/media/' || m.id)) LIMIT 500")) {
+                    long id = ((Number) r.get("id")).longValue();
+                    Map<String, Object> m = Database.queryOne("SELECT data FROM media WHERE id = ?", id);
+                    byte[] sq = m == null ? null : vn.metamindcrew.util.SmartCrop.square((byte[]) m.get("data"), 640);
+                    if (sq != null) {
+                        Database.update("UPDATE media SET data = ?, size_bytes = ?, mime = 'image/jpeg', auto_cropped = TRUE WHERE id = ?", sq, sq.length, id);
+                        n++;
+                    } else Database.update("UPDATE media SET auto_cropped = TRUE WHERE id = ?", id);
+                }
+                if (n > 0) System.out.println("[MEDIA] Đã tự căn " + n + " ảnh đại diện cũ");
+            } catch (Exception e) {
+                System.err.println("[MEDIA] Tự căn ảnh cũ lỗi: " + e.getMessage());
+            }
+        });
     }
 
     static Object serve(Ctx ctx) {
@@ -68,7 +97,7 @@ public final class MediaController {
             return new HttpApp.RawResponse("text/plain", new byte[0], Map.of("Location", (String) m.get("externalUrl"), "Cache-Control", "public, max-age=86400"));
         }
         return new HttpApp.RawResponse((String) m.get("mime"), (byte[]) m.get("data"), Map.of(
-                "Cache-Control", "public, max-age=31536000, immutable",
+                "Cache-Control", "public, max-age=604800",
                 "X-Content-Type-Options", "nosniff",
                 "Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
                 "Cross-Origin-Resource-Policy", "cross-origin"));

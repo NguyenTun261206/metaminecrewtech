@@ -344,7 +344,7 @@ public final class SiteController {
             img = (String) m.get("avatarUrl");
             target = site + "/thanh-vien/" + m.get("slug");
         }
-        if (img == null) img = site + "/assets/img/hero-students.jpg";
+        if (img == null) img = site + "/assets/img/logo-mmc-512.jpg";
         else if (img.startsWith("/api/")) img = apiBase(ctx) + img;
         else if (!img.startsWith("http")) img = site + "/" + img;
         if (desc.length() > 200) desc = desc.substring(0, 197) + "…";

@@ -936,3 +936,6 @@ ALTER TABLE media ADD COLUMN IF NOT EXISTS external_url TEXT;
 ALTER TABLE media ALTER COLUMN data DROP NOT NULL;
 ALTER TABLE document_files ADD COLUMN IF NOT EXISTS external_url TEXT;
 ALTER TABLE document_files ALTER COLUMN data DROP NOT NULL;
+
+-- v10: ảnh đại diện đã được tự căn (cắt vuông theo khuôn mặt)
+ALTER TABLE media ADD COLUMN IF NOT EXISTS auto_cropped BOOLEAN NOT NULL DEFAULT FALSE;

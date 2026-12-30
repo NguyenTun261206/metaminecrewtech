@@ -80,7 +80,8 @@ def head(html, prefix, title=None):
     html = re.sub(r'<link href="https://app-companion[^"]*material-symbols-outlined\.css"[^>]*>',
                   '<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">', html)
     html = html.replace("</head>", '  <link rel="stylesheet" href="%sassets/css/app.css">\n'
-                                   '  <link rel="icon" href="%sassets/img/favicon.svg" type="image/svg+xml">\n</head>' % (prefix, prefix), 1)
+                                   '  <link rel="icon" href="%sassets/img/favicon-48.png" type="image/png">\n'
+                                   '  <link rel="apple-touch-icon" href="%sassets/img/apple-touch-icon.png">\n</head>' % (prefix, prefix, prefix), 1)
     html = re.sub(r'\sdata-stitch-original-src="[^"]*"', "", html)
     html = re.sub(r'\sdata-stitch-cdn-(src|href)="[^"]*"', "", html)
     return html
@@ -487,7 +488,22 @@ SEO_DESC = ("Meta-mind-crew: cộng đồng sinh viên đa lĩnh vực kết n�
 DETAIL_PAGES = ("du-an-chi-tiet.html", "thanh-vien-chi-tiet.html")
 
 
+LOGO_RE = re.compile(r'<span class="inline-flex items-center justify-center (w-\d+ h-\d+) rounded border border-dashed[^"]*"( title="Meta-mind-crew")?>M</span>')
+LOGO_SIZE = {"w-8 h-8": "w-10 h-10", "w-9 h-9": "w-11 h-11"}
+
+
+def put_logo(rel, html):
+    """Thay ô chữ "M" tạm bằng logo thật của Meta-mind-crew."""
+    prefix = "../" if rel.startswith("admin/") else ""
+    def sub(m):
+        size = LOGO_SIZE.get(m.group(1), m.group(1))
+        return ('<img src="%sassets/img/logo-mmc.webp" alt="" width="44" height="44" decoding="async" '
+                'class="%s rounded-full object-cover shrink-0 ring-1 ring-light-outline-variant bg-black">' % (prefix, size))
+    return LOGO_RE.sub(sub, html)
+
+
 def inject(rel, html):
+    html = put_logo(rel, html)
     if "<head>" not in html or "mmc_theme" in html:
         return html
     if rel in DETAIL_PAGES:   # đường dẫn đẹp /du-an/<tên>: mọi đường dẫn tương đối tính từ gốc trang
@@ -496,7 +512,7 @@ def inject(rel, html):
         t = re.search(r"<title>(.*?)</title>", html, re.S)
         title = t.group(1).strip() if t else "Meta-mind-crew"
         meta = ('<meta name="description" content="%s">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="Meta-mind-crew">\n'
-                '  <meta property="og:title" content="%s">\n  <meta property="og:description" content="%s">\n  <meta property="og:image" content="assets/img/hero-students.jpg">\n  ') % (SEO_DESC, title, SEO_DESC)
+                '  <meta property="og:title" content="%s">\n  <meta property="og:description" content="%s">\n  <meta property="og:image" content="assets/img/logo-mmc-512.jpg">\n  ') % (SEO_DESC, title, SEO_DESC)
         html = html.replace("<title>", meta + "<title>", 1)
     if rel.startswith("admin/"):
         html = html.replace("<head>", '<head>\n  <meta name="robots" content="noindex, nofollow">', 1)
