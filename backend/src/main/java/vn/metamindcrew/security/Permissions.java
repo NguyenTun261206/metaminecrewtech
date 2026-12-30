@@ -63,6 +63,59 @@ public final class Permissions {
         return r.contains(role);
     }
 
+    /** Tên dễ hiểu của từng nhóm quyền (màn Phân quyền Leader chi tiết). */
+    public static final Map<String, String> LABEL = new LinkedHashMap<>();
+    static {
+        LABEL.put("ANALYTICS", "Xem tổng quan, lượt truy cập");
+        LABEL.put("LEADER_REPORT", "Xem, in báo cáo lãnh đạo");
+        LABEL.put("STAFF_VIEW", "Xem danh sách thành viên, Leader");
+        LABEL.put("NOMINATION_PROPOSE", "Đề xuất bổ nhiệm Leader");
+        LABEL.put("ARTICLE_REVIEW", "Duyệt bài báo");
+        LABEL.put("EVENT_MANAGE", "Quản lý sự kiện, biểu mẫu, chứng nhận");
+        LABEL.put("PROSPECT_MANAGE", "Thí sinh tiềm năng");
+        LABEL.put("PROFILE_REVIEW", "Duyệt hồ sơ công khai");
+        LABEL.put("DATA_CHECK", "Kiểm tra dữ liệu");
+        LABEL.put("IMPORT_DATA", "Nhập dữ liệu nhanh bằng AI");
+        LABEL.put("AI_CHECK", "Kiểm tra trợ lý AI");
+        LABEL.put("SITE_BANNER", "Thông báo đầu trang");
+        LABEL.put("AUDIT_VIEW", "Xem nhật ký");
+        LABEL.put("COMMUNITY_MODERATE", "Duyệt bài cộng đồng, xử lý báo cáo, quản lý nhóm của mình");
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<Long, Object[]> DENY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Nhóm quyền Admin đã tắt riêng cho Leader này (lưu cột users.perm_denied, đệm 30 giây). */
+    public static Set<String> denied(AuthUser u) {
+        if (u == null || !"LEADER".equals(u.role())) return Set.of();
+        Object[] c = DENY.get(u.id());
+        long now = System.currentTimeMillis();
+        if (c != null && (Long) c[1] > now) {
+            @SuppressWarnings("unchecked") Set<String> s = (Set<String>) c[0];
+            return s;
+        }
+        Set<String> s = new HashSet<>();
+        try {
+            Map<String, Object> r = vn.metamindcrew.db.Database.queryOne("SELECT perm_denied FROM users WHERE id = ?", u.id());
+            String v = r == null ? null : (String) r.get("permDenied");
+            if (v != null) for (String x : v.split(",")) if (!x.isBlank()) s.add(x.trim());
+        } catch (Exception ignored) {}
+        DENY.put(u.id(), new Object[]{s, now + 30_000});
+        return s;
+    }
+
+    public static void invalidate(long userId) { DENY.remove(userId); }
+
+    /** Quyền theo vai trò, trừ các nhóm Admin tắt riêng cho Leader. */
+    public static boolean allowed(AuthUser u, String group) {
+        return u != null && has(u.role(), group) && !denied(u).contains(group);
+    }
+
+    public static List<String> ofUser(AuthUser u) {
+        List<String> out = of(u.role());
+        out.removeAll(denied(u));
+        return out;
+    }
+
     /** Danh sách nhóm quyền của một vai trò (trả cho giao diện quản trị). */
     public static List<String> of(String role) {
         List<String> out = new ArrayList<>();

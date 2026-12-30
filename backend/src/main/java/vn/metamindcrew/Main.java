@@ -30,6 +30,12 @@ public class Main {
 
         Router router = new Router();
         PublicController.register(router);
+        vn.metamindcrew.controller.CalendarController.register(router);
+        vn.metamindcrew.controller.FeatureController.register(router);
+        vn.metamindcrew.controller.LearnController.register(router);
+        vn.metamindcrew.controller.SiteController.register(router);
+        vn.metamindcrew.controller.OpsController.register(router);
+        vn.metamindcrew.controller.TwoFactorController.register(router);
         AuthController.register(router);
         DashboardController.register(router);
         UserAdminController.register(router);
@@ -47,6 +53,7 @@ public class Main {
 
         new HttpApp(router, cfg).start();
         scheduleAutoBackup(cfg);
+        vn.metamindcrew.service.NotificationService.startScheduler(cfg.timezone);
     }
 
     /** Sao lưu tự động lúc 02:00 mỗi ngày (giờ Việt Nam). */
@@ -64,6 +71,8 @@ public class Main {
         ses.scheduleAtFixedRate(() -> {
             try {
                 BackupService.create("AUTO", null, zone);
+                vn.metamindcrew.service.NotificationService.notifyMany(vn.metamindcrew.service.NotificationService.admins(), "SYSTEM",
+                        "Sao lưu tự động đã xong", "Bản sao lưu đêm nay đã được lưu an toàn.", "admin/sao-luu.html", null);
             } catch (Exception e) {
                 System.err.println("[BACKUP] Lỗi sao lưu tự động: " + e.getMessage());
             }

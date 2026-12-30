@@ -84,7 +84,7 @@ public final class DocumentController {
         out.put("pages", Math.max(1, (total + limit - 1) / limit));
         out.put("categories", CATEGORIES);
         out.put("maxMb", SettingsService.integer("doc_max_mb", 5));
-        long used = Database.count("SELECT COALESCE(SUM(size_bytes), 0) FROM documents");
+        long used = Database.count("SELECT COALESCE(SUM(d.size_bytes), 0) FROM documents d JOIN document_files f ON f.document_id = d.id WHERE f.data IS NOT NULL");
         out.put("usedMb", Math.round(used / 1048576.0 * 10) / 10.0);
         out.put("quotaMb", SettingsService.integer("doc_quota_mb", 300));
         return out;
@@ -148,8 +148,8 @@ public final class DocumentController {
             mime = MIME.get(ext);
             if (mime == null) throw ApiException.badRequest("Chỉ nhận PDF, Word, PowerPoint, Excel, ZIP, PNG, JPG, TXT");
             if (!contentOk(ext, data)) throw ApiException.badRequest("Nội dung tệp không khớp với đuôi ." + ext);
-            long used = Database.count("SELECT COALESCE(SUM(size_bytes), 0) FROM documents");
-            if (used + data.length > SettingsService.integer("doc_quota_mb", 300) * 1048576L)
+            long used = Database.count("SELECT COALESCE(SUM(d.size_bytes), 0) FROM documents d JOIN document_files f ON f.document_id = d.id WHERE f.data IS NOT NULL");
+            if (!vn.metamindcrew.service.StorageService.enabled() && used + data.length > SettingsService.integer("doc_quota_mb", 300) * 1048576L)
                 throw new ApiException(507, "Thư viện đã đầy dung lượng. Báo Admin dọn bớt hoặc chia sẻ bằng đường dẫn (Google Drive...)");
         }
         boolean ai = false;
@@ -168,7 +168,12 @@ public final class DocumentController {
         long id = Database.insert("INSERT INTO documents(title, description, category, tags, url, file_name, mime, size_bytes, status, uploaded_by) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 title, desc.isEmpty() ? null : desc, cat, tags.isEmpty() ? null : tags, url.isEmpty() ? null : url, fileName.isEmpty() ? null : fileName, mime,
                 data == null ? 0 : data.length, status, u.id());
-        if (data != null) Database.update("INSERT INTO document_files(document_id, data) VALUES (?,?)", id, data);
+        if (data != null) {
+            String ext = vn.metamindcrew.service.StorageService.upload(data, mime, "raw", fileName);
+            Database.update("INSERT INTO document_files(document_id, data, external_url) VALUES (?,?,?)", id, ext == null ? data : null, ext);
+        }
+        if (flag != null) NotificationService.notifyMany(NotificationService.moderatorsFor(u.id()), "MOD", "AI giữ lại tài liệu của " + u.fullName(),
+                NotificationService.snippet(title, 140), "admin/khong-gian-leader.html", u.id());
         return Map.of("id", id, "status", status, "aiFilled", ai, "message", flag != null
                 ? "Tài liệu bị bộ lọc tự động giữ lại (" + flag + "). Leader sẽ xem xét."
                 : ai ? "Đã chia sẻ tài liệu. AI đã điền giúp chuyên mục, thẻ và mô tả." : "Đã chia sẻ tài liệu");
@@ -176,12 +181,13 @@ public final class DocumentController {
 
     static Object download(Ctx ctx) {
         long id = ctx.idParam();
-        Map<String, Object> d = Database.queryOne("SELECT d.status, d.url, d.file_name, d.mime, d.uploaded_by, f.data FROM documents d LEFT JOIN document_files f ON f.document_id = d.id WHERE d.id = ?", id);
+        Map<String, Object> d = Database.queryOne("SELECT d.status, d.url, d.file_name, d.mime, d.uploaded_by, f.data, f.external_url FROM documents d LEFT JOIN document_files f ON f.document_id = d.id WHERE d.id = ?", id);
         if (d == null) throw ApiException.notFound("tài liệu");
         boolean owner = ctx.user != null && d.get("uploadedBy") != null && ((Number) d.get("uploadedBy")).longValue() == ctx.user.id();
         if (!"PUBLISHED".equals(d.get("status")) && !owner && (ctx.user == null || !ctx.user.isStaff())) throw ApiException.notFound("tài liệu");
         Database.update("UPDATE documents SET downloads = downloads + 1 WHERE id = ?", id);
         if (d.get("url") != null) return Map.of("url", d.get("url"));
+        if (d.get("externalUrl") != null) return Map.of("url", d.get("externalUrl"));
         if (d.get("data") == null) throw ApiException.notFound("tệp tài liệu (có thể đã mất khi khôi phục bản sao lưu)");
         String name = String.valueOf(d.get("fileName"));
         String ascii = name.replaceAll("[^A-Za-z0-9._-]", "_");

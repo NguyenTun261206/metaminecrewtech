@@ -198,6 +198,35 @@ Quy tắc kiểm duyệt (đổi ở Điều khiển hệ thống): tài khoản
 
 Công tắc mới ở Điều khiển hệ thống: AI kiểm duyệt, AI gợi ý lời giải, gửi email thông báo, đăng nhập Google, dung lượng thư viện.
 
+### Bản v6–v7: thông báo đầy đủ, lịch, chứng nhận, đa ngôn ngữ
+
+- **Chuông thông báo + trang Thông báo + Cài đặt thông báo**: lọc, đọc/chưa đọc, xóa, tắt từng loại; web / email / âm thanh; giờ yên lặng; gom email theo ngày, tuần. Thông báo bảo mật luôn bật.
+- **Số liệu Trang chủ** (trường, dự án, thành viên) luôn tính từ dữ liệu thật và tự cập nhật mỗi phút.
+- **Lịch chung** (`lich.html`, cũng có trong trang quản trị): sự kiện, hạn việc, điểm danh, lịch hẹn; tải `.ics` hoặc thêm vào Google Calendar bằng đường dẫn riêng.
+- **Bản tin sáng** 7:00 do AI soạn; **nhắc và chuyển cấp** bài chờ duyệt / báo cáo vi phạm (Leader → Admin).
+- **Tìm nhanh Ctrl+K** ở mọi trang: thành viên, dự án, sự kiện, bài viết, tài liệu, người dùng, trang quản trị.
+- **Biểu mẫu đăng ký sự kiện** (tối đa 10 câu hỏi), câu trả lời có trong file Excel.
+- **Giấy chứng nhận** (`chung-nhan.html?code=`): tự cấp khi điểm danh buổi gắn sự kiện, Admin cấp/thu hồi, mã kiểm tra công khai, in / lưu PDF.
+- **Hoạt động của tôi**: dòng thời gian trong Tài khoản của tôi, in được.
+- **Chế độ tối**: nút ở thanh trên cùng, dùng bảng màu tối của design system Stitch.
+- **Phân quyền Leader chi tiết**: Quản lý Leader › Quyền chi tiết.
+- **Phân tích tuần** ở Báo cáo lãnh đạo; sáng thứ Hai gửi vào chuông của Admin.
+- **Đa ngôn ngữ**: Tiếng Việt, English, 中文, 日本語, 한국어, Français. Từ điển sẵn cho menu và nút; phần còn lại AI dịch một lần rồi lưu vào database (cần khóa AI; giới hạn mỗi ngày ở Điều khiển hệ thống).
+
+### Bản v9: 15 nâng cấp
+
+- **Trang chi tiết dự án** `/du-an/<ten>` (tiến độ, mốc, liên kết, xin tham gia) và **trang thành viên** `/thanh-vien/<ten>`; nút chia sẻ có ảnh xem trước (Facebook, Zalo).
+- **Ứng tuyển** (`ung-tuyen.html`, 3 bước): AI chấm sơ bộ, gợi ý nhóm; Admin duyệt ở **Đơn ứng tuyển** → tự tạo tài khoản.
+- **SEO**: robots.txt, sitemap.xml (tĩnh + `/api/public/sitemap.xml`), thẻ mô tả/Open Graph, đường dẫn đẹp (rewrite trong `render.yaml`).
+- **Hỏi đáp**: thẻ #chủ-đề, bình chọn câu trả lời ↑↓, câu trả lời điểm cao lên đầu.
+- **Mentor 1-1**, **Thử thách** (chấm điểm, bảng xếp hạng), **Khóa học mini** (video, câu hỏi, chứng nhận khi học xong).
+- **Bảng việc dự án** (Cần làm / Đang làm / Xong, kéo thả), % tiến độ hiện ra trang công khai.
+- **Biểu đồ** ở Tổng quan, **xuất toàn bộ dữ liệu** ra gói Excel ở Sao lưu & lịch sử.
+- **Kiểm duyệt nâng cao**: từ khóa cấm tự thêm, tạm khóa chat/đăng bài, lịch sử vi phạm.
+- **Xác thực 2 lớp** (Google Authenticator, 8 mã dự phòng; Admin tắt giúp khi mất điện thoại).
+- **Lưu ảnh và tệp ra Cloudinary**: đặt `CLOUDINARY_URL=cloudinary://KEY:SECRET@CLOUD_NAME` trên Render. Không đặt thì lưu trong database như cũ.
+- **Sức khỏe hệ thống**: dung lượng database, AI, email, sao lưu; tự báo vào chuông Admin khi có cảnh báo.
+
 ## 8. Sửa giao diện
 
 - Sửa trực tiếp các file `.html` trong `frontend/`. Nếu thêm class Tailwind mới, build lại CSS:

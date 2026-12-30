@@ -53,7 +53,7 @@ public class HttpApp {
                 send(ex, 204, null, null);
                 return;
             }
-            if (!ctx.path.startsWith("/api/")) {
+            if (!ctx.path.startsWith("/api/") && !ctx.path.startsWith("/share/")) {
                 serveStatic(ctx);
                 return;
             }
@@ -118,6 +118,9 @@ public class HttpApp {
             throw ApiException.notFound("trang");
         }
         String p = ctx.path.endsWith("/") ? ctx.path + "index.html" : ctx.path;
+        // Đường dẫn đẹp: /du-an/ten-du-an, /thanh-vien/ten-thanh-vien (giống cấu hình rewrite trên Render)
+        if (p.matches("^/du-an/[A-Za-z0-9-]+/?$")) p = "/du-an-chi-tiet.html";
+        else if (p.matches("^/thanh-vien/[A-Za-z0-9-]+/?$")) p = "/thanh-vien-chi-tiet.html";
         Path file = staticDir.resolve(p.substring(1)).normalize();
         if (!file.startsWith(staticDir)) throw ApiException.forbidden();
         if (!Files.isRegularFile(file)) {

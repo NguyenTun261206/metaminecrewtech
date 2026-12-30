@@ -28,6 +28,7 @@ public final class SessionService {
         int ttl = SettingsService.integer("session_ttl_hours", 72);
         Database.update("INSERT INTO sessions(user_id, token_hash, ip, user_agent, expires_at) VALUES (?,?,?,?, NOW() + make_interval(hours => ?))",
                 userId, sha256(token), ip, userAgent == null ? null : userAgent.substring(0, Math.min(300, userAgent.length())), ttl);
+        vn.metamindcrew.service.NotificationService.deviceLogin(userId, userAgent, ip);
         cleanup();
         return token;
     }

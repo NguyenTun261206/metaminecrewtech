@@ -165,7 +165,8 @@
             '<span class="flex flex-col"><span class="font-label text-label-md text-light-on-surface">' + esc(m.fullName) + '</span><span class="text-light-on-surface-variant">@' + esc(m.username) + '</span></span></span></td>' +
             '<td class="px-gutter-sm py-2">' + esc(m.roleLabel) + '</td><td class="px-gutter-sm py-2 text-right tabular-nums">' + m.postsMonth + '</td><td class="px-gutter-sm py-2 text-right tabular-nums">' + m.points + '</td>' +
             '<td class="px-gutter-sm py-2 ' + (online ? 'text-light-secondary' : stale ? 'text-light-primary' : 'text-light-on-surface-variant') + '">' + (online ? 'Đang online' : seen ? esc(ui.fmtRelative(m.lastSeenAt)) : 'Chưa hoạt động') + '</td>' +
-            '<td class="px-gutter-sm py-2 text-right">' + (m.id !== g.leaderId ? '<button type="button" data-member-remove="' + m.id + '" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">Bỏ khỏi nhóm</button>' : '') + '</td></tr>';
+            '<td class="px-gutter-sm py-2 text-right whitespace-nowrap">' + (m.id !== g.leaderId ? '<button type="button" data-violations="' + m.id + '" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary mr-gutter-sm">Vi phạm & khóa chat</button>' +
+              '<button type="button" data-member-remove="' + m.id + '" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">Bỏ khỏi nhóm</button>' : '') + '</td></tr>';
         }).join('') : '<tr><td colspan="6" class="px-gutter-sm py-gutter-md font-body text-body-sm text-light-on-surface-variant">Nhóm chưa có thành viên.</td></tr>') +
         '</tbody></table></div><p class="font-label text-label-sm text-light-on-surface-variant">Điểm hoạt động 30 ngày = lượt "Hữu ích" nhận được + số bình luận. Tên đỏ ở cột cuối: hơn 14 ngày chưa hoạt động.</p></div>' +
         '<form id="announce-form" class="lg:col-span-4 p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-sm">' +
@@ -218,6 +219,27 @@
         (d.total ? '<details class="mt-gutter-xs"><summary class="cursor-pointer font-label text-label-sm text-light-on-surface-variant">Tỉ lệ đi sinh hoạt (' + d.total + ' buổi)</summary><ul class="mt-1 flex flex-col">' +
           d.rates.map(function (r) { return '<li class="flex justify-between py-1 border-t border-light-outline-variant font-body text-body-sm"><span>' + esc(r.fullName) + '</span><span class="tabular-nums ' + (r.rate < 50 ? 'text-light-primary' : 'text-light-on-surface') + '">' + r.present + '/' + d.total + ' · ' + r.rate + '%</span></li>'; }).join('') + '</ul></details>' : '');
     }, function (e) { el.innerHTML = ui.errorBox(e.message); });
+  }
+
+  // Kiểm duyệt nâng cao: lịch sử vi phạm, tạm khóa đăng bài và chat
+  function violations(uid) {
+    api.get('/api/leader/users/' + uid + '/violations').then(function (d) {
+      var u = d.user, ACT = { MUTE: 'Tạm khóa', UNMUTE: 'Gỡ khóa', POST_HIDDEN: 'Bị ẩn bài' };
+      var m = ui.modal({ title: 'Vi phạm: ' + u.fullName, wide: true, cancelLabel: 'Đóng',
+        description: u.muted ? 'Đang bị tạm khóa đến ' + ui.fmtDate(u.mutedUntil) + ' ' + ui.fmtTime(u.mutedUntil) + (u.muteReason ? ' (' + u.muteReason + ')' : '') : 'Không bị khóa.',
+        html: '<div class="flex flex-wrap gap-gutter-xs">' + (u.muted ? '<button type="button" data-unmute class="' + BTN_SM + '">Gỡ khóa ngay</button>'
+            : '<select data-hours class="' + ui.INPUT_CLS + '"><option value="2">2 giờ</option><option value="24" selected>1 ngày</option><option value="72">3 ngày</option><option value="168">7 ngày</option><option value="720">30 ngày</option></select>' +
+              '<input data-reason placeholder="Lý do (bắt buộc)" class="flex-1 min-w-[12rem] ' + ui.INPUT_CLS + '"><button type="button" data-mute class="' + BTN_SM + ' border-light-primary text-light-primary">Tạm khóa đăng bài & chat</button>') + '</div>' +
+          '<h3 class="font-title text-title-md">Báo cáo từ cộng đồng (' + d.reports.length + ')</h3>' +
+          (d.reports.length ? '<ul class="flex flex-col gap-1 max-h-[30vh] overflow-y-auto font-body text-body-sm">' + d.reports.map(function (r) { return '<li class="py-1 border-b border-light-outline-variant">' + esc(ui.fmtDate(r.createdAt)) + ' · ' + esc(r.targetType) + ' · ' + esc(r.status) + ': <i>' + esc(r.content || '') + '</i>' + (r.reason ? ' — ' + esc(r.reason) : '') + '</li>'; }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa bị báo cáo.</p>') +
+          '<h3 class="font-title text-title-md">Xử lý của Leader/Admin (' + d.actions.length + ')</h3>' +
+          (d.actions.length ? '<ul class="flex flex-col gap-1 font-body text-body-sm">' + d.actions.map(function (a) { return '<li class="py-1 border-b border-light-outline-variant">' + esc(ui.fmtDate(a.createdAt)) + ' · <b>' + esc(ACT[a.action] || a.action) + '</b>' + (a.reason ? ': ' + esc(a.reason) : '') + (a.byName ? ' · bởi ' + esc(a.byName) : '') + '</li>'; }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có.</p>') });
+      m.el.addEventListener('click', function (e) {
+        if (e.target.closest('[data-unmute]')) api.post('/api/leader/users/' + uid + '/unmute', {}).then(function () { ui.toast('Đã gỡ khóa'); m.close(); violations(uid); }, function (er) { ui.toast(er.message, 'error'); });
+        if (e.target.closest('[data-mute]')) api.post('/api/leader/users/' + uid + '/mute', { hours: Number(m.el.querySelector('[data-hours]').value), reason: m.el.querySelector('[data-reason]').value })
+          .then(function () { ui.toast('Đã tạm khóa, thành viên nhận thông báo'); m.close(); violations(uid); }, function (er) { ui.toast(er.message, 'error'); });
+      });
+    }, function (er) { ui.toast(er.message, 'error'); });
   }
   var weekly = null;
   function loadWeekly(ai) {
@@ -361,6 +383,7 @@
     }
     if (e.target.closest('[data-member-add]')) { addMemberModal(); return; }
     if (e.target.closest('[data-member-export]')) { api.download('/api/leader/groups/' + groupId + '/members/export', undefined, 'thanh-vien-nhom.xlsx'); return; }
+    if ((t = e.target.closest('[data-violations]'))) { violations(Number(t.getAttribute('data-violations'))); return; }
     if ((t = e.target.closest('[data-member-remove]'))) {
       var uid = Number(t.getAttribute('data-member-remove'));
       var m = members.filter(function (x) { return x.id === uid; })[0];
@@ -401,18 +424,25 @@
       return;
     }
     if (e.target.closest('[data-att-open]')) {
-      ui.modal({
-        title: 'Mở điểm danh', submitLabel: 'Mở điểm danh',
-        description: 'Thành viên nhóm nhận thông báo, vào Tài khoản của tôi › Việc được giao và nhập mã 4 số bạn đọc tại buổi.',
-        fields: [{ name: 'title', label: 'Tên buổi', required: true, value: 'Sinh hoạt ' + ui.fmtDate(new Date().toISOString()) }, { name: 'minutes', label: 'Mở trong (phút)', type: 'number', min: 1, max: 240, value: 15 }],
-        onSubmit: function (v) {
-          return api.post('/api/leader/groups/' + groupId + '/attendance', { title: v.title, minutes: v.minutes || 15 }).then(function (r) {
-            loadAttendance();
-            ui.modal({ title: 'Mã điểm danh', cancelLabel: 'Đóng', html: '<p class="font-body text-body-md text-light-on-surface-variant">Đọc mã này cho thành viên tại buổi (hiệu lực ' + r.minutes + ' phút):</p>' +
-              '<p class="text-center font-mono text-[56px] leading-none tracking-[0.3em] text-light-primary py-gutter-md">' + esc(r.code) + '</p>' });
-          });
-        }
-      });
+      // Gắn buổi điểm danh với sự kiện (gần đây) để tự cấp giấy chứng nhận
+      Promise.all([api.get('/api/public/events'), api.get('/api/public/events?scope=past')]).then(function (res) {
+        var now = Date.now();
+        var evs = res[0].events.concat(res[1].events).filter(function (x) { return Math.abs(new Date(x.eventDate + 'T12:00:00').getTime() - now) < 4 * 86400000; });
+        ui.modal({
+          title: 'Mở điểm danh', submitLabel: 'Mở điểm danh',
+          description: 'Thành viên nhóm nhận thông báo, vào Tài khoản của tôi › Việc được giao và nhập mã 4 số bạn đọc tại buổi.',
+          fields: [{ name: 'title', label: 'Tên buổi', required: true, value: 'Sinh hoạt ' + ui.fmtDate(new Date().toISOString()) }, { name: 'minutes', label: 'Mở trong (phút)', type: 'number', min: 1, max: 240, value: 15 },
+            { name: 'eventId', label: 'Gắn với sự kiện (tự cấp giấy chứng nhận khi điểm danh)', type: 'select',
+              options: [{ value: '', label: '— Không gắn —' }].concat(evs.map(function (x) { return { value: x.id, label: x.title + ' (' + ui.fmtDate(x.eventDate) + ')' }; })) }],
+          onSubmit: function (v) {
+            return api.post('/api/leader/groups/' + groupId + '/attendance', { title: v.title, minutes: v.minutes || 15, eventId: v.eventId ? Number(v.eventId) : null }).then(function (r) {
+              loadAttendance();
+              ui.modal({ title: 'Mã điểm danh', cancelLabel: 'Đóng', html: '<p class="font-body text-body-md text-light-on-surface-variant">Đọc mã này cho thành viên tại buổi (hiệu lực ' + r.minutes + ' phút):</p>' +
+                '<p class="text-center font-mono text-[56px] leading-none tracking-[0.3em] text-light-primary py-gutter-md" data-no-i18n>' + esc(r.code) + '</p>' });
+            });
+          }
+        });
+      }, function (er) { ui.toast(er.message, 'error'); });
       return;
     }
     if ((t = e.target.closest('[data-att-close]'))) {

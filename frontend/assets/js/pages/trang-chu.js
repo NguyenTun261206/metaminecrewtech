@@ -14,16 +14,43 @@
       '<p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant flex-1">' + esc(m.shortBio) + '</p>' +
       '<div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">' +
       '<span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">' + esc(m.field) + '</span>' +
-      '<a href="gioi-thieu.html#tv-' + esc(m.slug) + '" class="font-label text-label-sm text-light-secondary hover:underline">Hồ sơ</a>' +
+      '<a href="thanh-vien/' + encodeURIComponent(m.slug) + '" class="font-label text-label-sm text-light-secondary hover:underline">Hồ sơ</a>' +
       '</div></article>';
   }
 
+
+  // Số liệu luôn lấy từ dữ liệu thật: thêm trường, thành viên, dự án là số tự nhảy (cập nhật mỗi 60 giây)
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function countTo(el, to) {
+    var num = el.querySelector('[data-num]') || el;
+    var from = parseInt(num.textContent.replace(/\D/g, ''), 10);
+    if (isNaN(from)) from = 0;
+    if (from === to) { num.textContent = ui.fmtNumber ? ui.fmtNumber(to) : to; return; }
+    if (reduceMotion) { num.textContent = ui.fmtNumber ? ui.fmtNumber(to) : to; return; }
+    var t0 = null, dur = Math.min(1200, 300 + Math.abs(to - from) * 40);
+    function step(t) {
+      if (!t0) t0 = t;
+      var k = Math.min(1, (t - t0) / dur), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      num.textContent = ui.fmtNumber ? ui.fmtNumber(v) : v;
+      if (k < 1) requestAnimationFrame(step);
+      else if (from !== to && el.animate) el.animate([{ color: 'var(--mmc-flash, #760009)' }, { color: '' }], { duration: 900 });
+    }
+    requestAnimationFrame(step);
+  }
+  function setStats(s) {
+    [['stat-schools', s.schools], ['stat-projects', s.projects], ['stat-members', s.members]].forEach(function (x) {
+      var el = document.getElementById(x[0]);
+      if (el) countTo(el, Number(x[1]) || 0);
+    });
+  }
+  setInterval(function () {
+    if (document.hidden) return;
+    MMC.api.get('/api/public/stats').then(setStats, function () {});
+  }, 60000);
+
   ui.load('home-members', function () {
     return MMC.api.get('/api/public/home').then(function (d) {
-      var s = d.stats;
-      document.getElementById('stat-schools').textContent = s.schools + ' trường';
-      document.getElementById('stat-projects').textContent = s.projects + ' dự án';
-      document.getElementById('stat-members').textContent = s.membersLabel + ' bạn';
+      setStats(d.stats);
       ui.renderInto('home-members', d.members.length ? d.members.map(memberCard).join('') : ui.emptyBox('Chưa có thành viên chủ chốt.'));
     });
   });

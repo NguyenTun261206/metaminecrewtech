@@ -42,9 +42,11 @@ public final class CommunityController {
         r.post("/api/community/posts/{id}/solve", CommunityController::solve);
         r.get("/api/community/users/{username}", CommunityController::profile);
         r.get("/api/community/mention", CommunityController::mentionSearch);
+        r.post("/api/community/comments/{id}/vote", CommunityController::vote);
+        r.get("/api/community/tags", CommunityController::popularTags);
     }
 
-    static final String POST_COLS = "p.id, p.tag, p.title, p.body, p.image_url, p.status, p.review_note, p.pinned, p.created_at, p.updated_at, " +
+    static final String POST_COLS = "p.id, p.tag, p.tags, p.title, p.body, p.image_url, p.status, p.review_note, p.pinned, p.created_at, p.updated_at, " +
             "p.author_id, p.solved_comment_id, u.full_name AS author_name, u.username AS author_username, u.role AS author_role, " + CommunityService.AVATAR_SQL + " AS author_avatar, " +
             "(SELECT COUNT(*) FROM community_reactions x WHERE x.post_id = p.id) AS likes, " +
             "(SELECT COUNT(*) FROM community_comments c WHERE c.post_id = p.id AND NOT c.hidden) AS comments";
@@ -85,6 +87,11 @@ public final class CommunityController {
         if (tag != null && !tag.isBlank() && !"ALL".equalsIgnoreCase(tag)) {
             where.append(" AND p.tag = ?");
             args.add(CommunityService.tag(tag));
+        }
+        String ht = ctx.q("t");
+        if (ht != null && !ht.isBlank()) {
+            where.append(" AND (',' || LOWER(COALESCE(p.tags, '')) || ',') LIKE ?");
+            args.add("%," + ht.trim().toLowerCase(Locale.ROOT).replace("%", "") + ",%");
         }
         if ("1".equals(ctx.q("unsolved"))) where.append(" AND p.tag = 'HOI_DAP' AND p.solved_comment_id IS NULL");
         String author = ctx.q("author");
@@ -131,9 +138,13 @@ public final class CommunityController {
         Set<Long> liked = me == null ? Set.of() : ids("SELECT post_id FROM community_reactions WHERE user_id = ? AND post_id = ?", me.id(), id);
         Set<Long> saved = me == null ? Set.of() : ids("SELECT post_id FROM community_saves WHERE user_id = ? AND post_id = ?", me.id(), id);
         shape(p, me, liked, saved);
-        List<Map<String, Object>> comments = Database.query("SELECT c.id, c.body, c.created_at, c.author_id, c.is_bot, u.full_name AS author_name, u.username AS author_username, u.role AS author_role, " +
-                CommunityService.AVATAR_SQL + " AS author_avatar FROM community_comments c LEFT JOIN users u ON u.id = c.author_id " +
-                "WHERE c.post_id = ? AND NOT c.hidden ORDER BY (c.id = ?) DESC, c.id LIMIT 200", id, p.get("solvedCommentId") == null ? 0L : p.get("solvedCommentId"));
+        boolean qa = "HOI_DAP".equals(p.get("tag"));
+        List<Map<String, Object>> comments = Database.query("SELECT * FROM (SELECT c.id, c.body, c.created_at, c.author_id, c.is_bot, u.full_name AS author_name, u.username AS author_username, u.role AS author_role, " +
+                CommunityService.AVATAR_SQL + " AS author_avatar, (SELECT COALESCE(SUM(v.value), 0) FROM comment_votes v WHERE v.comment_id = c.id) AS score, " +
+                "(SELECT v.value FROM comment_votes v WHERE v.comment_id = c.id AND v.user_id = ?) AS my_vote " +
+                "FROM community_comments c LEFT JOIN users u ON u.id = c.author_id WHERE c.post_id = ? AND NOT c.hidden) x " +
+                "ORDER BY (x.id = ?) DESC, CASE WHEN ? THEN x.score ELSE 0 END DESC, x.id LIMIT 200",
+                me == null ? 0L : me.id(), id, p.get("solvedCommentId") == null ? 0L : p.get("solvedCommentId"), qa);
         for (var c : comments) {
             boolean bot = Boolean.TRUE.equals(c.get("isBot"));
             if (bot) c.put("authorName", "Trợ lý AI");
@@ -141,6 +152,7 @@ public final class CommunityController {
             c.put("mine", me != null && c.get("authorId") != null && me.id() == ((Number) c.get("authorId")).longValue());
             c.put("solved", c.get("id").equals(p.get("solvedCommentId")));
         }
+        p.put("canVote", me != null);
         p.put("canSolve", me != null && "HOI_DAP".equals(p.get("tag")) && (me.id() == author || CommunityService.inScope(me, author)));
         p.put("commentList", comments);
         p.put("canModerate", me != null && CommunityService.inScope(me, author) && me.id() != author);
@@ -161,8 +173,45 @@ public final class CommunityController {
         return new String[]{tag, title, body, img.isEmpty() ? null : img};
     }
 
+    /** Thẻ chủ đề: tối đa 5 thẻ, chữ thường, không dấu cách (vd python, sql, hoc-bong). */
+    static void saveTags(long postId, Ctx ctx) {
+        JsonNode t = ctx.body().get("tags");
+        if (t == null) return;
+        List<String> raw = new ArrayList<>();
+        if (t.isArray()) t.forEach(x -> raw.add(x.asText("")));
+        else raw.addAll(Arrays.asList(t.asText("").split("[,#\\s]+")));
+        LinkedHashSet<String> tags = new LinkedHashSet<>();
+        for (String x : raw) {
+            String s = x.trim().toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}-]", "");
+            if (s.length() >= 2 && s.length() <= 24) tags.add(s);
+            if (tags.size() >= 5) break;
+        }
+        Database.update("UPDATE community_posts SET tags = ? WHERE id = ?", tags.isEmpty() ? null : String.join(",", tags), postId);
+    }
+
+    /** Bình chọn câu trả lời: +1 / -1 / 0 (bỏ). Không tự bình chọn bình luận của mình. */
+    static Object vote(Ctx ctx) {
+        CommunityService.requireActive(ctx);
+        AuthUser u = ctx.user;
+        long id = ctx.idParam();
+        int v = ctx.body().path("value").asInt(0);
+        if (v < -1 || v > 1) throw ApiException.badRequest("Giá trị bình chọn không hợp lệ");
+        Map<String, Object> c = Database.queryOne("SELECT c.author_id FROM community_comments c JOIN community_posts p ON p.id = c.post_id WHERE c.id = ? AND NOT c.hidden AND p.status = 'PUBLISHED'", id);
+        if (c == null) throw ApiException.notFound("bình luận");
+        if (c.get("authorId") != null && ((Number) c.get("authorId")).longValue() == u.id()) throw ApiException.badRequest("Bạn không thể bình chọn câu trả lời của chính mình");
+        if (v == 0) Database.update("DELETE FROM comment_votes WHERE comment_id = ? AND user_id = ?", id, u.id());
+        else Database.update("INSERT INTO comment_votes(comment_id, user_id, value) VALUES (?,?,?) ON CONFLICT (comment_id, user_id) DO UPDATE SET value = EXCLUDED.value", id, u.id(), v);
+        return Map.of("ok", true, "score", Database.count("SELECT COALESCE(SUM(value), 0) FROM comment_votes WHERE comment_id = ?", id), "myVote", v);
+    }
+
+    static Object popularTags(Ctx ctx) {
+        return Map.of("tags", Database.query("SELECT t AS tag, COUNT(*) AS n FROM community_posts p, LATERAL unnest(string_to_array(p.tags, ',')) t " +
+                "WHERE p.status = 'PUBLISHED' AND p.tags IS NOT NULL GROUP BY t ORDER BY n DESC, t LIMIT 20"));
+    }
+
     static Object create(Ctx ctx) {
         CommunityService.requireActive(ctx);
+        CommunityService.requireCanPost(ctx.user);
         AuthUser u = ctx.user;
         POST_LIMIT.check("post:" + u.id(), "Bạn đăng bài quá nhanh, vui lòng thử lại sau ít phút");
         String[] v = readPost(ctx);
@@ -170,8 +219,12 @@ public final class CommunityController {
         String status = flag != null || CommunityService.needsReview(u) ? "PENDING" : "PUBLISHED";
         long id = Database.insert("INSERT INTO community_posts(author_id, tag, title, body, image_url, status, ai_flag) VALUES (?,?,?,?,?,?,?)",
                 u.id(), v[0], v[1], v[2], v[3], status, flag);
+        saveTags(id, ctx);
         CommunityService.touch(u);
         if ("PUBLISHED".equals(status)) afterPublish(id, u.id(), v[0], v[1], v[2], u.fullName());
+        else NotificationService.notifyMany(NotificationService.moderatorsFor(u.id()), "MOD",
+                (flag != null ? "AI giữ lại bài của " : "Bài mới chờ duyệt từ ") + u.fullName(), NotificationService.snippet(v[1], 140),
+                "admin/khong-gian-leader.html", u.id());
         return Map.of("id", id, "status", status, "message", flag != null
                 ? "Đã gửi bài. Bộ lọc tự động thấy bài cần xem lại (" + flag + "), Leader sẽ duyệt trước khi hiện."
                 : "PENDING".equals(status) ? "Đã gửi bài. Vì tài khoản còn mới, bài sẽ hiện sau khi Leader duyệt."
@@ -198,6 +251,7 @@ public final class CommunityController {
         if ("REVISION".equals(p.get("status")) || flag != null) status = "PENDING";
         Database.update("UPDATE community_posts SET tag = ?, title = ?, body = ?, image_url = ?, status = ?, ai_flag = ?, ai_summary = NULL, updated_at = NOW() WHERE id = ?",
                 v[0], v[1], v[2], v[3], status, flag, id);
+        saveTags(id, ctx);
         return Map.of("ok", true, "status", status);
     }
 
@@ -247,6 +301,7 @@ public final class CommunityController {
 
     static Object comment(Ctx ctx) {
         CommunityService.requireActive(ctx);
+        CommunityService.requireCanPost(ctx.user);
         AuthUser u = ctx.user;
         long id = ctx.idParam();
         requirePublished(id);
@@ -254,7 +309,7 @@ public final class CommunityController {
         String body = ctx.body().path("body").asText("").trim();
         if (body.isEmpty()) throw ApiException.badRequest("Vui lòng nhập bình luận");
         if (body.length() > 2000) throw ApiException.badRequest("Bình luận tối đa 2.000 ký tự");
-        if (!u.isStaff() && AiAssist.BAD.matcher(body).find()) throw ApiException.badRequest("Bình luận có từ ngữ không phù hợp, bạn sửa lại giúp nhé");
+        if (!u.isStaff() && AiAssist.bad(body)) throw ApiException.badRequest("Bình luận có từ ngữ không phù hợp, bạn sửa lại giúp nhé");
         long cid = Database.insert("INSERT INTO community_comments(post_id, author_id, body) VALUES (?,?,?)", id, u.id(), body);
         CommunityService.touch(u);
         Map<String, Object> post = Database.queryOne("SELECT author_id, title FROM community_posts WHERE id = ?", id);
@@ -312,6 +367,8 @@ public final class CommunityController {
         Database.update("INSERT INTO content_reports(target_type, target_id, reporter_id, reason) VALUES (?,?,?,?) ON CONFLICT DO NOTHING",
                 type, target, u.id(), reason.isEmpty() ? null : reason);
         long open = Database.count("SELECT COUNT(*) FROM content_reports WHERE target_type = ? AND target_id = ? AND status = 'OPEN'", type, target);
+        if (row.get("owner") != null) NotificationService.notifyMany(NotificationService.moderatorsFor(((Number) row.get("owner")).longValue()), "MOD",
+                "Có báo cáo vi phạm mới (" + open + " lượt)", reason.isEmpty() ? null : NotificationService.snippet(reason, 140), "admin/khong-gian-leader.html", u.id());
         boolean hidden = false;
         if (open >= CommunityService.reportThreshold()) {
             hidden = true;

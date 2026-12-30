@@ -133,12 +133,12 @@ public class Ctx {
     /** Kiểm tra nhóm quyền (security/Permissions). */
     public AuthUser requirePermission(String group) {
         AuthUser u = requireUser();
-        if (!vn.metamindcrew.security.Permissions.has(u.role(), group)) throw ApiException.forbidden();
+        if (!vn.metamindcrew.security.Permissions.allowed(u, group)) throw ApiException.forbidden();
         return u;
     }
 
     public boolean can(String group) {
-        return user != null && vn.metamindcrew.security.Permissions.has(user.role(), group);
+        return vn.metamindcrew.security.Permissions.allowed(user, group);
     }
 
     public String userAgent() {

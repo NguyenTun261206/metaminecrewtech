@@ -23,12 +23,13 @@ public final class BackupService {
             "media", "profile_requests", "event_registrations",
             "crew_groups", "group_members", "group_tasks", "community_posts", "community_comments", "community_reactions",
             "community_saves", "content_reports", "chat_channels", "chat_messages", "chat_reads",
-            "chat_channel_members", "chat_reactions", "user_blocks", "polls", "poll_votes", "attendance_sessions", "attendance_records");
+            "chat_channel_members", "chat_reactions", "user_blocks", "polls", "poll_votes", "attendance_sessions", "attendance_records", "courses", "course_lessons", "course_progress", "certificates",
+            "project_tasks", "project_join_requests", "applications", "comment_votes", "mentors", "mentor_bookings", "challenges", "challenge_submissions", "moderation_actions");
     // Thư viện tài liệu (documents, document_files) không nằm trong bản sao lưu cho nhẹ, và khôi phục không xóa thư viện.
     /** Bảng không có cột id tự tăng (khóa ghép). */
     static final java.util.Set<String> NO_ID = java.util.Set.of("article_members", "settings", "group_members",
             "community_reactions", "community_saves", "chat_reads", "chat_channel_members", "chat_reactions", "user_blocks",
-            "poll_votes", "attendance_records");
+            "poll_votes", "attendance_records", "course_progress", "comment_votes", "mentors");
 
     private static final int KEEP = 14;
 

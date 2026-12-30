@@ -102,3 +102,43 @@ API cần đăng nhập gửi header `Authorization: Bearer <token>` (token nh�
 | GET | `/api/me/tasks` | Việc của tôi |
 
 **Phạm vi Leader:** chỉ nội dung của thành viên trong nhóm mình phụ trách và thành viên chưa vào nhóm nào. Admin thấy tất cả.
+
+## v6 – Trung tâm thông báo, cài đặt thông báo, số liệu thật
+
+| Phương thức | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | /api/notifications?filter=all\|unread\|mention&category=&q=&before=&limit= | Danh sách thông báo, số chưa đọc, đếm theo loại |
+| GET | /api/notifications/count | Số chưa đọc + thông báo mới nhất (để phát âm thanh) |
+| POST | /api/notifications/read | `{id}` một cái, `{ids:[]}` nhiều cái, `{}` tất cả |
+| POST | /api/notifications/unread | `{id}` đánh dấu chưa đọc |
+| POST | /api/notifications/delete | `{id}` xóa một thông báo |
+| POST | /api/notifications/clear-read | Xóa các thông báo đã đọc |
+| GET | /api/notifications/summary | Tóm tắt hôm nay (Admin/Leader thấy thêm hàng chờ) |
+| GET/PUT | /api/notifications/prefs | Cài đặt: `prefs{LOAI:[web,email,âm thanh]}`, `quietFrom`, `quietTo`, `digest` (now/day/week) |
+| GET | /api/public/stats | Số trường, dự án, thành viên, nhóm, sự kiện (luôn tính từ dữ liệu thật) |
+
+Việc chạy nền mỗi 15 phút: gửi email gom (20:00 hằng ngày / tối Chủ nhật), nhắc việc sắp hạn và quá hạn, nhắc sự kiện ngày mai, nhắc Admin hàng chờ tồn đọng (8:00).
+Thông báo bảo mật (thiết bị lạ, đổi mật khẩu, mở khóa, đổi quyền) luôn được gửi, không tắt được.
+
+## v7 – Lịch chung, biểu mẫu sự kiện, chứng nhận, tìm nhanh, hoạt động, quyền Leader chi tiết, phân tích tuần, đa ngôn ngữ
+
+| Phương thức | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | /api/calendar?from=&to= | Lịch của người đăng nhập: sự kiện, hạn việc, điểm danh, lịch hẹn (Admin) |
+| GET | /api/calendar/export | Tải tệp .ics |
+| GET / POST | /api/calendar/link, /api/calendar/link/reset | Đường dẫn đăng ký lịch riêng (Google Calendar, Outlook) |
+| GET | /api/public/calendar/{token}.ics | Lịch đăng ký (không cần đăng nhập, bí mật nằm trong đường dẫn) |
+| POST | /api/events/{id}/register | Thêm `answers{q1..}` theo biểu mẫu của sự kiện |
+| — | /api/admin/events (POST/PUT) | Thêm `startTime`, `endTime`, `formFields[]`, `certificateEnabled` |
+| GET | /api/member/certificates | Giấy chứng nhận của tôi |
+| GET | /api/public/certificates/{code} | Kiểm tra mã chứng nhận |
+| POST | /api/admin/events/{id}/certificates | Cấp chứng nhận `{userIds:[]}` hoặc `{all:true}` |
+| POST | /api/admin/certificates/revoke | Thu hồi `{code}` |
+| GET | /api/member/activity | Dòng thời gian hoạt động của tôi |
+| GET | /api/search?q= | Tìm nhanh (Ctrl+K); khách chỉ thấy nội dung công khai |
+| GET/PUT | /api/admin/leaders/{id}/permissions | Phân quyền Leader chi tiết `{denied:[nhóm quyền]}` |
+| GET | /api/admin/insight | Phân tích tuần (AI + nhận xét theo luật) |
+| POST | /api/i18n/translate | `{lang, texts[]}` dịch giao diện, lưu vào bảng i18n_cache |
+| PUT | /api/auth/lang | Lưu ngôn ngữ của tài khoản |
+
+Việc chạy nền mới: bản tin sáng 7:00 (AI_DIGEST), phân tích tuần gửi Admin 8:00 thứ Hai, nhắc Leader khi bài chờ duyệt/báo cáo quá `escalate_remind_days` ngày và chuyển Admin khi quá `escalate_admin_days` ngày.

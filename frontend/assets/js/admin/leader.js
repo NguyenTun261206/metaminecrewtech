@@ -7,6 +7,7 @@
   function row(u) {
     var actions = A.can('LEADER_MANAGEMENT')
       ? '<button type="button" data-user="' + u.id + '" data-act="permissions" class="' + A.BTN_SM_ACCENT + '">Phân quyền</button>' +
+        '<button type="button" data-user="' + u.id + '" data-act="fineperms" class="' + A.BTN_SM + '">Quyền chi tiết</button>' +
         '<button type="button" data-user="' + u.id + '" data-act="demote" class="' + A.BTN_SM + '">Hạ quyền</button>' +
         '<button type="button" data-user="' + u.id + '" data-act="edit" class="' + A.BTN_SM + '">Sửa</button>' +
         '<button type="button" data-user="' + u.id + '" data-act="reset" class="' + A.BTN_SM + '">Xuất mật khẩu mới</button>' +
@@ -29,6 +30,25 @@
     });
   }
 
+  // Phân quyền Leader chi tiết: bật/tắt từng chức năng cho từng Leader
+  function finePerms(u, done) {
+    api.get('/api/admin/leaders/' + u.id + '/permissions').then(function (d) {
+      ui.modal({
+        title: 'Quyền chi tiết: ' + d.user.fullName, submitLabel: 'Lưu quyền',
+        description: 'Bỏ chọn chức năng Leader này không được dùng. Menu và nút tương ứng tự ẩn; máy chủ cũng chặn. Leader nhận thông báo khi bạn thay đổi.',
+        html: '<div class="flex flex-col gap-1 max-h-[55vh] overflow-y-auto">' + d.groups.map(function (g) {
+          return '<label class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded hover:bg-light-surface-container-low font-body text-body-md text-light-on-surface">' +
+            '<input type="checkbox" data-perm-key="' + esc(g.key) + '" class="w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary"' + (g.on ? ' checked' : '') + '>' + esc(g.label) + '</label>';
+        }).join('') + '</div>',
+        onSubmit: function (v, form) {
+          var denied = [];
+          form.querySelectorAll('[data-perm-key]').forEach(function (c) { if (!c.checked) denied.push(c.getAttribute('data-perm-key')); });
+          return api.put('/api/admin/leaders/' + u.id + '/permissions', { denied: denied }).then(function () { ui.toast('Đã lưu quyền chi tiết cho ' + d.user.fullName); done(); });
+        }
+      });
+    }, function (er) { ui.toast(er.message, 'error'); });
+  }
+
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-user]');
     if (!b) return;
@@ -36,6 +56,7 @@
     if (!u) return;
     var act = b.getAttribute('data-act'), done = function () { load(); };
     if (act === 'permissions') U.permissions(u, done);
+    else if (act === 'fineperms') finePerms(u, done);
     else if (act === 'edit') U.edit(u, done);
     else if (act === 'reset') U.resetPassword(u, b, done);
     else if (act === 'lock') U.lock(u, b, done);

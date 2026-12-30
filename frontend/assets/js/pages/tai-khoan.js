@@ -6,7 +6,7 @@
   var CARD = 'p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md';
   var BTN_SM = 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50';
   var TABS = [['tong-quan', 'Tổng quan', 'home'], ['thong-tin', 'Thông tin tài khoản', 'person'], ['ho-so', 'Hồ sơ công khai', 'badge'],
-    ['bai-bao', 'Bài báo của tôi', 'article'], ['su-kien', 'Sự kiện của tôi', 'event'], ['viec', 'Việc & điểm danh', 'task_alt'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
+    ['bai-bao', 'Bài báo của tôi', 'article'], ['su-kien', 'Sự kiện của tôi', 'event'], ['viec', 'Việc & điểm danh', 'task_alt'], ['hoat-dong', 'Hoạt động của tôi', 'timeline'], ['chung-nhan', 'Chứng nhận', 'workspace_premium'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
   var ART = { PENDING: ['Chờ duyệt', 'text-light-on-surface-variant'], APPROVED: ['Đã đăng', 'text-light-secondary'], REVISION: ['Cần sửa', 'text-light-primary'], REJECTED: ['Không duyệt', 'text-light-outline'] };
   var me = null, ov = null, tab = (location.hash || '#tong-quan').slice(1);
 
@@ -250,8 +250,11 @@
 
   // ---------------- Bảo mật ----------------
   function showSecurity() {
-    return api.get('/api/me/sessions').then(function (d) {
-      panel(card('Đổi mật khẩu', me.mustChangePw ? 'Bạn đang dùng mật khẩu tạm do Admin cấp, hãy đổi ngay.' : 'Ít nhất 8 ký tự, có cả chữ và số. Các thiết bị khác sẽ bị đăng xuất.',
+    return Promise.all([api.get('/api/me/sessions'), api.get('/api/auth/2fa')]).then(function (res) {
+      var d = res[0], tf = res[1];
+      panel(card('Xác thực 2 lớp', tf.enabled ? 'Đang bật: đăng nhập cần thêm mã 6 số từ điện thoại. Còn ' + tf.backupLeft + ' mã dự phòng.' : 'Chưa bật. Bật để tài khoản an toàn kể cả khi lộ mật khẩu.',
+        '<button type="button" data-2fa class="self-start ' + (tf.enabled ? ui.BTN_SECONDARY : ui.BTN_PRIMARY) + '">' + (tf.enabled ? 'Quản lý / tắt xác thực 2 lớp' : 'Bật xác thực 2 lớp') + '</button>') +
+        card('Đổi mật khẩu', me.mustChangePw ? 'Bạn đang dùng mật khẩu tạm do Admin cấp, hãy đổi ngay.' : 'Ít nhất 8 ký tự, có cả chữ và số. Các thiết bị khác sẽ bị đăng xuất.',
         '<form id="pw-form" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md" novalidate>' +
         field('currentPassword', 'Mật khẩu hiện tại', '', 'password', 'autocomplete="current-password"') + field('newPassword', 'Mật khẩu mới', '', 'password', 'autocomplete="new-password"') +
         field('confirm', 'Nhập lại mật khẩu mới', '', 'password', 'autocomplete="new-password"') +
@@ -282,7 +285,43 @@
     return br + ' trên ' + os;
   }
 
-  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'su-kien': showEvents, 'viec': showTasks, 'tin-nhan': showMessages, 'bao-mat': showSecurity };
+  // ---------------- Hoạt động của tôi (dòng thời gian, dùng làm hồ sơ hoạt động) ----------------
+  var ACT_ICON = { POST: 'dynamic_feed', ANSWER: 'verified', TASK: 'task_alt', ATTEND: 'how_to_reg', EVENT: 'event', CERT: 'workspace_premium', DOC: 'description', GROUP: 'groups' };
+  function showActivity() {
+    return api.get('/api/member/activity').then(function (d) {
+      var s = d.stats, kpi = function (n, l) { return '<div class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col"><span class="font-headline text-headline-md text-light-on-surface">' + n + '</span><span class="font-label text-label-sm text-light-on-surface-variant">' + l + '</span></div>'; };
+      var months = {};
+      d.items.forEach(function (i) { var k = String(i.at).slice(0, 7); (months[k] = months[k] || []).push(i); });
+      var timeline = Object.keys(months).sort().reverse().map(function (k) {
+        return '<li class="flex flex-col gap-gutter-xs"><h3 class="font-label text-label-md text-light-primary">Tháng ' + Number(k.slice(5)) + '/' + k.slice(0, 4) + '</h3><ul class="flex flex-col border-l-2 border-light-outline-variant ml-2">' +
+          months[k].map(function (i) {
+            return '<li class="relative pl-gutter-md py-1.5"><span class="absolute -left-[9px] top-2.5 w-4 h-4 rounded-full bg-light-surface-container-lowest border-2 border-light-primary" aria-hidden="true"></span>' +
+              '<a href="' + esc(i.link) + '" class="flex items-start gap-gutter-sm hover:underline"><span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">' + (ACT_ICON[i.kind] || 'circle') + '</span>' +
+              '<span class="flex flex-col"><span class="font-body text-body-md text-light-on-surface">' + esc(i.text) + '</span><span class="font-label text-label-sm text-light-on-surface-variant">' + esc(ui.fmtDate(i.at)) + '</span></span></a></li>';
+          }).join('') + '</ul></li>';
+      }).join('');
+      panel(card('Hoạt động của tôi', 'Dòng thời gian những việc bạn đã làm trong cộng đồng. In ra để nộp kèm hồ sơ học bổng, CV.',
+        '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-sm">' + kpi(s.posts, 'Bài đã đăng') + kpi(s.comments, 'Bình luận') + kpi(s.tasks, 'Việc hoàn thành') +
+        kpi(s.attendances, 'Buổi có mặt') + kpi(s.events, 'Sự kiện đăng ký') + kpi(s.certificates, 'Chứng nhận') + '</div>' +
+        (timeline ? '<ol class="flex flex-col gap-gutter-md">' + timeline + '</ol>' : ui.emptyBox('Chưa có hoạt động nào. Đăng bài, nhận việc hoặc tham gia sự kiện để bắt đầu.')),
+        '<button type="button" onclick="window.print()" class="' + BTN_SM + ' inline-flex items-center gap-1" data-no-print><span class="material-symbols-outlined text-[16px]" aria-hidden="true">print</span>In / Lưu PDF</button>'));
+    });
+  }
+
+  // ---------------- Chứng nhận ----------------
+  function showCertificates() {
+    return api.get('/api/member/certificates').then(function (d) {
+      panel(card('Giấy chứng nhận', 'Tự cấp khi bạn điểm danh buổi gắn với sự kiện, hoặc do Admin/Leader cấp. Mỗi giấy có mã kiểm tra công khai.',
+        d.certificates.length ? '<ul class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">' + d.certificates.map(function (c) {
+          return '<li class="p-gutter-md rounded border border-light-outline-variant flex flex-col gap-gutter-xs"><span class="material-symbols-outlined text-[28px] text-light-primary" aria-hidden="true">workspace_premium</span>' +
+            '<span class="font-title text-title-md text-light-on-surface">' + esc(c.title) + '</span><span class="font-body text-body-sm text-light-on-surface-variant">' + esc(c.detail || '') + '</span>' +
+            '<span class="font-label text-label-sm text-light-on-surface-variant">Mã ' + esc(c.code) + ' · cấp ' + esc(ui.fmtDate(c.issuedAt)) + '</span>' +
+            '<a href="chung-nhan.html?code=' + encodeURIComponent(c.code) + '" class="self-start mt-1 ' + BTN_SM + ' inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>Xem, in / lưu PDF</a></li>';
+        }).join('') + '</ul>' : ui.emptyBox('Bạn chưa có giấy chứng nhận nào.')));
+    });
+  }
+
+  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'su-kien': showEvents, 'viec': showTasks, 'hoat-dong': showActivity, 'chung-nhan': showCertificates, 'tin-nhan': showMessages, 'bao-mat': showSecurity };
 
   function show() {
     if (!SHOW[tab]) tab = 'tong-quan';
@@ -301,6 +340,7 @@
   window.addEventListener('hashchange', function () { tab = (location.hash || '#tong-quan').slice(1); show(); });
   document.addEventListener('click', function (e) {
     if (e.target.id === 'new-article') { articleModal(null); return; }
+    if (e.target.closest('[data-2fa]')) { Promise.resolve(ui.twoFactorModal()).then(function () { var o = document.querySelector('.mmc-overlay'); if (o) new MutationObserver(function (_, ob) { if (!document.body.contains(o)) { ob.disconnect(); show(); } }).observe(document.body, { childList: true }); }); return; }
     var ea = e.target.closest('[data-edit-article]');
     if (ea) { articleModal(myArticles.filter(function (a) { return String(a.id) === ea.getAttribute('data-edit-article'); })[0]); return; }
     var ce = e.target.closest('[data-cancel-event]');

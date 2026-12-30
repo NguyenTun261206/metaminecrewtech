@@ -102,6 +102,9 @@ _hs, _he = find_block(HOME, H_START, "header")
 HEADER_TPL = HOME[_hs:_he]
 _fs, _fe = find_block(HOME, F_START, "footer")
 FOOTER_TPL = HOME[_fs:_fe].replace(' id="lien-he"', ' id="site-footer"', 1)
+# v9: thêm đường dẫn Ứng tuyển, Mentor, Khóa học vào chân trang
+FOOTER_TPL = FOOTER_TPL.replace('<span data-design-text-token="body-sm">Đăng ký vào cộng đồng</span></a></li>',
+    '<span data-design-text-token="body-sm">Đăng ký vào cộng đồng</span></a></li>\n              <li><a href="ung-tuyen.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Ứng tuyển, xin xếp nhóm</span></a></li>', 1)
 
 DESK_ACTIVE = 'aria-current="page" class="font-label text-label-md text-light-primary border-b-2 border-light-primary py-1 whitespace-nowrap"'
 DESK_IDLE = 'class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap"'
@@ -222,9 +225,9 @@ def fix_home(h):
     j = h.find('</main>', i)
     h = h[:j] + HOME_COMMUNITY + '    ' + h[j:]
     h = HERO_IMG.sub(r'src="assets/img/hero-students.jpg"\1', h)
-    h = h.replace('tabular-nums">14 trường</dd>', 'tabular-nums" id="stat-schools">14 trường</dd>')
-    h = h.replace('tabular-nums">28 dự án</dd>', 'tabular-nums" id="stat-projects">28 dự án</dd>')
-    h = h.replace('tabular-nums">160+ bạn</dd>', 'tabular-nums" id="stat-members">160+ bạn</dd>')
+    h = h.replace('tabular-nums">14 trường</dd>', 'tabular-nums" id="stat-schools"><span data-num>–</span> trường</dd>')
+    h = h.replace('tabular-nums">28 dự án</dd>', 'tabular-nums" id="stat-projects"><span data-num>–</span> dự án</dd>')
+    h = h.replace('tabular-nums">160+ bạn</dd>', 'tabular-nums" id="stat-members"><span data-num>–</span> bạn</dd>')
     h = set_inner(h, '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">', "div",
                   '<div id="home-members" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">',
                   LOADING, from_pat='<section id="thanh-vien"')
@@ -460,13 +463,62 @@ def main():
     stitch = {key: build_admin(src, dst, key) for src, (dst, key) in ADMIN.items()}
     for name, html in split.build(stitch).items():
         write("admin/" + name, html)
+    # SEO: robots.txt + sitemap các trang tĩnh (trang dự án/thành viên có sitemap động ở backend /api/public/sitemap.xml)
+    site = "https://duannguyentuan.id.vn"
+    static_pages = ["", "gioi-thieu.html", "du-an.html", "bai-bao.html", "su-kien.html", "lien-he.html", "ung-tuyen.html", "dang-ky.html"]
+    write_raw("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+              "".join("<url><loc>%s/%s</loc></url>\n" % (site, p) for p in static_pages) + "</urlset>\n")
+    write_raw("robots.txt", "User-agent: *\nDisallow: /admin/\nDisallow: /tai-khoan.html\nSitemap: %s/sitemap.xml\n"
+              "Sitemap: https://metamindcrew-api.onrender.com/api/public/sitemap.xml\n" % site)
     # Không gian Leader đã chuyển vào trang quản trị; giữ đường dẫn cũ bằng trang chuyển hướng
     write("khong-gian-leader.html", '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="robots" content="noindex">'
           '<meta http-equiv="refresh" content="0; url=admin/khong-gian-leader.html"><title>Chuyển trang…</title></head>'
           '<body><a href="admin/khong-gian-leader.html">Mở Không gian Leader</a></body></html>')
 
 
+# Chạy trước khi vẽ trang: áp chế độ tối và ngôn ngữ đã chọn (tránh nháy màu)
+BOOT = ("<script>try{var t=localStorage.getItem('mmc_theme');if(t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))"
+        "document.documentElement.classList.add('dark');var l=localStorage.getItem('mmc_lang');if(l&&l!=='vi'){document.documentElement.lang=l;"
+        "document.documentElement.classList.add('mmc-translating')}}catch(e){}</script>")
+
+
+SEO_DESC = ("Meta-mind-crew: cộng đồng sinh viên đa lĩnh vực kết nối liên trường, cùng làm dự án thực tế, "
+            "chia sẻ kiến thức, mentor 1-1, thử thách và khóa học mini.")
+DETAIL_PAGES = ("du-an-chi-tiet.html", "thanh-vien-chi-tiet.html")
+
+
+def inject(rel, html):
+    if "<head>" not in html or "mmc_theme" in html:
+        return html
+    if rel in DETAIL_PAGES:   # đường dẫn đẹp /du-an/<tên>: mọi đường dẫn tương đối tính từ gốc trang
+        html = html.replace("<head>", '<head>\n  <base href="/">', 1)
+    if not rel.startswith("admin/") and 'name="description"' not in html:
+        t = re.search(r"<title>(.*?)</title>", html, re.S)
+        title = t.group(1).strip() if t else "Meta-mind-crew"
+        meta = ('<meta name="description" content="%s">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="Meta-mind-crew">\n'
+                '  <meta property="og:title" content="%s">\n  <meta property="og:description" content="%s">\n  <meta property="og:image" content="assets/img/hero-students.jpg">\n  ') % (SEO_DESC, title, SEO_DESC)
+        html = html.replace("<title>", meta + "<title>", 1)
+    if rel.startswith("admin/"):
+        html = html.replace("<head>", '<head>\n  <meta name="robots" content="noindex, nofollow">', 1)
+    i = html.find('<link rel="stylesheet"')
+    if i < 0:
+        i = html.find("</head>")
+    html = html[:i] + BOOT + "\n  " + html[i:]
+    prefix = "../" if rel.startswith("admin/") else ""
+    tag = '<script src="%sassets/js/common.js"></script>' % prefix
+    if tag in html and "i18n.js" not in html:
+        html = html.replace(tag, tag + '\n  <script src="%sassets/js/i18n.js"></script>' % prefix, 1)
+    return html
+
+
+def write_raw(rel, text):
+    with open(os.path.join(OUT, rel), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    print("Đã tạo", rel)
+
+
 def write(rel, html):
+    html = inject(rel, html)
     path = os.path.join(OUT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:

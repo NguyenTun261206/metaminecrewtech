@@ -687,3 +687,252 @@ CREATE TABLE IF NOT EXISTS password_resets (
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(64);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;
+
+-- =====================================================================
+--  NÂNG CẤP v6: trung tâm thông báo + cài đặt thông báo
+-- =====================================================================
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS category VARCHAR(20);
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS hits INT NOT NULL DEFAULT 1;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS email_state VARCHAR(10);   -- NULL | PENDING | SENT
+CREATE INDEX IF NOT EXISTS idx_notifications_email ON notifications(email_state) WHERE email_state = 'PENDING';
+
+CREATE TABLE IF NOT EXISTS notification_prefs (
+    user_id         BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    prefs           JSONB NOT NULL DEFAULT '{}'::jsonb,   -- {"MENTION":[web,email,sound],...}
+    quiet_from      VARCHAR(5),
+    quiet_to        VARCHAR(5),
+    digest          VARCHAR(10) NOT NULL DEFAULT 'now',   -- now | day | week
+    last_digest_at  TIMESTAMPTZ,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS known_devices (
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    ua_hash         VARCHAR(64) NOT NULL,
+    label           VARCHAR(120),
+    first_seen      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, ua_hash)
+);
+
+-- Việc sắp tới hạn đã được nhắc chưa (để không nhắc lặp)
+ALTER TABLE group_tasks ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ;
+-- Sự kiện đã nhắc người đăng ký chưa
+ALTER TABLE events ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ;
+-- Số liệu Trang chủ giờ luôn tính từ dữ liệu thật
+DELETE FROM settings WHERE key = 'stats_override';
+
+-- =====================================================================
+--  NÂNG CẤP v7: lịch chung, nhắc & chuyển cấp, biểu mẫu sự kiện, giấy chứng nhận,
+--  phân quyền Leader chi tiết, đa ngôn ngữ
+-- =====================================================================
+ALTER TABLE users ADD COLUMN IF NOT EXISTS calendar_token VARCHAR(48);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_calendar_token ON users(calendar_token) WHERE calendar_token IS NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS perm_denied TEXT;          -- nhóm quyền Admin tắt riêng cho Leader này (cách nhau dấu phẩy)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS lang VARCHAR(5);
+
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ;
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ;
+ALTER TABLE content_reports ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ;
+ALTER TABLE content_reports ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ;
+
+ALTER TABLE events ADD COLUMN IF NOT EXISTS start_time VARCHAR(5);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS end_time VARCHAR(5);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS form_fields JSONB;        -- [{key,label,type,options,required}]
+ALTER TABLE events ADD COLUMN IF NOT EXISTS certificate_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE event_registrations ADD COLUMN IF NOT EXISTS answers JSONB;
+
+CREATE TABLE IF NOT EXISTS certificates (
+    id              BIGSERIAL PRIMARY KEY,
+    code            VARCHAR(20) NOT NULL UNIQUE,
+    user_id         BIGINT REFERENCES users(id) ON DELETE CASCADE,
+    full_name       VARCHAR(120) NOT NULL,
+    title           VARCHAR(200) NOT NULL,
+    detail          VARCHAR(400),
+    event_id        BIGINT REFERENCES events(id) ON DELETE SET NULL,
+    session_id      BIGINT REFERENCES attendance_sessions(id) ON DELETE SET NULL,
+    issued_by       BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    issued_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    revoked         BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_certificates_event_user ON certificates(event_id, user_id) WHERE event_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_certificates_user ON certificates(user_id);
+
+CREATE TABLE IF NOT EXISTS i18n_cache (
+    lang            VARCHAR(5) NOT NULL,
+    src_hash        VARCHAR(64) NOT NULL,
+    src             TEXT NOT NULL,
+    dst             TEXT NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (lang, src_hash)
+);
+
+-- v8: ảnh riêng cho người tham gia dự án không có hồ sơ trong cộng đồng (khách mời, giảng viên…)
+ALTER TABLE project_members ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+
+-- =====================================================================
+--  NÂNG CẤP v9: trang chi tiết, ứng tuyển, hỏi đáp, mentor, thử thách, khóa học,
+--  bảng việc dự án, kiểm duyệt nâng cao, xác thực 2 lớp, lưu ảnh ngoài
+-- =====================================================================
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS slug VARCHAR(160);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_slug ON projects(slug) WHERE slug IS NOT NULL;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS content TEXT;               -- mô tả dài
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS links JSONB;                -- [{label,url}]
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS status VARCHAR(12) NOT NULL DEFAULT 'DOING';  -- PLANNING|DOING|DONE
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS recruiting BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE IF NOT EXISTS project_tasks (
+    id              BIGSERIAL PRIMARY KEY,
+    project_id      BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title           VARCHAR(200) NOT NULL,
+    status          VARCHAR(10) NOT NULL DEFAULT 'TODO' CHECK (status IN ('TODO','DOING','DONE')),
+    assignee_name   VARCHAR(120),
+    due_date        DATE,
+    is_milestone    BOOLEAN NOT NULL DEFAULT FALSE,
+    sort_order      INT NOT NULL DEFAULT 0,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_project_tasks_project ON project_tasks(project_id, status);
+
+CREATE TABLE IF NOT EXISTS project_join_requests (
+    id              BIGSERIAL PRIMARY KEY,
+    project_id      BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    user_id         BIGINT REFERENCES users(id) ON DELETE CASCADE,
+    full_name       VARCHAR(120) NOT NULL,
+    email           VARCHAR(160),
+    message         VARCHAR(1000),
+    status          VARCHAR(10) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','ACCEPTED','DECLINED')),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_join_req_user ON project_join_requests(project_id, user_id) WHERE user_id IS NOT NULL AND status = 'PENDING';
+
+CREATE TABLE IF NOT EXISTS applications (
+    id              BIGSERIAL PRIMARY KEY,
+    full_name       VARCHAR(120) NOT NULL,
+    email           VARCHAR(160) NOT NULL,
+    phone           VARCHAR(20),
+    school          VARCHAR(160),
+    major           VARCHAR(160),
+    year_label      VARCHAR(40),
+    skills          VARCHAR(500),
+    interests       VARCHAR(500),
+    motivation      TEXT,
+    portfolio       VARCHAR(500),
+    ai_score        INT,
+    ai_note         VARCHAR(1000),
+    ai_group        VARCHAR(120),
+    status          VARCHAR(10) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED')),
+    review_note     VARCHAR(500),
+    user_id         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_by     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_applications_status ON applications(status, created_at);
+
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS tags VARCHAR(200);
+CREATE TABLE IF NOT EXISTS comment_votes (
+    comment_id      BIGINT NOT NULL REFERENCES community_comments(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    value           SMALLINT NOT NULL CHECK (value IN (-1, 1)),
+    PRIMARY KEY (comment_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS mentors (
+    user_id         BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    skills          VARCHAR(300) NOT NULL,
+    bio             VARCHAR(1000),
+    availability    VARCHAR(300),
+    active          BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS mentor_bookings (
+    id              BIGSERIAL PRIMARY KEY,
+    mentor_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    mentee_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    start_at        TIMESTAMPTZ NOT NULL,
+    minutes         INT NOT NULL DEFAULT 30,
+    topic           VARCHAR(500) NOT NULL,
+    meet_link       VARCHAR(300),
+    status          VARCHAR(10) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','ACCEPTED','DECLINED','DONE','CANCELLED')),
+    reply           VARCHAR(500),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_mentor_bookings ON mentor_bookings(mentor_id, start_at);
+
+CREATE TABLE IF NOT EXISTS challenges (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    body            TEXT NOT NULL,
+    deadline        TIMESTAMPTZ NOT NULL,
+    max_score       INT NOT NULL DEFAULT 100,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS challenge_submissions (
+    id              BIGSERIAL PRIMARY KEY,
+    challenge_id    BIGINT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    url             VARCHAR(500),
+    note            TEXT,
+    score           INT,
+    feedback        VARCHAR(1000),
+    graded_by       BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (challenge_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS courses (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    description     TEXT,
+    image_url       TEXT,
+    is_published    BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS course_lessons (
+    id              BIGSERIAL PRIMARY KEY,
+    course_id       BIGINT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    title           VARCHAR(200) NOT NULL,
+    content         TEXT,
+    video_url       VARCHAR(500),
+    quiz            JSONB,                      -- {question, options[], answer}
+    sort_order      INT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS course_progress (
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    lesson_id       BIGINT NOT NULL REFERENCES course_lessons(id) ON DELETE CASCADE,
+    done_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, lesson_id)
+);
+ALTER TABLE certificates ADD COLUMN IF NOT EXISTS course_id BIGINT REFERENCES courses(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_certificates_course_user ON certificates(course_id, user_id) WHERE course_id IS NOT NULL;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS muted_until TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mute_reason VARCHAR(300);
+CREATE TABLE IF NOT EXISTS moderation_actions (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    action          VARCHAR(30) NOT NULL,
+    reason          VARCHAR(500),
+    by_user         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_moderation_user ON moderation_actions(user_id, created_at DESC);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret TEXT;            -- mã hóa bằng APP_SECRET
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_backup TEXT;            -- mã dự phòng (đã băm), cách nhau dấu phẩy
+CREATE TABLE IF NOT EXISTS login_tickets (
+    ticket_hash     VARCHAR(64) PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    attempts        INT NOT NULL DEFAULT 0,
+    expires_at      TIMESTAMPTZ NOT NULL
+);
+
+-- Ảnh lưu ngoài (Cloudinary): data rỗng, đường dẫn trong external_url
+ALTER TABLE media ADD COLUMN IF NOT EXISTS external_url TEXT;
+ALTER TABLE media ALTER COLUMN data DROP NOT NULL;
+ALTER TABLE document_files ADD COLUMN IF NOT EXISTS external_url TEXT;
+ALTER TABLE document_files ALTER COLUMN data DROP NOT NULL;

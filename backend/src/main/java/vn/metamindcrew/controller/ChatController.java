@@ -189,6 +189,7 @@ public final class ChatController {
 
     static Object send(Ctx ctx) {
         CommunityService.requireActive(ctx);
+        CommunityService.requireCanPost(ctx.user);
         AuthUser u = ctx.user;
         Map<String, Object> c = channel(ctx.pathParams.get("slug"), u);
         if (Boolean.TRUE.equals(c.get("staffOnlyPost")) && !u.isStaff()) throw ApiException.forbidden();
@@ -198,7 +199,7 @@ public final class ChatController {
         String body = b.path("body").asText("").trim();
         if (body.isEmpty()) throw ApiException.badRequest("Tin nhắn trống");
         if (body.length() > 2000) throw ApiException.badRequest("Tin nhắn tối đa 2.000 ký tự");
-        if (!u.isStaff() && AiAssist.BAD.matcher(body).find()) throw ApiException.badRequest("Tin nhắn có từ ngữ không phù hợp, bạn sửa lại giúp nhé");
+        if (!u.isStaff() && AiAssist.bad(body)) throw ApiException.badRequest("Tin nhắn có từ ngữ không phù hợp, bạn sửa lại giúp nhé");
         long cid = ((Number) c.get("id")).longValue();
         Long replyTo = b.hasNonNull("replyToId") ? b.path("replyToId").asLong() : null;
         if (replyTo != null && Database.count("SELECT COUNT(*) FROM chat_messages WHERE id = ? AND channel_id = ?", replyTo, cid) == 0) replyTo = null;
@@ -299,6 +300,7 @@ public final class ChatController {
 
     static Object createPoll(Ctx ctx) {
         CommunityService.requireActive(ctx);
+        CommunityService.requireCanPost(ctx.user);
         AuthUser u = ctx.user;
         Map<String, Object> c = channel(ctx.pathParams.get("slug"), u);
         if (Boolean.TRUE.equals(c.get("isBot")) || "DM".equals(c.get("kind"))) throw ApiException.badRequest("Không tạo bình chọn ở kênh này");

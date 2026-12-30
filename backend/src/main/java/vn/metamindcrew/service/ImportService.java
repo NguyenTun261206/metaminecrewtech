@@ -1021,6 +1021,6 @@ public final class ImportService {
     }
 
     static boolean canApply(AuthUser u, String kind) {
-        return Permissions.has(u.role(), KINDS.get(kind).perm());
+        return Permissions.allowed(u, KINDS.get(kind).perm());
     }
 }

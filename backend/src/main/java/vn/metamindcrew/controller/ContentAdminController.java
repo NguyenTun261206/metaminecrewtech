@@ -191,7 +191,7 @@ public final class ContentAdminController {
     static Object events(Ctx ctx) {
         ctx.requirePermission("EVENT_MANAGE");
         boolean all = "all".equals(ctx.q("scope"));
-        return Map.of("events", Database.query("SELECT id, title, event_date, location, registrations, is_open, description, capacity, " +
+        return Map.of("events", Database.query("SELECT id, title, event_date, location, registrations, is_open, description, capacity, start_time, end_time, form_fields, certificate_enabled, " +
                 "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered FROM events " +
                 (all ? "" : "WHERE event_date >= CURRENT_DATE ") + "ORDER BY event_date"),
                 "upcoming", Database.count("SELECT COUNT(*) FROM events WHERE event_date >= CURRENT_DATE"));
@@ -207,9 +207,12 @@ public final class ContentAdminController {
         Boolean open = ctx.bool("isOpen");
         Integer cap = ctx.integer("capacity");
         if (cap != null && cap < 1) cap = null;
+        String st = hhmm(ctx.str("startTime")), et = hhmm(ctx.str("endTime"));
+        String form = ctx.body().has("formFields") ? formFields(ctx.body().path("formFields")) : null;
+        Boolean cert = ctx.bool("certificateEnabled");
         if (id == null) {
-            long nid = Database.insert("INSERT INTO events(title, event_date, location, registrations, is_open, description, capacity) VALUES (?,?,?,?,?,?,?)",
-                    title, date, ctx.str("location"), reg == null ? 0 : reg, open == null || open, ctx.str("description"), cap);
+            long nid = Database.insert("INSERT INTO events(title, event_date, location, registrations, is_open, description, capacity, start_time, end_time, form_fields, certificate_enabled) VALUES (?,?,?,?,?,?,?,?,?,?::jsonb,?)",
+                    title, date, ctx.str("location"), reg == null ? 0 : reg, open == null || open, ctx.str("description"), cap, st, et, form, cert == null || cert);
             AuditService.action(ctx, "EVENT_CREATE", "EVENT", nid, "Tạo sự kiện \"" + title + "\"");
             ctx.status = 201;
             return Map.of("id", nid);
@@ -218,14 +221,49 @@ public final class ContentAdminController {
         if (cur == null) throw ApiException.notFound("sự kiện");
         Database.update("UPDATE events SET title = COALESCE(?, title), event_date = COALESCE(?, event_date), location = COALESCE(?, location), " +
                 "registrations = COALESCE(?, registrations), is_open = COALESCE(?, is_open), description = COALESCE(?, description), " +
-                "capacity = CASE WHEN ? THEN ? ELSE capacity END WHERE id = ?",
-                title, date, ctx.str("location"), reg, open, ctx.str("description"), ctx.body().has("capacity"), cap, id);
+                "capacity = CASE WHEN ? THEN ? ELSE capacity END, " +
+                "start_time = CASE WHEN ? THEN ? ELSE start_time END, end_time = CASE WHEN ? THEN ? ELSE end_time END, " +
+                "form_fields = CASE WHEN ? THEN ?::jsonb ELSE form_fields END, certificate_enabled = COALESCE(?, certificate_enabled) WHERE id = ?",
+                title, date, ctx.str("location"), reg, open, ctx.str("description"), ctx.body().has("capacity"), cap,
+                ctx.body().has("startTime"), st, ctx.body().has("endTime"), et, ctx.body().has("formFields"), form, cert, id);
         Map<String, Object> next = new HashMap<>();
         next.put("title", title); next.put("eventDate", date == null ? null : date.toString()); next.put("location", ctx.str("location"));
         next.put("registrations", reg); next.put("isOpen", open);
         AuditService.action(ctx, "EVENT_UPDATE", "EVENT", id, AuditService.diff(cur, next, "title", "eventDate", "location", "registrations", "isOpen"),
                 "Cập nhật sự kiện \"" + cur.get("title") + "\"");
         return Map.of("ok", true);
+    }
+
+    static String hhmm(String v) {
+        if (v == null || v.isBlank()) return null;
+        if (!v.trim().matches("^([01]\\d|2[0-3]):[0-5]\\d$")) throw ApiException.badRequest("Giờ không hợp lệ (HH:mm)");
+        return v.trim();
+    }
+
+    /** Biểu mẫu đăng ký: tối đa 10 câu hỏi; loại text | textarea | select | checkbox. */
+    static String formFields(com.fasterxml.jackson.databind.JsonNode arr) {
+        if (arr == null || !arr.isArray() || arr.isEmpty()) return null;
+        if (arr.size() > 10) throw ApiException.badRequest("Biểu mẫu tối đa 10 câu hỏi");
+        var out = vn.metamindcrew.http.Json.M.createArrayNode();
+        int i = 0;
+        for (var f : arr) {
+            String label = f.path("label").asText("").trim();
+            if (label.isEmpty()) continue;
+            if (label.length() > 120) throw ApiException.badRequest("Câu hỏi tối đa 120 ký tự");
+            String type = f.path("type").asText("text");
+            if (!Set.of("text", "textarea", "select", "checkbox").contains(type)) type = "text";
+            var o = out.addObject();
+            o.put("key", "q" + (++i));
+            o.put("label", label);
+            o.put("type", type);
+            o.put("required", f.path("required").asBoolean(false));
+            if ("select".equals(type)) {
+                var opts = o.putArray("options");
+                for (var x : f.path("options")) { String t = x.asText("").trim(); if (!t.isEmpty() && opts.size() < 20) opts.add(t.length() > 80 ? t.substring(0, 80) : t); }
+                if (opts.isEmpty()) throw ApiException.badRequest("Câu hỏi chọn \"" + label + "\" cần ít nhất một lựa chọn");
+            }
+        }
+        return out.isEmpty() ? null : out.toString();
     }
 
     static Object deleteEvent(Ctx ctx) {
@@ -457,7 +495,10 @@ public final class ContentAdminController {
 
     static Object projects(Ctx ctx) {
         ctx.requirePermission("STAFF_VIEW");
-        List<Map<String, Object>> list = Database.query("SELECT p.id, p.title, p.category, p.year, p.description, p.image_url, p.sort_order, p.is_published, p.leader_user_id, u.full_name AS leader_name " +
+        List<Map<String, Object>> list = Database.query("SELECT p.id, p.title, p.category, p.year, p.description, p.image_url, p.sort_order, p.is_published, p.leader_user_id, u.full_name AS leader_name, " +
+                "p.slug, p.content, p.links, p.status, p.recruiting, " +
+                "(SELECT COUNT(*) FROM project_join_requests j WHERE j.project_id = p.id AND j.status = 'PENDING') AS join_pending, " +
+                "(SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE t.status = 'DONE') / NULLIF(COUNT(*), 0)) FROM project_tasks t WHERE t.project_id = p.id) AS progress " +
                 "FROM projects p LEFT JOIN users u ON u.id = p.leader_user_id ORDER BY p.sort_order, p.id");
         PublicController.attachProjectMembers(list);
         return Map.of("projects", list);
@@ -484,6 +525,7 @@ public final class ContentAdminController {
                         ctx.body().has("imageUrl"), ctx.str("imageUrl"), id);
                 if (n == 0) throw ApiException.notFound("dự án");
             }
+            saveProjectExtras(ctx, pid);
             JsonNode members = ctx.body().get("members");
             if (members != null && members.isArray()) {
                 Database.update("DELETE FROM project_members WHERE project_id = ?", pid);
@@ -491,15 +533,49 @@ public final class ContentAdminController {
                 for (JsonNode m : members) {
                     String name = m.path("memberName").asText("").trim();
                     if (name.isEmpty()) continue;
-                    Database.update("INSERT INTO project_members(project_id, member_id, member_name, responsibility, sort_order) " +
-                                    "VALUES (?, (SELECT id FROM members WHERE slug = ? OR full_name = ? LIMIT 1), ?, ?, ?)",
-                            pid, m.path("slug").asText(""), name, name, m.path("responsibility").asText(null), order++);
+                    String av = m.path("avatarUrl").asText("").trim();
+                    if (!av.isEmpty() && !av.matches("^/api/media/\\d+$") && !av.matches("^https://[^\\s\"'<>]{5,500}$")) throw ApiException.badRequest("Ảnh người tham gia không hợp lệ");
+                    Database.update("INSERT INTO project_members(project_id, member_id, member_name, responsibility, sort_order, avatar_url) " +
+                                    "VALUES (?, (SELECT id FROM members WHERE slug = ? OR full_name = ? LIMIT 1), ?, ?, ?, ?)",
+                            pid, m.path("slug").asText(""), name, name, m.path("responsibility").asText(null), order++, av.isEmpty() ? null : av);
                 }
             }
             AuditService.action(ctx, id == null ? "PROJECT_CREATE" : "PROJECT_UPDATE", "PROJECT", pid, (id == null ? "Thêm" : "Cập nhật") + " dự án \"" + (title == null ? pid : title) + "\"");
             if (id == null) ctx.status = 201;
             return Map.of("id", pid);
         });
+    }
+
+    /** v9: đường dẫn đẹp, mô tả dài, liên kết sản phẩm, trạng thái, đang tuyển người. */
+    static void saveProjectExtras(Ctx ctx, long pid) {
+        JsonNode b = ctx.body();
+        Map<String, Object> cur = Database.queryOne("SELECT title, slug FROM projects WHERE id = ?", pid);
+        String slug = b.has("slug") ? b.path("slug").asText("").trim() : (cur.get("slug") == null ? "" : (String) cur.get("slug"));
+        slug = slugify(slug.isEmpty() ? (String) cur.get("title") : slug);
+        if (slug.length() > 140) slug = slug.substring(0, 140).replaceAll("-$", "");
+        if (slug.isEmpty()) slug = "du-an-" + pid;
+        String base = slug; int k = 2;
+        while (Database.count("SELECT COUNT(*) FROM projects WHERE slug = ? AND id <> ?", slug, pid) > 0) slug = base + "-" + (k++);
+        String content = b.has("content") ? b.path("content").asText("").trim() : null;
+        if (content != null && content.length() > 20000) throw ApiException.badRequest("Mô tả chi tiết tối đa 20.000 ký tự");
+        String links = null;
+        if (b.has("links")) {
+            var arr = vn.metamindcrew.http.Json.M.createArrayNode();
+            for (JsonNode l : b.path("links")) {
+                String label = l.path("label").asText("").trim(), url = l.path("url").asText("").trim();
+                if (url.isEmpty()) continue;
+                if (!url.matches("^https?://[^\\s\"'<>]{3,490}$")) throw ApiException.badRequest("Liên kết không hợp lệ: " + url);
+                var o = arr.addObject(); o.put("label", label.isEmpty() ? url : (label.length() > 80 ? label.substring(0, 80) : label)); o.put("url", url);
+                if (arr.size() >= 8) break;
+            }
+            links = arr.toString();
+        }
+        String status = b.path("status").asText("");
+        if (!status.matches("PLANNING|DOING|DONE")) status = null;
+        Boolean rec = b.has("recruiting") ? b.path("recruiting").asBoolean() : null;
+        Database.update("UPDATE projects SET slug = ?, content = CASE WHEN ? THEN ? ELSE content END, links = CASE WHEN ? THEN ?::jsonb ELSE links END, " +
+                "status = COALESCE(?, status), recruiting = COALESCE(?, recruiting) WHERE id = ?",
+                slug, content != null, content == null || content.isEmpty() ? null : content, links != null, links, status, rec, pid);
     }
 
     static Object deleteProject(Ctx ctx) {

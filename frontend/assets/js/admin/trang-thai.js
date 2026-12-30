@@ -1,0 +1,36 @@
+/* Admin › Sức khỏe hệ thống: dung lượng database, dịch vụ kết nối, cảnh báo */
+(function () {
+  if (!MMC.admin) return;
+  var ui = MMC.ui, esc = ui.esc, api = MMC.api, A = MMC.admin;
+  function mb(b) { return (b / 1048576).toFixed(b > 10485760 ? 0 : 1) + ' MB'; }
+  function row(label, value, ok) {
+    return '<li class="flex items-center justify-between gap-gutter-sm py-2 border-b border-light-outline-variant"><span class="font-body text-body-md">' + label + '</span>' +
+      '<span class="inline-flex items-center gap-1 font-label text-label-md ' + (ok === false ? 'text-light-primary' : ok ? 'text-light-secondary' : 'text-light-on-surface') + '">' +
+      (ok != null ? '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">' + (ok ? 'check_circle' : 'error') + '</span>' : '') + value + '</span></li>';
+  }
+  function load() {
+    return api.get('/api/admin/health').then(function (h) {
+      var lv = { ERROR: 'border-light-error bg-light-error-container text-light-on-error-container', WARN: 'border-light-primary bg-light-surface-container-low text-light-on-surface', INFO: 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant' };
+      document.getElementById('health-warn').innerHTML = h.warnings.length ? h.warnings.map(function (w) {
+        return '<p class="px-gutter-md py-gutter-sm rounded border font-body text-body-md flex gap-2 ' + lv[w.level] + '"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">' + (w.level === 'INFO' ? 'info' : 'warning') + '</span>' + esc(w.text) + '</p>';
+      }).join('') : '<p class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-secondary flex gap-2"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>Mọi thứ đang ổn.</p>';
+      var kpi = function (n, l) { return '<div class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col"><span class="font-headline text-headline-md tabular-nums">' + n + '</span><span class="font-label text-label-sm text-light-on-surface-variant">' + l + '</span></div>'; };
+      document.getElementById('health-kpis').innerHTML = kpi(h.online + '/' + h.users, 'Đang online / tài khoản') + kpi(h.dbLatencyMs + ' ms', 'Database phản hồi') +
+        kpi(h.memoryUsedMb + '/' + h.memoryMaxMb + ' MB', 'Bộ nhớ máy chủ') + kpi(Math.floor(h.uptimeMinutes / 60) + ' giờ ' + (h.uptimeMinutes % 60) + ' phút', 'Máy chủ đã chạy');
+      var pct = Math.min(100, h.dbPercent);
+      document.getElementById('health-db').innerHTML = '<div class="flex justify-between font-label text-label-md"><span>' + mb(h.dbBytes) + ' / ' + h.dbLimitMb + ' MB</span><span class="tabular-nums">' + h.dbPercent + '%</span></div>' +
+        '<div class="h-3 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Dung lượng database"><div class="h-full ' + (pct >= 80 ? 'bg-light-error' : 'bg-light-primary') + '" style="width:' + pct + '%"></div></div>' +
+        '<ul class="flex flex-col">' + row('Ảnh lưu trong database', mb(h.mediaBytes)) + row('Tài liệu lưu trong database', mb(h.documentBytes)) +
+        h.tables.map(function (t) { return row('Bảng ' + esc(t.name), mb(t.bytes)); }).join('') + '</ul>';
+      document.getElementById('health-svc').innerHTML = '<ul class="flex flex-col">' +
+        row('Nơi lưu ảnh & tệp', h.storage === 'Cloudinary' ? 'Cloudinary (ngoài database)' : 'Trong database', h.storage === 'Cloudinary') +
+        row('Khóa AI đang bật', h.aiKeys + ' khóa', h.aiKeys > 0) + row('Lượt gọi AI 24 giờ', h.aiCalls24h + ' (lỗi ' + h.aiErrors24h + ')', h.aiErrors24h * 2 <= Math.max(1, h.aiCalls24h)) +
+        row('Gửi email', h.mail ? 'Đã cấu hình' : 'Chưa cấu hình', h.mail) +
+        row('Sao lưu gần nhất', h.lastBackup ? esc(A.fmtDateTime(h.lastBackup.createdAt)) : 'Chưa có', !!h.lastBackup) + '</ul>' +
+        '<p class="font-body text-body-sm text-light-on-surface-variant">Máy chủ tự kiểm tra mỗi giờ và báo vào chuông của Admin khi có cảnh báo.</p>';
+    });
+  }
+  var rb = document.getElementById('health-refresh');
+  if (rb) rb.addEventListener('click', function () { ui.load('health-warn', load); });
+  A.ready.then(function () { if (!A.denied) ui.load('health-warn', load); });
+})();

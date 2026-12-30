@@ -30,7 +30,7 @@
       '<div role="img" aria-label="' + esc(m.fullName) + '" class="w-24 h-24 rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0">' +
       ui.avatar(m.avatarUrl, m.fullName, 'w-full h-full object-cover') + '</div>' +
       '<div class="flex flex-col gap-gutter-xs min-w-0">' +
-      '<h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">' + esc(m.fullName) + '</h2>' +
+      '<h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface"><a data-no-i18n href="thanh-vien/' + encodeURIComponent(m.slug) + '" class="hover:underline">' + esc(m.fullName) + '</a></h2>' +
       '<p data-design-text-token="label-md" class="font-label text-label-md text-light-primary">' + esc(m.position) + '</p></div></div>' +
       '<dl class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">' +
       '<div class="flex flex-col gap-gutter-xs"><dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Chuyên ngành đang học</dt>' +

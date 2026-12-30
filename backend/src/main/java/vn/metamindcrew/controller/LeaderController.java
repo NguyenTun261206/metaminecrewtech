@@ -140,6 +140,8 @@ public final class LeaderController {
                         note.isEmpty() ? "Bài bị ẩn do vi phạm quy tắc cộng đồng" : note, u.id(), id);
                 Database.update("UPDATE content_reports SET status = 'RESOLVED', handled_by = ?, handled_at = NOW() WHERE target_type = 'POST' AND target_id = ? AND status = 'OPEN'", u.id(), id);
                 AuditService.action(ctx, "POST_HIDE", "POST", id, Map.of("note", note), "Ẩn bài " + title);
+                Database.update("INSERT INTO moderation_actions(user_id, action, reason, by_user) VALUES (?, 'POST_HIDDEN', ?, ?)",
+                        p.get("authorId"), (note.isEmpty() ? "Ẩn bài " : note + " – bài ") + title, u.id());
                 NotificationService.notify(((Number) p.get("authorId")).longValue(), "POST_HIDDEN", "Bài của bạn đã bị ẩn",
                         note.isEmpty() ? "Bài vi phạm quy tắc cộng đồng" : note, "cong-dong.html?view=mine", u.id());
             }
@@ -526,7 +528,8 @@ public final class LeaderController {
         String code = Optional.ofNullable(ctx.str("code")).orElse("").trim();
         if (!code.equals(s.get("code"))) throw ApiException.badRequest("Mã điểm danh chưa đúng, hỏi lại Leader nhé");
         Database.update("INSERT INTO attendance_records(session_id, user_id) VALUES (?,?) ON CONFLICT DO NOTHING", id, u.id());
-        return Map.of("ok", true, "message", "Đã điểm danh: " + s.get("title"));
+        String cert = vn.metamindcrew.service.CertificateService.afterCheckIn(id, u.id());
+        return Map.of("ok", true, "message", "Đã điểm danh: " + s.get("title") + (cert != null ? ". Bạn được cấp giấy chứng nhận tham gia (xem ở Tài khoản của tôi)." : ""));
     }
 
     // ---------------- Báo cáo tuần ----------------

@@ -20,6 +20,7 @@ GROUPS = [
         ("thanh-vien.html", "Quản lý thành viên", "group", "STAFF_VIEW", "thanh-vien"),
         ("leader.html", "Quản lý Leader", "verified_user", "STAFF_VIEW", "leader"),
         ("duyet-leader.html", "Duyệt Leader", "how_to_reg", "STAFF_VIEW", "duyet-leader"),
+        ("ung-tuyen.html", "Đơn ứng tuyển", "assignment_ind", "STAFF_MANAGEMENT", "ung-tuyen"),
     ]),
     ("Nội dung & dữ liệu", [
         ("ho-so-cong-khai.html", "Hồ sơ công khai", "badge", "CONTENT_MANAGE PROFILE_REVIEW", "ho-so-cong-khai"),
@@ -37,9 +38,20 @@ GROUPS = [
     ]),
     ("Cộng đồng", [
         ("khong-gian-leader.html", "Không gian Leader & nhóm", "shield_person", "COMMUNITY_MODERATE", "khong-gian-leader"),
+        ("cong-dong.html", "Bảng tin cộng đồng", "dynamic_feed", "COMMUNITY_MODERATE", "cong-dong"),
+        ("chat.html", "Chat tổng", "chat", "COMMUNITY_MODERATE", "chat"),
+        ("thu-vien.html", "Thư viện tài liệu", "menu_book", "COMMUNITY_MODERATE", "thu-vien"),
+        ("mentor.html", "Mentor 1-1", "co_present", "COMMUNITY_MODERATE", "mentor"),
+        ("thu-thach.html", "Thử thách", "emoji_events", "COMMUNITY_MODERATE", "thu-thach"),
+        ("khoa-hoc.html", "Khóa học mini", "school", "COMMUNITY_MODERATE", "khoa-hoc"),
+    ]),
+    ("Cá nhân", [
+        ("thong-bao.html", "Thông báo", "notifications", "", "thong-bao"),
+        ("lich.html", "Lịch chung", "calendar_month", "", "lich"),
     ]),
     ("Hệ thống", [
         ("dieu-khien.html", "Điều khiển hệ thống", "toggle_on", "CONFIG SITE_BANNER", "dieu-khien"),
+        ("trang-thai.html", "Sức khỏe hệ thống", "monitor_heart", "CONFIG", "trang-thai"),
         ("sao-luu.html", "Sao lưu & lịch sử", "backup", "BACKUP REVISION_RESTORE", "sao-luu"),
         ("nhat-ky.html", "Nhật ký hệ thống", "receipt_long", "AUDIT_VIEW", "nhat-ky"),
         ("nhat-ky-thao-tac.html", "Nhật ký thao tác", "history", "AUDIT_VIEW", "nhat-ky"),
@@ -49,8 +61,7 @@ PAGES = [p for _, items in GROUPS for p in items]
 
 # v3: liên kết sang khu Cộng đồng công khai (không dựng trang quản trị riêng)
 # Mở ở THẺ MỚI để không rời khỏi trang quản trị
-COMMUNITY_LINKS = [("../cong-dong.html", "Bảng tin cộng đồng", "dynamic_feed", "COMMUNITY_MODERATE"),
-                   ("../chat.html", "Chat tổng", "chat", "COMMUNITY_MODERATE")]
+COMMUNITY_LINKS = []   # mọi chức năng cộng đồng đã nằm trong trang quản trị
 
 CARD = "p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
 BTN_PRIMARY = ("inline-flex items-center justify-center gap-gutter-xs px-gutter-md h-10 rounded bg-light-primary text-light-on-primary "
@@ -103,7 +114,7 @@ def nav_desktop(current):
             out.append('<a href="%s"%s data-perm="%s" class="%s"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span>'
                        '<span data-design-text-token="label-md">%s</span></a>' % (f, ' aria-current="page"' if on else "", perm, cls, icon, esc(title)))
         out.append('</div>')
-    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Mở ở thẻ mới</span>')
+    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Khác</span>')
     for f, title, icon, perm in COMMUNITY_LINKS:
         out.append('<a href="%s" target="_blank" rel="noopener" data-perm="%s" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border border-transparent font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface">'
                    '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span><span data-design-text-token="label-md" class="flex-1">%s</span>'
@@ -126,7 +137,7 @@ def nav_mobile(current):
                 f, ' aria-current="page"' if on else "", perm,
                 "bg-light-surface-container-lowest border border-light-outline-variant text-light-primary" if on else "text-light-on-surface-variant", esc(title)))
         out.append('</div>')
-    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Mở ở thẻ mới</span>')
+    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Khác</span>')
     for f, title, icon, perm in COMMUNITY_LINKS:
         out.append('<a href="%s" target="_blank" rel="noopener" data-perm="%s" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">%s ↗</span></a>' % (f, perm, esc(title)))
     out.append('<a href="../index.html" target="_blank" rel="noopener" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Trang công khai ↗</span></a>')
@@ -243,6 +254,8 @@ def build(stitch):
         "Báo cáo lãnh đạo",
         button("print-report-btn", "print", "In / Lưu PDF", False) + button("export-report-btn", "summarize", "Xuất báo cáo lãnh đạo", True, ' data-perm="REPORT_MANAGE"'),
         '<div id="report-toast" hidden role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface"></div>\n' +
+        card("Phân tích tuần", "AI nhận xét 7 ngày qua: điểm nổi bật, nhóm đáng lo, việc nên làm tuần tới. Sáng thứ Hai tự gửi vào chuông của Admin.",
+             loading("weekly-insight"), '<button type="button" id="insight-refresh" class="inline-flex items-center gap-1 px-gutter-sm h-10 rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>Phân tích lại</button>') + "\n" +
         card("Báo cáo theo kỳ", "Chỉ số chính so với kỳ liền trước, phễu thí sinh, hoạt động Leader",
              loading("leader-report"), '<div id="report-days" role="group" aria-label="Độ dài kỳ" class="flex flex-wrap gap-gutter-xs"></div>') + "\n" +
         card("Gói báo cáo đã xuất", "Lịch sử các gói Báo cáo lãnh đạo, bấm trạng thái để chuyển Đang soạn → Sẵn sàng → Đã duyệt", loading("reports-list", "ul")),
@@ -324,17 +337,37 @@ def build(stitch):
         "nhat-ky")
 
     from build_community import leader_admin_main
+    from build_community import admin_main
+    pages["cong-dong.html"] = ("Bảng tin cộng đồng", "", admin_main("cong-dong"), "cong-dong")
+    pages["chat.html"] = ("Chat tổng", "", admin_main("chat"), "chat")
+    pages["thu-vien.html"] = ("Thư viện tài liệu", "", admin_main("thu-vien"), "thu-vien")
+    pages["thong-bao.html"] = ("Thông báo", "", admin_main("thong-bao"), "thong-bao")
+    pages["lich.html"] = ("Lịch chung", "", admin_main("lich"), "lich")
+    for k, t in (("mentor", "Mentor 1-1"), ("thu-thach", "Thử thách"), ("khoa-hoc", "Khóa học mini")):
+        pages[k + ".html"] = (t, "", admin_main(k), k)
+    pages["ung-tuyen.html"] = ("Đơn ứng tuyển", "",
+        '<div id="app-tabs" role="group" aria-label="Trạng thái đơn" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("app-list", "ul"), "ung-tuyen")
+    pages["trang-thai.html"] = ("Sức khỏe hệ thống",
+        button("health-refresh", "refresh", "Kiểm tra lại", False),
+        loading("health-warn") + "\n" + '<div id="health-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md"></div>\n' +
+        '<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">' + card("Dung lượng database", "Neon gói miễn phí khoảng 500MB", loading("health-db")) +
+        card("Dịch vụ kết nối", "AI, email, lưu ảnh ngoài, sao lưu", loading("health-svc")) + '</div>', "trang-thai")
     pages["khong-gian-leader.html"] = ("Không gian Leader & nhóm", '<div id="scope-chips" class="flex flex-wrap gap-gutter-xs"></div>', leader_admin_main(), "khong-gian-leader")
 
     out = {}
     for f, title, icon, perm, script in PAGES:
         v = pages[f]
         out[f] = v if isinstance(v, str) else frame(tq, f, v[0], v[1], v[2], v[3])
-        if script == "khong-gian-leader":   # dùng chung mã với trang công khai cũ
-            out[f] = out[f].replace('<script src="../assets/js/admin/khong-gian-leader.js"></script>', '<script src="../assets/js/pages/khong-gian-leader.js"></script>')
+        if script in ("khong-gian-leader", "cong-dong", "chat", "thu-vien", "thong-bao", "lich", "mentor", "thu-thach", "khoa-hoc"):   # dùng chung mã với trang công khai
+            out[f] = out[f].replace('<script src="../assets/js/admin/%s.js"></script>' % script, '<script src="../assets/js/pages/%s.js"></script>' % script)
+        if script == "tong-quan":   # biểu đồ trực quan dưới trang Tổng quan
+            out[f] = out[f].replace('<script src="../assets/js/admin/tong-quan.js"></script>', '<script src="../assets/js/admin/tong-quan.js"></script>\n  <script src="../assets/js/admin/bieu-do.js"></script>')
         if script in ("thanh-vien", "leader"):  # hộp thoại tài khoản dùng chung
             out[f] = out[f].replace('<script src="../assets/js/admin/%s.js"></script>' % script,
                                     '<script src="../assets/js/admin/tai-khoan.js"></script>\n  <script src="../assets/js/admin/%s.js"></script>' % script)
+    # Hồ sơ cộng đồng (không có trên menu, mở khi bấm vào tên người)
+    out["ho-so.html"] = frame(tq, "ho-so.html", "Hồ sơ thành viên", "", admin_main("ho-so"), "ho-so").replace(
+        '<script src="../assets/js/admin/ho-so.js"></script>', '<script src="../assets/js/pages/ho-so.js"></script>')
     # Trang nhóm cũ -> chuyển hướng (giữ liên kết cũ)
     for old, new in (("noi-dung.html", "duyet-bai-bao.html"), ("he-thong.html", "dieu-khien.html")):
         out[old] = ('<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0; url=%s">'

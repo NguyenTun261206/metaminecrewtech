@@ -63,8 +63,16 @@
       MMC.admin.permissions = perms;
       // Ẩn chức năng theo nhóm quyền máy chủ trả về (data-perm="A B" = cần ít nhất một quyền).
       document.querySelectorAll('[data-perm]').forEach(function (el) {
-        var need = el.getAttribute('data-perm').split(/\s+/);
-        if (!need.some(function (p) { return perms.indexOf(p) >= 0; })) { el.hidden = true; el.style.display = 'none'; }
+        var need = el.getAttribute('data-perm').split(/\s+/).filter(Boolean);
+        if (need.length && !need.some(function (p) { return perms.indexOf(p) >= 0; })) { el.hidden = true; el.style.display = 'none'; }
+      });
+      // Số thông báo chưa đọc cạnh mục "Thông báo" ở menu trái
+      document.addEventListener('mmc:noti-count', function (e) {
+        document.querySelectorAll('aside a[href="thong-bao.html"], nav a[href="thong-bao.html"]').forEach(function (a) {
+          var b = a.querySelector('[data-nav-badge]');
+          if (!b) { b = document.createElement('span'); b.setAttribute('data-nav-badge', ''); b.className = 'ml-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm inline-flex items-center justify-center'; a.appendChild(b); }
+          b.hidden = !e.detail; b.textContent = e.detail > 99 ? '99+' : e.detail;
+        });
       });
       // Nhóm menu không còn mục nào thì ẩn luôn tiêu đề nhóm
       document.querySelectorAll('[data-nav-group]').forEach(function (g) {

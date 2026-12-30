@@ -24,7 +24,7 @@ import java.util.*;
  */
 public final class UserAdminController {
     private static final String LIST_FIELDS = "id, full_name, username, email, role, status, school, major, title, permissions, avatar_url, " +
-            "last_login_at, password_changed_at, created_at, must_change_pw, locked_until, locked_until > NOW() AS temp_locked, " +
+            "last_login_at, password_changed_at, created_at, must_change_pw, totp_enabled, locked_until, locked_until > NOW() AS temp_locked, " +
             "(SELECT COUNT(*) FROM sessions s WHERE s.user_id = users.id AND s.expires_at > NOW()) AS sessions";
 
     private UserAdminController() {}
@@ -48,6 +48,8 @@ public final class UserAdminController {
         r.delete("/api/admin/users/{id}", UserAdminController::remove);
 
         r.get("/api/admin/leaders", UserAdminController::leaders);
+        r.get("/api/admin/leaders/{id}/permissions", UserAdminController::leaderPerms);
+        r.put("/api/admin/leaders/{id}/permissions", UserAdminController::saveLeaderPerms);
         r.post("/api/admin/users/{id}/promote", UserAdminController::promote);
         r.post("/api/admin/users/{id}/demote", UserAdminController::demote);
     }
@@ -80,6 +82,7 @@ public final class UserAdminController {
                     long userId = ((Number) uid).longValue();
                     Database.update("UPDATE users SET role = 'LEADER', title = COALESCE(?, title), updated_at = NOW() WHERE id = ? AND role <> 'ADMIN'", n.get("position"), userId);
                     SessionService.removeAllForUser(userId, null);
+                    vn.metamindcrew.service.NotificationService.notify(userId, "SECURITY", "Bạn được bổ nhiệm làm Leader", "Đăng nhập lại để vào Không gian Leader.", "admin/khong-gian-leader.html", null);
                     promoted = "Đã nâng tài khoản thành Leader";
                 }
             }
@@ -254,6 +257,7 @@ public final class UserAdminController {
         int sessions = "LOCKED".equals(status) ? SessionService.removeAllForUser(id, null) : 0;
         AuditService.action(ctx, "LOCKED".equals(status) ? "STAFF_LOCK" : "STAFF_ACTIVATE", "USER", id, Map.of("sessions", sessions),
                 ("LOCKED".equals(status) ? "Khóa" : "Mở khóa") + " tài khoản @" + cur.get("username"));
+        if (!"LOCKED".equals(status)) vn.metamindcrew.service.NotificationService.notify(id, "SECURITY", "Tài khoản của bạn đã được mở khóa", null, null, null);
         return Map.of("ok", true);
     }
 
@@ -309,7 +313,41 @@ public final class UserAdminController {
         Map<String, Object> diff = new LinkedHashMap<>();
         if (!"LEADER".equals(cur.get("role"))) diff.put("role", Map.of("from", cur.get("role"), "to", "LEADER"));
         diff.putAll(AuditService.diff(cur, mapOf("permissions", perms, "title", title), "permissions", "title"));
+        vn.metamindcrew.service.NotificationService.notify(id, "SECURITY", "Bạn được phân quyền Leader", "Đăng nhập lại để vào Không gian Leader.", "admin/khong-gian-leader.html", null);
         AuditService.action(ctx, "LEADER_GRANT", "USER", id, diff, "Phân quyền Leader cho @" + cur.get("username") + (perms != null ? ": " + perms : ""));
+        return Map.of("ok", true);
+    }
+
+    /** Phân quyền Leader chi tiết: Admin bật/tắt từng nhóm quyền cho từng Leader. */
+    static Object leaderPerms(Ctx ctx) {
+        ctx.requirePermission("LEADER_MANAGEMENT");
+        long id = ctx.idParam();
+        Map<String, Object> cur = target(id);
+        if (!"LEADER".equals(cur.get("role"))) throw ApiException.badRequest("Tài khoản này không phải Leader");
+        Map<String, Object> d = Database.queryOne("SELECT perm_denied FROM users WHERE id = ?", id);
+        Set<String> denied = new HashSet<>();
+        if (d.get("permDenied") != null) for (String x : ((String) d.get("permDenied")).split(",")) if (!x.isBlank()) denied.add(x.trim());
+        List<Map<String, Object>> groups = new ArrayList<>();
+        for (String g : vn.metamindcrew.security.Permissions.of("LEADER")) {
+            groups.add(Map.of("key", g, "label", vn.metamindcrew.security.Permissions.LABEL.getOrDefault(g, g), "on", !denied.contains(g)));
+        }
+        return Map.of("user", Map.of("id", id, "fullName", cur.get("fullName"), "username", cur.get("username")), "groups", groups);
+    }
+
+    static Object saveLeaderPerms(Ctx ctx) {
+        ctx.requirePermission("LEADER_MANAGEMENT");
+        long id = ctx.idParam();
+        Map<String, Object> cur = target(id);
+        if (!"LEADER".equals(cur.get("role"))) throw ApiException.badRequest("Tài khoản này không phải Leader");
+        List<String> leaderGroups = vn.metamindcrew.security.Permissions.of("LEADER");
+        List<String> off = new ArrayList<>();
+        for (var x : ctx.body().path("denied")) if (leaderGroups.contains(x.asText())) off.add(x.asText());
+        Database.update("UPDATE users SET perm_denied = ?, updated_at = NOW() WHERE id = ?", off.isEmpty() ? null : String.join(",", off), id);
+        vn.metamindcrew.security.Permissions.invalidate(id);
+        AuditService.action(ctx, "LEADER_PERMS", "USER", id, Map.of("denied", String.join(", ", off)),
+                "Phân quyền chi tiết cho Leader @" + cur.get("username") + (off.isEmpty() ? ": bật đủ quyền" : ": tắt " + off.size() + " nhóm quyền"));
+        vn.metamindcrew.service.NotificationService.notify(id, "SECURITY", "Admin đã thay đổi quyền Leader của bạn",
+                off.isEmpty() ? "Bạn có đủ quyền Leader." : "Một số chức năng đã được tắt. Tải lại trang quản trị để cập nhật menu.", "admin/index.html", null);
         return Map.of("ok", true);
     }
 
@@ -318,8 +356,9 @@ public final class UserAdminController {
         long id = ctx.idParam();
         Map<String, Object> cur = target(id);
         if (!"LEADER".equals(cur.get("role"))) throw ApiException.badRequest("Tài khoản này không phải Leader");
-        Database.update("UPDATE users SET role = 'MEMBER', permissions = NULL, updated_at = NOW() WHERE id = ?", id);
+        Database.update("UPDATE users SET role = 'MEMBER', permissions = NULL, perm_denied = NULL, updated_at = NOW() WHERE id = ?", id);
         SessionService.removeAllForUser(id, null);
+        vn.metamindcrew.service.NotificationService.notify(id, "SECURITY", "Quyền Leader của bạn đã được thu hồi", "Tài khoản trở về quyền thành viên.", null, null);
         AuditService.action(ctx, "LEADER_REVOKE", "USER", id, Map.of("role", Map.of("from", "LEADER", "to", "MEMBER"), "permissions", String.valueOf(cur.get("permissions"))),
                 "Hạ quyền Leader @" + cur.get("username") + " về thành viên");
         return Map.of("ok", true);

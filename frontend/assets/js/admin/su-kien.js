@@ -22,6 +22,24 @@
     });
   }
 
+  // Biểu mẫu đăng ký: mỗi dòng một câu hỏi "Câu hỏi | loại | lựa chọn 1; lựa chọn 2 | *"
+  var TYPE_VI = { text: 'chữ', textarea: 'đoạn', select: 'chọn', checkbox: 'xác nhận' };
+  function fieldsToText(ff) {
+    return (ff || []).map(function (f) {
+      return [f.label, TYPE_VI[f.type] || 'chữ', f.type === 'select' ? (f.options || []).join('; ') : '', f.required ? '*' : ''].join(' | ').replace(/( \| )+$/, '');
+    }).join('\n');
+  }
+  function textToFields(t) {
+    var rev = { 'chữ': 'text', 'chu': 'text', 'đoạn': 'textarea', 'doan': 'textarea', 'chọn': 'select', 'chon': 'select', 'xác nhận': 'checkbox', 'xac nhan': 'checkbox' };
+    return String(t || '').split('\n').map(function (line) {
+      var p = line.split('|').map(function (x) { return x.trim(); });
+      if (!p[0]) return null;
+      var type = rev[(p[1] || 'chữ').toLowerCase()] || 'text';
+      return { label: p[0], type: type, options: type === 'select' ? (p[2] || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean) : [],
+        required: p.indexOf('*') > 0 };
+    }).filter(Boolean);
+  }
+
   function modal(ev) {
     var isNew = !ev;
     ev = ev || {};
@@ -30,15 +48,22 @@
       fields: [
         { name: 'title', label: 'Tên sự kiện', required: true, value: ev.title },
         { name: 'eventDate', label: 'Ngày diễn ra', type: 'date', required: true, value: ev.eventDate },
+        { name: 'startTime', label: 'Giờ bắt đầu (không bắt buộc)', type: 'time', value: ev.startTime || '' },
+        { name: 'endTime', label: 'Giờ kết thúc (không bắt buộc)', type: 'time', value: ev.endTime || '' },
         { name: 'location', label: 'Địa điểm', value: ev.location, placeholder: 'Hội trường / Trực tuyến' },
         { name: 'capacity', label: 'Số chỗ tối đa (để trống = không giới hạn)', type: 'number', min: 1, value: ev.capacity },
         { name: 'registrations', label: 'Số người đăng ký ngoài web (Zalo, form giấy…)', type: 'number', min: 0, value: ev.registrations || 0 },
         { name: 'isOpen', label: 'Đang mở đăng ký', type: 'checkbox', value: isNew ? true : ev.isOpen },
-        { name: 'description', label: 'Mô tả', type: 'textarea', value: ev.description }
+        { name: 'description', label: 'Mô tả', type: 'textarea', value: ev.description },
+        { name: 'formText', label: 'Câu hỏi khi đăng ký (biểu mẫu)', type: 'textarea', rows: 4, value: fieldsToText(ev.formFields),
+          placeholder: 'Bạn học lớp nào? | chữ | | *\nKỹ năng muốn học | chọn | Thiết kế; Lập trình; Dữ liệu | *\nSize áo | chọn | S; M; L; XL\nĐồng ý chụp ảnh tại sự kiện | xác nhận',
+          hint: 'Mỗi dòng một câu hỏi: Câu hỏi | loại (chữ, đoạn, chọn, xác nhận) | các lựa chọn cách nhau dấu ; | * nếu bắt buộc. Tối đa 10 câu.' },
+        { name: 'certificateEnabled', label: 'Tự cấp giấy chứng nhận khi điểm danh buổi gắn với sự kiện này', type: 'checkbox', value: isNew ? true : ev.certificateEnabled !== false }
       ],
       html: isNew ? '' : '<div class="flex flex-wrap gap-gutter-sm"><button type="button" data-show-regs class="' + A.BTN_MD_SECONDARY + '">Danh sách đăng ký trên web (' + ev.registered + ')</button>' +
         '<button type="button" data-delete-event class="font-label text-label-md text-light-primary hover:underline">Xóa sự kiện này</button></div>',
       onSubmit: function (v) {
+        v.formFields = textToFields(v.formText); delete v.formText;
         var p = isNew ? api.post('/api/admin/events', v) : api.put('/api/admin/events/' + ev.id, v);
         return p.then(function () { ui.toast(isNew ? 'Đã tạo sự kiện' : 'Đã lưu sự kiện'); load(); });
       }
@@ -56,22 +81,34 @@
 
   function registrations(ev) {
     api.get('/api/admin/events/' + ev.id + '/registrations').then(function (d) {
-      var list = d.registrations;
+      var list = d.registrations, ff = d.formFields || [];
       var m = ui.modal({
         title: 'Đăng ký: ' + ev.title, cancelLabel: 'Đóng', wide: true,
         description: list.length + ' người đăng ký trên web' + (ev.capacity ? ' / ' + ev.capacity + ' chỗ' : '') + '. Thông tin liên lạc cá nhân, chỉ dùng cho ban tổ chức.',
         html: (list.length ? '<div class="overflow-x-auto max-h-[55vh]"><table class="w-full text-left"><thead><tr class="border-b border-light-outline-variant">' +
-          ['Họ tên', 'Email', 'Điện thoại', 'Trường', 'Ghi chú', 'Lúc', ''].map(function (h) { return '<th class="py-2 pr-gutter-sm font-label text-label-sm text-light-on-surface-variant">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          ['Họ tên', 'Email', 'Điện thoại', 'Trường', 'Ghi chú'].concat(ff.map(function (f) { return esc(f.label); })).concat(['Lúc', 'Chứng nhận', '']).map(function (h) { return '<th class="py-2 pr-gutter-sm font-label text-label-sm text-light-on-surface-variant">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
           list.map(function (r) {
             return '<tr class="border-b border-light-outline-variant font-body text-body-sm"><td class="py-1.5 pr-gutter-sm">' + esc(r.fullName) + '</td><td class="pr-gutter-sm">' + esc(r.email || '') + '</td><td class="pr-gutter-sm">' + esc(r.phone || '') +
-              '</td><td class="pr-gutter-sm">' + esc(r.school || '') + '</td><td class="pr-gutter-sm">' + esc(r.note || '') + '</td><td class="pr-gutter-sm whitespace-nowrap">' + esc(A.fmtDateTime(r.createdAt)) +
-              '</td><td><button type="button" data-rm-reg="' + r.id + '" class="' + A.BTN_SM_DANGER + '">Xóa</button></td></tr>';
+              '</td><td class="pr-gutter-sm">' + esc(r.school || '') + '</td><td class="pr-gutter-sm">' + esc(r.note || '') + '</td>' +
+              ff.map(function (f) { var a = r.answers && r.answers[f.key]; return '<td class="pr-gutter-sm">' + esc(a === true ? 'Có' : a === false ? 'Không' : (a || '')) + '</td>'; }).join('') +
+              '<td class="pr-gutter-sm whitespace-nowrap">' + esc(A.fmtDateTime(r.createdAt)) + '</td>' +
+              '<td class="pr-gutter-sm whitespace-nowrap">' + (r.certificate ? '<a href="../chung-nhan.html?code=' + encodeURIComponent(r.certificate) + '" target="_blank" rel="noopener" class="text-light-secondary hover:underline">' + esc(r.certificate) + '</a>'
+                : (r.userId ? '<button type="button" data-cert="' + r.userId + '" class="' + A.BTN_SM + '">Cấp</button>' : '')) + '</td>' +
+              '<td><button type="button" data-rm-reg="' + r.id + '" class="' + A.BTN_SM_DANGER + '">Xóa</button></td></tr>';
           }).join('') + '</tbody></table></div>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có ai đăng ký trên web.</p>') +
-          (list.length ? '<button type="button" data-export-regs class="self-start ' + A.BTN_MD_SECONDARY + '">Xuất Excel</button>' : '')
+          (list.length ? '<div class="flex flex-wrap gap-gutter-sm"><button type="button" data-export-regs class="' + A.BTN_MD_SECONDARY + '">Xuất Excel</button>' +
+            '<button type="button" data-cert-all class="' + A.BTN_MD_SECONDARY + '">Cấp chứng nhận cho tất cả</button></div>' : '')
       });
       m.el.addEventListener('click', function (e) {
         var x = e.target.closest('[data-export-regs]');
         if (x) A.download(x, '/api/admin/events/' + ev.id + '/registrations/export');
+        var reopen = function () { m.close(); load().then(function () { registrations(events.filter(function (y) { return y.id === ev.id; })[0] || ev); }); };
+        var c1 = e.target.closest('[data-cert]');
+        if (c1) A.action(c1, api.post('/api/admin/events/' + ev.id + '/certificates', { userIds: [Number(c1.getAttribute('data-cert'))] }), 'Đã cấp giấy chứng nhận').then(reopen);
+        var ca = e.target.closest('[data-cert-all]');
+        if (ca) ui.confirm('Cấp giấy chứng nhận cho tất cả người đăng ký?', 'Người đã có giấy sẽ không bị cấp trùng. Mỗi người nhận thông báo kèm mã kiểm tra.', 'Cấp chứng nhận').then(function (ok) {
+          if (ok) A.action(ca, api.post('/api/admin/events/' + ev.id + '/certificates', { all: true }), null).then(function (r) { if (r) ui.toast(r.message); reopen(); });
+        });
         var rm = e.target.closest('[data-rm-reg]');
         if (rm) A.action(rm, api.del('/api/admin/events/' + ev.id + '/registrations/' + rm.getAttribute('data-rm-reg')), 'Đã xóa khỏi danh sách').then(function () { m.close(); load().then(function () { registrations(events.filter(function (y) { return y.id === ev.id; })[0] || ev); }); });
       });

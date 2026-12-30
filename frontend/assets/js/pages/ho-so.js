@@ -1,6 +1,7 @@
 /* Hồ sơ cộng đồng: thông tin, huy hiệu, thống kê, nhóm, bài đã đăng; nhắn riêng, chặn */
 (function () {
   var ui = MMC.ui, esc = ui.esc, api = MMC.api, Auth = MMC.Auth;
+  var IN_ADMIN = /\/admin\//.test(location.pathname);
   var app = document.getElementById('profile-app');
   var username = (new URLSearchParams(location.search).get('u') || '').toLowerCase();
   var p = null;
@@ -16,7 +17,8 @@
     var me = Auth.user();
     document.title = p.fullName + ' — Meta-mind-crew';
     var actions = '';
-    if (p.isMe) actions = '<a href="tai-khoan.html" class="' + ui.BTN_SECONDARY + '">Sửa hồ sơ của tôi</a>';
+    if (p.isMe) actions = IN_ADMIN ? '<button type="button" data-acc="profile" class="' + ui.BTN_SECONDARY + '">Sửa thông tin của tôi</button>'
+      : '<a href="tai-khoan.html" class="' + ui.BTN_SECONDARY + '">Sửa hồ sơ của tôi</a>';
     else if (me) actions = '<button type="button" id="pf-dm" class="' + ui.BTN_PRIMARY + '"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>Nhắn riêng</button>' +
       '<button type="button" id="pf-block" class="' + ui.BTN_SECONDARY + '">' + (p.blocked ? 'Bỏ chặn' : 'Chặn tin nhắn') + '</button>';
     else actions = '<a href="dang-nhap.html?next=' + encodeURIComponent('/ho-so.html?u=' + username) + '" class="' + ui.BTN_SECONDARY + '">Đăng nhập để nhắn tin</a>';
@@ -31,7 +33,7 @@
       '<span class="font-body text-body-md text-light-on-surface-variant">' + esc([p.major, p.school].filter(Boolean).join(' · ')) + '</span>' +
       (p.shortBio ? '<p class="font-body text-body-md text-light-on-surface max-w-prose">' + esc(p.shortBio) + '</p>' : '') +
       (p.groups.length ? '<span class="font-label text-label-sm text-light-on-surface-variant">Nhóm: ' + p.groups.map(function (g) { return esc(g.name) + ' (' + esc(g.roleLabel) + ')'; }).join(', ') + '</span>' : '') +
-      '</div><div class="flex flex-wrap gap-gutter-sm">' + actions + (p.profileSlug ? '<a href="gioi-thieu.html#tv-' + esc(p.profileSlug) + '" class="' + ui.BTN_SECONDARY + '">Hồ sơ công khai</a>' : '') + '</div></section>' +
+      '</div><div class="flex flex-wrap gap-gutter-sm">' + actions + (p.profileSlug ? '<a href="' + (IN_ADMIN ? '../' : '') + 'gioi-thieu.html#tv-' + esc(p.profileSlug) + '"' + (IN_ADMIN ? ' target="_blank" rel="noopener"' : '') + ' class="' + ui.BTN_SECONDARY + '">Hồ sơ công khai</a>' : '') + '</div></section>' +
       '<section class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md">' + stat('Bài đã đăng', p.stats.posts) + stat('Bình luận', p.stats.comments) + stat('Lượt Hữu ích nhận', p.stats.likes) + stat('Lời giải hay nhất', p.stats.solved) + '</section>' +
       '<section class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">' +
       '<h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Huy hiệu</h2>' +

@@ -54,3 +54,13 @@
 @media (prefers-reduced-motion: reduce) {
   .mmc-toast, .mmc-dialog, [data-loading], .mmc-bar { animation: none; transition: none; }
 }
+
+/* In giấy chứng nhận: chỉ in phần chứng nhận */
+@media print {
+  header, footer, nav, aside, [data-no-print], .mmc-chatbot, #mmc-chatbot, [data-bell-wrap] { display: none !important; }
+  body { background: #fff !important; }
+  html.dark { color-scheme: light; }
+  .mmc-cert { box-shadow: none !important; margin: 0 !important; }
+  @page { size: A4 landscape; margin: 10mm; }
+}
+html.mmc-translating body { cursor: progress; }

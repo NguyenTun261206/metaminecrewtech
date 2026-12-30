@@ -28,6 +28,9 @@ public final class ConfigDefaults {
         c("community_enabled", true, "BOOL", "SWITCH", "Mở khu Cộng đồng & Chat tổng", "Tắt thì thành viên không đăng bài, bình luận, chat được (Admin, Leader vẫn dùng)");
         c("community_review_all", false, "BOOL", "SWITCH", "Duyệt mọi bài cộng đồng", "Bật thì mọi bài của thành viên đều chờ Leader duyệt; tắt thì chỉ duyệt bài của tài khoản mới");
         c("ai_moderation", true, "BOOL", "SWITCH", "AI kiểm duyệt bài cộng đồng", "AI đọc bài mới; bài có dấu hiệu vi phạm chuyển sang chờ Leader duyệt (luôn có bộ lọc từ ngữ dù tắt AI)");
+        c("ai_morning_digest", true, "BOOL", "SWITCH", "Bản tin sáng do AI soạn", "7:00 mỗi sáng gửi mỗi người \"Hôm nay bạn cần làm gì\" vào chuông (và email nếu bật)");
+        c("ai_weekly_insight", true, "BOOL", "SWITCH", "AI phân tích tuần cho Admin", "Báo cáo lãnh đạo có nhận xét AI; sáng thứ Hai gửi Admin bản phân tích tuần");
+        c("ai_translate", true, "BOOL", "SWITCH", "AI dịch giao diện", "Khi người xem chọn ngôn ngữ khác, AI dịch phần chưa có trong từ điển và lưu lại để dùng lại");
         c("ai_auto_answer", true, "BOOL", "SWITCH", "AI gợi ý lời giải bài Hỏi đáp", "Bài Hỏi đáp vừa đăng được trợ lý AI bình luận gợi ý lời giải đầu tiên");
         c("email_notifications", false, "BOOL", "SWITCH", "Gửi email thông báo", "Gửi email khi được giao việc, có thông báo nhóm, mở điểm danh (cần cấu hình RESEND_API_KEY)");
         c("google_login", true, "BOOL", "SWITCH", "Đăng nhập bằng Google", "Hiện nút Google ở trang đăng nhập (cần biến GOOGLE_CLIENT_ID)");
@@ -44,6 +47,11 @@ public final class ConfigDefaults {
 
         // ---- Bảo mật ----
         c("password_min_length", 8, "INT", "SECURITY", "Độ dài mật khẩu tối thiểu", "Áp dụng khi đặt hoặc đổi mật khẩu (luôn cần cả chữ và số)", 8, 64);
+        c("escalate_remind_days", 2, "INT", "SECURITY", "Nhắc Leader khi bài/báo cáo chờ quá (ngày)", "Bài chờ duyệt hoặc báo cáo vi phạm chưa xử lý quá số ngày này thì nhắc Leader phụ trách", 1, 14);
+        c("escalate_admin_days", 4, "INT", "SECURITY", "Chuyển lên Admin khi chờ quá (ngày)", "Quá số ngày này mà Leader chưa xử lý thì chuyển lên Admin", 1, 30);
+        c("db_limit_mb", 500, "INT", "SECURITY", "Dung lượng database tối đa (MB)", "Gói Neon miễn phí khoảng 500MB; quá 80% sẽ cảnh báo vào chuông Admin", 100, 100000);
+        c("community_banned_words", "", "STRING", "SECURITY", "Từ khóa cấm thêm", "Các từ/cụm từ cấm trong bài, bình luận, chat (cách nhau dấu phẩy). Bổ sung cho danh sách có sẵn");
+        c("ai_translate_daily_limit", 3000, "INT", "SECURITY", "Giới hạn câu AI dịch mỗi ngày", "Giới hạn số câu mới AI dịch mỗi ngày để kiểm soát chi phí", 0, 100000);
         c("community_review_new_days", 7, "INT", "SECURITY", "Tài khoản mới cần duyệt bài (ngày)", "Bài cộng đồng của tài khoản tạo chưa đủ số ngày này sẽ chờ Leader duyệt", 0, 90);
         c("doc_max_mb", 5, "INT", "SECURITY", "Dung lượng tối đa mỗi tài liệu (MB)", "Thư viện tài liệu lưu trong database, nên để nhỏ", 1, 6);
         c("doc_quota_mb", 300, "INT", "SECURITY", "Tổng dung lượng thư viện (MB)", "Neon bản miễn phí có khoảng 500MB cho cả database", 50, 5000);
@@ -65,7 +73,6 @@ public final class ConfigDefaults {
                 {"email":"lienhe@metamindcrew.vn","phone":"0904 821 956","phoneOwner":"Nguyễn Minh Anh","hours":"Thứ 2 – Thứ 7 • 08:30 – 20:00",
                  "facebook":"https://fb.com/metamindcrew.vn","zalo":"https://zalo.me/g/metamindcrew","telegram":"https://t.me/metamindcrew_official",
                  "tiktok":"https://www.tiktok.com/@metamindcrew.vn"}""", "CONTENT", "Thông tin liên hệ", "Email, số điện thoại, mạng xã hội trên trang Liên hệ");
-        cj("stats_override", "{}", "CONTENT", "Số liệu hiển thị", "Số trường kết nối, nhãn số thành viên trên Trang chủ");
     }
 
     private ConfigDefaults() {}

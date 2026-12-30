@@ -124,6 +124,7 @@ public final class MemberController {
             id = Database.insert("INSERT INTO profile_requests(user_id, member_id, data) VALUES (?,?,?::jsonb)", u.id(), memberId, data.toString());
         }
         AuditService.action(ctx, "PROFILE_SUBMIT", "PROFILE_REQUEST", id, "Gửi hồ sơ công khai chờ duyệt");
+        vn.metamindcrew.service.NotificationService.notifyMany(vn.metamindcrew.service.NotificationService.moderatorsFor(u.id()), "MOD", u.fullName() + " gửi hồ sơ công khai chờ duyệt", null, "admin/ho-so-cong-khai.html", u.id());
         return Map.of("ok", true, "id", id, "message", "Đã gửi hồ sơ. Admin/Leader duyệt xong, hồ sơ sẽ hiện trên trang Giới thiệu.");
     }
 
@@ -168,7 +169,7 @@ public final class MemberController {
     // ===================== Sự kiện: đăng ký tham gia =====================
 
     static Object eventDetail(Ctx ctx) {
-        Map<String, Object> e = Database.queryOne("SELECT id, title, event_date, location, description, is_open, capacity, registrations, " +
+        Map<String, Object> e = Database.queryOne("SELECT id, title, event_date, start_time, end_time, location, description, is_open, capacity, registrations, form_fields, " +
                 "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered FROM events WHERE id = ?", ctx.idParam());
         if (e == null) throw ApiException.notFound("sự kiện");
         if (ctx.user != null) e.put("mine", Database.count("SELECT COUNT(*) FROM event_registrations WHERE event_id = ? AND user_id = ?", ctx.idParam(), ctx.user.id()) > 0);
@@ -182,7 +183,7 @@ public final class MemberController {
         if (phone != null && !phone.replaceAll("[\\s.-]", "").matches("^\\+?\\d{9,12}$")) throw ApiException.badRequest("Số điện thoại không hợp lệ");
         String note = ctx.maxLen("note", "Ghi chú", 500);
         return Database.tx(() -> {
-            Map<String, Object> e = Database.queryOne("SELECT title, event_date, is_open, capacity FROM events WHERE id = ? FOR UPDATE", id);
+            Map<String, Object> e = Database.queryOne("SELECT title, event_date, is_open, capacity, form_fields FROM events WHERE id = ? FOR UPDATE", id);
             if (e == null) throw ApiException.notFound("sự kiện");
             if (!Boolean.TRUE.equals(e.get("isOpen"))) throw ApiException.conflict("Sự kiện đã đóng đăng ký");
             if (LocalDate.parse(String.valueOf(e.get("eventDate"))).isBefore(LocalDate.now(DashboardController.zone()))) throw ApiException.conflict("Sự kiện đã diễn ra");
@@ -191,13 +192,40 @@ public final class MemberController {
             if (cap != null && Database.count("SELECT COUNT(*) FROM event_registrations WHERE event_id = ?", id) >= ((Number) cap).longValue()) {
                 throw ApiException.conflict("Sự kiện đã đủ số lượng đăng ký");
             }
+            String answers = answers((com.fasterxml.jackson.databind.JsonNode) e.get("formFields"), ctx.body().path("answers"));
             Map<String, Object> me = Database.queryOne("SELECT full_name, email, school FROM users WHERE id = ?", u.id());
-            Database.insert("INSERT INTO event_registrations(event_id, user_id, full_name, email, phone, school, note) VALUES (?,?,?,?,?,?,?)",
-                    id, u.id(), me.get("fullName"), me.get("email"), phone == null ? null : phone.replaceAll("[\\s.-]", ""), me.get("school"), note);
+            Database.insert("INSERT INTO event_registrations(event_id, user_id, full_name, email, phone, school, note, answers) VALUES (?,?,?,?,?,?,?,?::jsonb)",
+                    id, u.id(), me.get("fullName"), me.get("email"), phone == null ? null : phone.replaceAll("[\\s.-]", ""), me.get("school"), note, answers);
             AuditService.action(ctx, "EVENT_REGISTER", "EVENT", id, "Đăng ký tham gia sự kiện \"" + e.get("title") + "\"");
             ctx.status = 201;
             return Map.of("ok", true, "message", "Đã đăng ký tham gia \"" + e.get("title") + "\"");
         });
+    }
+
+    /** Kiểm tra câu trả lời theo biểu mẫu của sự kiện. */
+    static String answers(com.fasterxml.jackson.databind.JsonNode fields, com.fasterxml.jackson.databind.JsonNode in) {
+        if (fields == null || !fields.isArray() || fields.isEmpty()) return null;
+        var out = vn.metamindcrew.http.Json.M.createObjectNode();
+        for (var f : fields) {
+            String k = f.path("key").asText(), label = f.path("label").asText(), type = f.path("type").asText("text");
+            var v = in.path(k);
+            if ("checkbox".equals(type)) {
+                boolean b = v.asBoolean(false);
+                if (f.path("required").asBoolean() && !b) throw ApiException.badRequest("Vui lòng xác nhận: " + label);
+                out.put(k, b);
+                continue;
+            }
+            String t = v.isMissingNode() || v.isNull() ? "" : v.asText("").trim();
+            if (t.length() > 1000) throw ApiException.badRequest("Câu trả lời \"" + label + "\" tối đa 1000 ký tự");
+            if (f.path("required").asBoolean() && t.isEmpty()) throw ApiException.badRequest("Vui lòng trả lời: " + label);
+            if ("select".equals(type) && !t.isEmpty()) {
+                boolean ok = false;
+                for (var o : f.path("options")) if (o.asText().equals(t)) ok = true;
+                if (!ok) throw ApiException.badRequest("Lựa chọn không hợp lệ cho: " + label);
+            }
+            out.put(k, t);
+        }
+        return out.toString();
     }
 
     static Object cancelEvent(Ctx ctx) {
@@ -212,8 +240,13 @@ public final class MemberController {
 
     static Object registrations(Ctx ctx) {
         ctx.requirePermission("EVENT_MANAGE");
-        return Map.of("registrations", Database.query("SELECT id, user_id, full_name, email, phone, school, note, created_at FROM event_registrations " +
-                "WHERE event_id = ? ORDER BY created_at", ctx.idParam()));
+        Map<String, Object> e = Database.queryOne("SELECT form_fields FROM events WHERE id = ?", ctx.idParam());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("formFields", e == null ? null : e.get("formFields"));
+        out.put("registrations", Database.query("SELECT r.id, r.user_id, r.full_name, r.email, r.phone, r.school, r.note, r.answers, r.created_at, " +
+                "(SELECT c.code FROM certificates c WHERE c.event_id = r.event_id AND c.user_id = r.user_id AND NOT c.revoked) AS certificate " +
+                "FROM event_registrations r WHERE r.event_id = ? ORDER BY r.created_at", ctx.idParam()));
+        return out;
     }
 
     static Object exportRegistrations(Ctx ctx) {
@@ -221,13 +254,26 @@ public final class MemberController {
         Map<String, Object> e = Database.queryOne("SELECT title, event_date FROM events WHERE id = ?", ctx.idParam());
         if (e == null) throw ApiException.notFound("sự kiện");
         List<List<Object>> rows = new ArrayList<>();
+        Map<String, Object> ff = Database.queryOne("SELECT form_fields FROM events WHERE id = ?", ctx.idParam());
+        var fields = ff == null ? null : (com.fasterxml.jackson.databind.JsonNode) ff.get("formFields");
+        List<String> head = new ArrayList<>(List.of("STT", "Họ tên", "Email", "Điện thoại", "Trường", "Ghi chú"));
+        List<Integer> widths = new ArrayList<>(List.of(6, 26, 28, 14, 26, 30));
+        if (fields != null) for (var f : fields) { head.add(f.path("label").asText()); widths.add(24); }
+        head.add("Đăng ký lúc (UTC)"); widths.add(20);
         int i = 0;
-        for (var r : Database.query("SELECT full_name, email, phone, school, note, created_at FROM event_registrations WHERE event_id = ? ORDER BY created_at", ctx.idParam())) {
-            rows.add(Arrays.asList(++i, r.get("fullName"), Objects.toString(r.get("email"), ""), Objects.toString(r.get("phone"), ""),
-                    Objects.toString(r.get("school"), ""), Objects.toString(r.get("note"), ""), String.valueOf(r.get("createdAt")).replace('T', ' ').replaceAll("\\..*", "")));
+        for (var r : Database.query("SELECT full_name, email, phone, school, note, answers, created_at FROM event_registrations WHERE event_id = ? ORDER BY created_at", ctx.idParam())) {
+            List<Object> row = new ArrayList<>(Arrays.asList(++i, r.get("fullName"), Objects.toString(r.get("email"), ""), Objects.toString(r.get("phone"), ""),
+                    Objects.toString(r.get("school"), ""), Objects.toString(r.get("note"), "")));
+            var ans = (com.fasterxml.jackson.databind.JsonNode) r.get("answers");
+            if (fields != null) for (var f : fields) {
+                var v = ans == null ? null : ans.get(f.path("key").asText());
+                row.add(v == null ? "" : v.isBoolean() ? (v.asBoolean() ? "Có" : "Không") : v.asText());
+            }
+            row.add(String.valueOf(r.get("createdAt")).replace('T', ' ').replaceAll("\\..*", ""));
+            rows.add(row);
         }
         byte[] file = Xlsx.write("Đăng ký", "DANH SÁCH ĐĂNG KÝ: " + e.get("title") + " (" + e.get("eventDate") + ") – có thông tin liên lạc cá nhân, chỉ dùng nội bộ.",
-                List.of("STT", "Họ tên", "Email", "Điện thoại", "Trường", "Ghi chú", "Đăng ký lúc (UTC)"), rows, new int[]{6, 26, 28, 14, 26, 30, 20});
+                head, rows, widths.stream().mapToInt(Integer::intValue).toArray());
         AuditService.action(ctx, "EVENT_EXPORT", "EVENT", ctx.idParam(), Map.of("count", rows.size()), "Xuất danh sách đăng ký \"" + e.get("title") + "\"");
         return new HttpApp.RawResponse("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file,
                 Map.of("Content-Disposition", "attachment; filename=\"dang-ky-su-kien-" + ctx.idParam() + ".xlsx\"", "Cache-Control", "no-store"));

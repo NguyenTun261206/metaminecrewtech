@@ -37,6 +37,7 @@ public final class PublicController {
         r.get("/api/health", ctx -> Map.of("status", "ok", "time", new Date().toInstant().toString()));
         r.get("/api/public/config", PublicController::config);
         r.get("/api/public/home", PublicController::home);
+        r.get("/api/public/stats", PublicController::publicStats);
         r.get("/api/public/members", PublicController::members);
         r.get("/api/public/projects", PublicController::projects);
         r.get("/api/public/articles", PublicController::articles);
@@ -74,17 +75,27 @@ public final class PublicController {
         return m;
     }
 
+    /** Số liệu Trang chủ, luôn tính từ dữ liệu thật: thêm trường/thành viên/dự án là số tự tăng. */
     static Map<String, Object> stats() {
-        JsonNode ov = SettingsService.get("stats_override");
-        long schools = Database.count("SELECT COUNT(DISTINCT school) FROM (SELECT school FROM users WHERE school IS NOT NULL UNION SELECT school FROM members WHERE school IS NOT NULL) s");
+        long schools = Database.count("SELECT COUNT(DISTINCT LOWER(TRIM(school))) FROM (" +
+                "SELECT school FROM users WHERE status = 'ACTIVE' AND role <> 'ADMIN' AND NULLIF(TRIM(school), '') IS NOT NULL " +
+                "UNION ALL SELECT school FROM members WHERE NULLIF(TRIM(school), '') IS NOT NULL) s");
         long projects = Database.count("SELECT COUNT(*) FROM projects WHERE is_published");
-        long members = Database.count("SELECT COUNT(*) FROM users WHERE status = 'ACTIVE'");
+        long members = Database.count("SELECT COUNT(*) FROM users WHERE status = 'ACTIVE' AND role <> 'ADMIN'");
+        long groups = Database.count("SELECT COUNT(*) FROM crew_groups");
+        long events = Database.count("SELECT COUNT(*) FROM events");
         Map<String, Object> s = new LinkedHashMap<>();
-        s.put("schools", ov != null && ov.has("schools") ? Math.max(ov.get("schools").asLong(), schools) : schools);
+        s.put("schools", schools);
         s.put("projects", projects);
         s.put("members", members);
-        s.put("membersLabel", ov != null && ov.has("membersLabel") && members < 160 ? ov.get("membersLabel").asText() : String.valueOf(members));
+        s.put("membersLabel", String.valueOf(members));
+        s.put("groups", groups);
+        s.put("events", events);
         return s;
+    }
+
+    static Object publicStats(Ctx ctx) {
+        return stats();
     }
 
     static Object home(Ctx ctx) {
@@ -102,12 +113,15 @@ public final class PublicController {
                 "contact_extra, avatar_url, experiences, achievements, certificates FROM members WHERE is_key_member ORDER BY sort_order, id"));
     }
 
+    static final String PROJ_COLS = "id, title, category, year, description, image_url, slug, status, recruiting, " +
+            "(SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE t.status = 'DONE') / NULLIF(COUNT(*), 0)) FROM project_tasks t WHERE t.project_id = p.id) AS progress";
+
     static Object projects(Ctx ctx) {
         SettingsService.checkMaintenance(ctx);
         String cat = ctx.q("category");
         List<Map<String, Object>> list = cat == null || "all".equals(cat)
-                ? Database.query("SELECT id, title, category, year, description, image_url FROM projects WHERE is_published ORDER BY sort_order, year DESC, id")
-                : Database.query("SELECT id, title, category, year, description, image_url FROM projects WHERE is_published AND category = ? ORDER BY sort_order, year DESC, id", cat);
+                ? Database.query("SELECT " + PROJ_COLS + " FROM projects p WHERE is_published ORDER BY sort_order, year DESC, id")
+                : Database.query("SELECT " + PROJ_COLS + " FROM projects p WHERE is_published AND category = ? ORDER BY sort_order, year DESC, id", cat);
         attachProjectMembers(list);
         return Map.of("projects", list, "categories", CATEGORIES);
     }
@@ -122,7 +136,7 @@ public final class PublicController {
         }
         Long[] ids = byId.keySet().toArray(new Long[0]);
         String in = String.join(",", Collections.nCopies(ids.length, "?"));
-        for (var pm : Database.query("SELECT pm.project_id, pm.member_name, pm.responsibility, m.avatar_url, m.slug FROM project_members pm " +
+        for (var pm : Database.query("SELECT pm.project_id, pm.member_name, pm.responsibility, COALESCE(NULLIF(pm.avatar_url, ''), m.avatar_url) AS avatar_url, pm.avatar_url AS own_avatar_url, m.slug FROM project_members pm " +
                 "LEFT JOIN members m ON m.id = pm.member_id WHERE pm.project_id IN (" + in + ") ORDER BY pm.sort_order, pm.id", (Object[]) ids)) {
             @SuppressWarnings("unchecked")
             List<Object> l = (List<Object>) byId.get(((Number) pm.remove("projectId")).longValue()).get("members");
@@ -172,7 +186,7 @@ public final class PublicController {
 
     static Object events(Ctx ctx) {
         SettingsService.checkMaintenance(ctx);
-        return Map.of("events", Database.query("SELECT id, title, event_date, location, description, registrations, is_open, capacity, " +
+        return Map.of("events", Database.query("SELECT id, title, event_date, start_time, end_time, location, description, registrations, is_open, capacity, form_fields, " +
                 "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered FROM events " +
                 ("past".equals(ctx.q("scope")) ? "WHERE event_date < CURRENT_DATE ORDER BY event_date DESC LIMIT 30" : "WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 50")),
                 "mine", ctx.user == null ? List.of() : Database.query("SELECT event_id FROM event_registrations WHERE user_id = ?", ctx.user.id())
@@ -253,6 +267,7 @@ public final class PublicController {
         Database.update("INSERT INTO admin_messages(sender_id, sender_name, sender_title, sender_avatar, content) VALUES (?,?,?,?,?)",
                 u.id(), me.get("fullName"), me.get("title"), me.get("avatarUrl"), content);
         AuditService.action(ctx, "MESSAGE_SEND", "MESSAGE", null, "Gửi tin nhắn tới Admin");
+        vn.metamindcrew.service.NotificationService.notifyMany(vn.metamindcrew.service.NotificationService.admins(), "MESSAGE", u.fullName() + " gửi tin nhắn tới Admin", vn.metamindcrew.service.NotificationService.snippet(content, 140), "admin/tin-nhan.html", u.id());
         ctx.status = 201;
         return Map.of("ok", true, "message", "Đã gửi tin nhắn tới Admin");
     }
@@ -274,6 +289,7 @@ public final class PublicController {
         Long nomineeId = ctx.integer("nomineeUserId") == null ? null : ctx.integer("nomineeUserId").longValue();
         long id = Database.insert("INSERT INTO leader_nominations(nominee_user_id, nominee_name, nominee_school, proposer_id, proposer_name, position) VALUES (?,?,?,?,?,?)",
                 nomineeId, name, ctx.str("nomineeSchool"), u.id(), u.fullName(), position);
+        vn.metamindcrew.service.NotificationService.notifyMany(vn.metamindcrew.service.NotificationService.admins(), "MOD", u.fullName() + " đề xuất bổ nhiệm Leader: " + name, position, "admin/duyet-leader.html", u.id());
         AuditService.action(ctx, "NOMINATION_CREATE", "NOMINATION", id, Map.of("nominee", name, "position", position), "Gửi đề xuất bổ nhiệm Leader cho " + name);
         ctx.status = 201;
         return Map.of("ok", true, "id", id);

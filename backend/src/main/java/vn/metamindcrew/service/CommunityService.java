@@ -127,7 +127,7 @@ public final class CommunityService {
     /** Leader được xử lý nội dung của tác giả này không? */
     public static boolean inScope(AuthUser mod, long authorId) {
         if (mod.isAdmin()) return true;
-        if (!Permissions.has(mod.role(), "COMMUNITY_MODERATE")) return false;
+        if (!Permissions.allowed(mod, "COMMUNITY_MODERATE")) return false;
         if (mod.id() == authorId) return true;
         return Database.count("SELECT COUNT(*) FROM users a WHERE a.id = ? AND a.role = 'MEMBER' AND (" +
                 "NOT EXISTS (SELECT 1 FROM group_members gm WHERE gm.user_id = a.id) OR " +
@@ -164,6 +164,17 @@ public final class CommunityService {
 
     public static int reportThreshold() {
         return Math.max(1, SettingsService.integer("community_report_threshold", 3));
+    }
+
+    /** Thành viên đang bị Leader/Admin tạm khóa đăng bài, bình luận, chat. */
+    public static void requireCanPost(AuthUser u) {
+        if (u == null || u.isStaff()) return;
+        Map<String, Object> r = Database.queryOne("SELECT muted_until, mute_reason FROM users WHERE id = ? AND muted_until > NOW()", u.id());
+        if (r != null) {
+            String until = java.time.Instant.parse(String.valueOf(r.get("mutedUntil"))).atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"));
+            throw new ApiException(403, "Bạn đang bị tạm khóa đăng bài và chat đến " + until + (r.get("muteReason") != null ? " (lý do: " + r.get("muteReason") + ")" : ""));
+        }
     }
 
     public static void requireActive(Ctx ctx) {

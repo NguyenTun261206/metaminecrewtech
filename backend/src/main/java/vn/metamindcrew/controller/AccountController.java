@@ -139,6 +139,6 @@ public final class AccountController {
         }
         Database.update("UPDATE users SET last_login_at = NOW() WHERE id = ?", id);
         AuditService.security(id, name, "LOGIN_GOOGLE", "Đăng nhập bằng Google", ctx.clientIp(), null);
-        return AuthController.session(id, ctx);
+        return TwoFactorController.loginOrChallenge(id, ctx);
     }
 }

@@ -14,7 +14,7 @@ import java.util.Map;
  */
 public final class DataResetService {
     /** Thứ tự xóa: bảng con trước, bảng cha sau. */
-    static final String[] TABLES = {"poll_votes", "polls", "chat_reactions", "chat_channel_members", "user_blocks", "attendance_records",
+    static final String[] TABLES = {"login_tickets", "moderation_actions", "course_progress", "certificates", "course_lessons", "courses", "challenge_submissions", "challenges", "mentor_bookings", "mentors", "comment_votes", "applications", "project_join_requests", "project_tasks", "known_devices", "notification_prefs", "poll_votes", "polls", "chat_reactions", "chat_channel_members", "user_blocks", "attendance_records",
             "attendance_sessions", "document_files", "documents", "notifications", "password_resets", "chat_reads", "chat_messages", "content_reports", "community_saves", "community_reactions",
             "community_comments", "community_posts", "group_tasks", "group_members", "crew_groups", "event_registrations", "profile_requests", "project_members", "article_members", "leader_nominations",
             "admin_messages", "appointments", "reports", "page_visits", "import_batches", "ai_usage", "ai_check_runs", "candidates",

@@ -261,7 +261,8 @@
         '<span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">' + icon + '</span><span class="flex-1">' + label + '</span>' + (extra || '') +
         '</' + (attrs.indexOf('href=') === 0 ? 'a' : 'button') + '></li>';
     };
-    var items = item('data-acc="profile"', 'manage_accounts', 'Thông tin tài khoản') + item('data-acc="password"', 'key', 'Đổi mật khẩu');
+    var items = item('data-acc="profile"', 'manage_accounts', 'Thông tin tài khoản') + item('data-acc="password"', 'key', 'Đổi mật khẩu') + item('data-acc="2fa"', 'shield_lock', 'Xác thực 2 lớp') +
+      item('href="' + (admin ? '' : prefix) + 'thong-bao.html"', 'notifications', 'Thông báo') + item('href="' + (admin ? '' : prefix) + 'lich.html"', 'calendar_month', 'Lịch chung') + item('href="' + (admin ? '' : prefix) + 'thong-bao.html#cai-dat"', 'tune', 'Cài đặt thông báo');
     if (!admin) items += item('href="' + prefix + 'tai-khoan.html"', 'person', 'Tài khoản của tôi');
     if (!admin && staff) items += item('href="' + prefix + 'admin/index.html"', 'dashboard', 'Trang quản trị');
     if (admin) items += item('href="../index.html" target="_blank" rel="noopener"', 'public', 'Xem trang công khai', '<span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">open_in_new</span>');
@@ -269,12 +270,12 @@
     return '<div class="relative" data-acc-wrap><button type="button" data-acc-toggle aria-haspopup="menu" aria-expanded="false" ' +
       'class="flex items-center gap-gutter-sm pl-1 pr-gutter-sm py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low max-w-[16rem]">' +
       avatar(u.avatarUrl, u.fullName, 'w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0') +
-      '<span class="hidden sm:flex flex-col items-start min-w-0 leading-tight"><span data-acc-name class="font-label text-label-md text-light-on-surface truncate max-w-[9rem]">' + esc(u.fullName) + '</span>' +
+      '<span class="hidden sm:flex flex-col items-start min-w-0 leading-tight"><span data-acc-name data-no-i18n class="font-label text-label-md text-light-on-surface truncate max-w-[9rem]">' + esc(u.fullName) + '</span>' +
       '<span class="font-label text-label-sm text-light-primary">' + (ROLE_NAME[u.role] || '') + '</span></span>' +
       '<span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">expand_more</span></button>' +
       '<div data-acc-panel hidden class="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg overflow-hidden">' +
       '<div class="px-gutter-md py-gutter-md border-b border-light-outline-variant flex items-center gap-gutter-sm">' + avatar(u.avatarUrl, u.fullName, 'w-11 h-11 rounded-full object-cover border border-light-outline-variant shrink-0') +
-      '<div class="flex flex-col min-w-0"><span class="font-title text-title-md text-light-on-surface truncate">' + esc(u.fullName) + '</span>' +
+      '<div class="flex flex-col min-w-0"><span data-no-i18n class="font-title text-title-md text-light-on-surface truncate">' + esc(u.fullName) + '</span>' +
       '<span class="font-label text-label-sm text-light-on-surface-variant truncate">@' + esc(u.username) + ' · ' + (ROLE_NAME[u.role] || '') + '</span></div></div>' +
       '<ul role="menu" class="py-1">' + items + '</ul></div></div>';
   }
@@ -320,6 +321,43 @@
     });
   }
 
+  /** Xác thực 2 lớp: xem trạng thái, bật (quét mã QR), tắt. */
+  function loadQrLib() {
+    if (window.QRCode) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+      s.onload = res; s.onerror = function () { rej(new Error('Không tải được mã QR, hãy nhập mã thủ công')); };
+      document.head.appendChild(s);
+    });
+  }
+  function twoFactorModal() {
+    return api.get('/api/auth/2fa').then(function (st) {
+      if (st.enabled) {
+        return modal({ title: 'Xác thực 2 lớp đang bật', submitLabel: 'Tắt xác thực 2 lớp',
+          description: 'Còn ' + st.backupLeft + ' mã dự phòng. Muốn đổi điện thoại: tắt rồi bật lại. Cần mật khẩu và mã hiện tại để tắt.',
+          fields: [{ name: 'password', label: 'Mật khẩu', type: 'password', required: true }, { name: 'code', label: 'Mã 6 số hoặc mã dự phòng', required: true }],
+          onSubmit: function (v) { return api.post('/api/auth/2fa/disable', v).then(function () { toast('Đã tắt xác thực 2 lớp'); }); } });
+      }
+      return api.post('/api/auth/2fa/setup', {}).then(function (s) {
+        var m = modal({ title: 'Bật xác thực 2 lớp', submitLabel: 'Bật',
+          description: 'Bước 1: cài Google Authenticator (hoặc Microsoft Authenticator). Bước 2: quét mã QR. Bước 3: nhập mã 6 số ứng dụng hiện ra.',
+          html: '<div class="flex flex-col sm:flex-row items-center gap-gutter-md"><div id="qr-box" class="p-2 rounded bg-white border border-light-outline-variant" style="width:176px;height:176px" aria-label="Mã QR để quét"></div>' +
+            '<div class="flex flex-col gap-1 min-w-0"><span class="font-label text-label-sm text-light-on-surface-variant">Không quét được? Nhập mã này vào ứng dụng:</span><code data-no-i18n class="font-mono text-mono-sm break-all select-all">' + esc(s.secret.replace(/(.{4})/g, '$1 ').trim()) + '</code></div></div>',
+          fields: [{ name: 'code', label: 'Mã 6 số trong ứng dụng', required: true }],
+          onSubmit: function (v) {
+            return api.post('/api/auth/2fa/enable', v).then(function (r) {
+              showSecret('Đã bật xác thực 2 lớp', 'Lưu 8 mã dự phòng này ở nơi an toàn. Mỗi mã dùng được 1 lần khi mất điện thoại:', r.backupCodes.join('\n'), 'Mã sẽ không hiện lại.');
+            });
+          } });
+        loadQrLib().then(function () {
+          var box = m.el.querySelector('#qr-box'); if (box) new QRCode(box, { text: s.otpauth, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M });
+        }, function (e) { var box = m.el.querySelector('#qr-box'); if (box) box.outerHTML = '<p class="font-body text-body-sm text-light-primary">' + esc(e.message) + '</p>'; });
+        var inp = m.el.querySelector('input[name=code]'); if (inp) { inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('autocomplete', 'one-time-code'); }
+      });
+    }, function (e) { toast(e.message, 'error'); });
+  }
+
   /** Cập nhật mọi chỗ hiện tên/ảnh sau khi đổi thông tin. */
   function refreshAccountUi(u) {
     document.querySelectorAll('[data-acc-wrap]').forEach(function (w) {
@@ -332,7 +370,7 @@
   function mountAccountMenu(u) {
     document.querySelectorAll('[data-account-menu]').forEach(function (slot) {
       slot.className = 'shrink-0 flex items-center gap-gutter-sm';
-      slot.innerHTML = '<span class="hidden lg:block">' + bellHtml('admin') + '</span>' + accountMenuHtml(u, slot.getAttribute('data-account-menu'));
+      slot.innerHTML = '<span class="hidden md:flex">' + toolsHtml() + '</span><span class="hidden lg:block">' + bellHtml('admin') + '</span>' + accountMenuHtml(u, slot.getAttribute('data-account-menu'));
     });
   }
 
@@ -348,7 +386,7 @@
     var a = e.target.closest('[data-acc]');
     if (a) {
       document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; });
-      if (a.getAttribute('data-acc') === 'profile') profileModal(); else passwordModal();
+      var k = a.getAttribute('data-acc'); if (k === 'profile') profileModal(); else if (k === '2fa') twoFactorModal(); else passwordModal();
       return;
     }
     if (!e.target.closest('[data-acc-panel]')) document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; });
@@ -370,45 +408,127 @@
 
   // ---------------- Chuông thông báo ----------------
   var NOTI_ICON = { MENTION: 'alternate_email', COMMENT: 'chat_bubble', LIKE: 'thumb_up', REPLY: 'reply', DM: 'mail', SOLVED: 'verified', TASK: 'task_alt',
-    ANNOUNCE: 'campaign', GROUP: 'groups', ATTENDANCE: 'how_to_reg', POLL: 'ballot', AI_ANSWER: 'smart_toy', POST_APPROVED: 'check_circle',
-    POST_REVISION: 'edit_note', POST_HIDDEN: 'visibility_off', PROFILE: 'badge', MESSAGE: 'forum', REPORT: 'summarize', DOC: 'description' };
-  function bellHtml(where) {
-    return '<div class="relative" data-bell-wrap="' + where + '"><button type="button" data-bell aria-haspopup="true" aria-expanded="false" aria-label="Thông báo" ' +
-      'class="relative inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low">' +
-      '<span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>' +
-      '<span data-bell-count hidden class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm inline-flex items-center justify-center"></span></button>' +
-      '<div data-bell-panel hidden class="absolute right-0 top-full mt-2 z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg flex flex-col">' +
-      '<div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant"><span class="font-title text-title-md text-light-on-surface">Thông báo</span>' +
-      '<button type="button" data-bell-readall class="font-label text-label-sm text-light-secondary hover:underline">Đánh dấu đã đọc</button></div>' +
-      '<ul data-bell-list class="max-h-[60vh] overflow-y-auto"></ul></div></div>';
+    TASK_DUE: 'alarm', ANNOUNCE: 'campaign', GROUP: 'groups', ATTENDANCE: 'how_to_reg', POLL: 'ballot', AI_ANSWER: 'smart_toy', AI_DIGEST: 'smart_toy',
+    POST_APPROVED: 'check_circle', POST_REVISION: 'edit_note', POST_HIDDEN: 'visibility_off', PROFILE: 'badge', MESSAGE: 'forum', REPORT: 'summarize',
+    DOC: 'description', MOD: 'gavel', EVENT: 'event', SYSTEM: 'settings', SECURITY: 'shield_lock' };
+  var NOTI_CAT_LABEL = { MENTION: 'Nhắc tên', COMMENT: 'Bình luận', MOD: 'Kiểm duyệt', REVIEW: 'Kết quả duyệt', TASK: 'Việc', MSG: 'Tin nhắn',
+    EVENT: 'Sự kiện', REPORT: 'Báo cáo', AI: 'AI', SYSTEM: 'Hệ thống', SECURITY: 'Bảo mật' };
+  var inAdminPage = /\/admin\//.test(location.pathname);
+  // Trong trang quản trị: liên kết quản trị/cộng đồng mở ngay trong quản trị, trang công khai mở ở thẻ mới
+  function notiHref(link) {
+    if (!link) return '';
+    if (!inAdminPage) return link;
+    if (/^admin\//.test(link)) return link.slice(6);
+    if (/^(cong-dong|chat|thu-vien|ho-so|thong-bao|lich|mentor|thu-thach|khoa-hoc)\.html/.test(link)) return link;
+    return '../' + link;
   }
+  function notiTarget(link) { return inAdminPage && link && !/^admin\/|^(cong-dong|chat|thu-vien|ho-so|thong-bao|lich|mentor|thu-thach|khoa-hoc)\.html/.test(link) ? ' target="_blank" rel="noopener"' : ''; }
+  function notiPage() { return 'thong-bao.html'; }
+  function notiItemHtml(n, compact) {
+    var href = notiHref(n.link);
+    var unread = !n.readAt;
+    var tag = href ? 'a href="' + esc(href) + '"' + notiTarget(n.link) : 'div';
+    return '<li class="flex items-start gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant ' + (unread ? 'bg-light-surface-container-low' : '') + '" data-noti-row="' + n.id + '">' +
+      '<span class="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">' + (NOTI_ICON[n.type] || 'notifications') + '</span>' +
+      '<' + tag + ' data-noti="' + n.id + '" class="flex flex-col min-w-0 flex-1 ' + (href ? 'hover:underline-offset-2 group' : '') + '">' +
+      '<span class="font-label text-label-md text-light-on-surface group-hover:underline">' + esc(n.title) + '</span>' +
+      (n.body ? '<span class="font-body text-body-sm text-light-on-surface-variant ' + (compact ? 'line-clamp-2 ' : '') + 'break-words">' + esc(n.body) + '</span>' : '') +
+      '<span class="font-label text-label-sm text-light-outline">' + esc(fmtRelative(n.createdAt)) + ' · ' + esc(NOTI_CAT_LABEL[n.category] || 'Khác') + '</span>' +
+      '</' + (href ? 'a' : 'div') + '>' +
+      (unread ? '<button type="button" data-noti-mark="' + n.id + '" title="Đánh dấu đã đọc" aria-label="Đánh dấu đã đọc: ' + esc(n.title) + '" class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded hover:bg-light-surface-container"><span class="w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true"></span></button>' : '') +
+      '</li>';
+  }
+  function bellHtml(where) {
+    var tab = function (k, l) { return '<button type="button" data-bell-tab="' + k + '" aria-pressed="' + (k === 'all') + '" class="h-8 px-3 rounded-full border font-label text-label-sm ' +
+      (k === 'all' ? 'bg-light-primary text-light-on-primary border-light-primary' : 'border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low') + '">' + l + '</button>'; };
+    return '<div class="relative" data-bell-wrap="' + where + '"><button type="button" data-bell aria-haspopup="true" aria-expanded="false" aria-label="Thông báo" ' +
+      'class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low">' +
+      '<span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>' +
+      '<span data-bell-count hidden class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm inline-flex items-center justify-center"></span></button>' +
+      '<div data-bell-panel hidden role="dialog" aria-label="Thông báo" class="absolute right-0 top-full mt-2 z-50 w-[26rem] max-w-[calc(100vw-2rem)] rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg flex flex-col">' +
+      '<div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant"><span class="font-title text-title-md text-light-on-surface">Thông báo</span>' +
+      '<span class="flex items-center gap-2"><button type="button" data-bell-readall class="font-label text-label-sm text-light-secondary hover:underline">Đánh dấu tất cả đã đọc</button>' +
+      '<a href="' + notiPage() + '#cai-dat" title="Cài đặt thông báo" aria-label="Cài đặt thông báo" class="w-8 h-8 inline-flex items-center justify-center rounded hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span></a></span></div>' +
+      '<div class="flex gap-2 px-gutter-md py-2" role="group" aria-label="Lọc nhanh">' + tab('all', 'Tất cả') + tab('unread', 'Chưa đọc') + tab('mention', 'Nhắc tên') + '</div>' +
+      '<ul data-bell-list class="max-h-[60vh] overflow-y-auto border-t border-light-outline-variant"></ul>' +
+      '<a href="' + notiPage() + '" class="block text-center px-gutter-md py-gutter-sm font-label text-label-md text-light-primary hover:bg-light-surface-container-low">Xem tất cả thông báo</a></div></div>';
+  }
+  var baseTitle = document.title, lastNotiId = null, notiPrefs = null, unreadNow = 0;
   function setBellCount(n) {
+    unreadNow = n;
     document.querySelectorAll('[data-bell-count]').forEach(function (el) { el.hidden = !n; el.textContent = n > 99 ? '99+' : n; });
     document.querySelectorAll('[data-bell]').forEach(function (b) { b.setAttribute('aria-label', n ? 'Thông báo, ' + n + ' chưa đọc' : 'Thông báo'); });
+    document.title = (n ? '(' + (n > 99 ? '99+' : n) + ') ' : '') + baseTitle;
+    document.dispatchEvent(new CustomEvent('mmc:noti-count', { detail: n }));
+  }
+  function ding() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ctx = ding.ctx || (ding.ctx = new AC()), t = ctx.currentTime;
+      [880, 1320].forEach(function (f, i) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t + i * 0.12); g.gain.exponentialRampToValueAtTime(0.12, t + i * 0.12 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + 0.25);
+        o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.3);
+      });
+    } catch (e) { /* trình duyệt chặn âm thanh khi chưa có thao tác */ }
+  }
+  function soundOn(cat) {
+    if (!notiPrefs) return cat === 'SECURITY';
+    var a = notiPrefs.prefs && notiPrefs.prefs[cat];
+    if (cat === 'SECURITY') return true;
+    if (!a || !a[2]) return false;
+    var f = notiPrefs.quietFrom, t = notiPrefs.quietTo;
+    if (f && t) {
+      var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), fm = +f.slice(0, 2) * 60 + +f.slice(3), tm = +t.slice(0, 2) * 60 + +t.slice(3);
+      if (fm < tm ? m >= fm && m < tm : m >= fm || m < tm) return false;
+    }
+    return true;
   }
   function pollBell() {
     if (!Auth.token() || document.hidden) return;
-    api.get('/api/notifications/count', { redirectOn401: false }).then(function (d) { setBellCount(d.unread); }, function () {});
+    api.get('/api/notifications/count', { redirectOn401: false }).then(function (d) {
+      setBellCount(d.unread);
+      var l = d.latest;
+      if (l && lastNotiId !== null && l.id > lastNotiId && soundOn(l.category)) ding();
+      if (l && (lastNotiId === null || l.id > lastNotiId)) {
+        if (lastNotiId !== null) document.dispatchEvent(new CustomEvent('mmc:noti-new', { detail: l }));
+        lastNotiId = l.id;
+      } else if (lastNotiId === null) lastNotiId = 0;
+    }, function () {});
+  }
+  function loadNotiPrefs() {
+    api.get('/api/notifications/prefs', { redirectOn401: false }).then(function (d) { notiPrefs = d.settings; }, function () {});
+  }
+  function fillBell(wrap) {
+    var list = wrap.querySelector('[data-bell-list]');
+    var f = wrap.getAttribute('data-filter') || 'all';
+    list.innerHTML = '<li class="px-gutter-md py-gutter-md font-body text-body-sm text-light-on-surface-variant">Đang tải…</li>';
+    api.get('/api/notifications?limit=12&filter=' + f).then(function (d) {
+      setBellCount(d.unread);
+      list.innerHTML = d.notifications.length ? d.notifications.map(function (n) { return notiItemHtml(n, true); }).join('')
+        : '<li class="px-gutter-md py-gutter-lg font-body text-body-sm text-light-on-surface-variant text-center">' + (f === 'unread' ? 'Bạn đã đọc hết thông báo.' : f === 'mention' ? 'Chưa ai nhắc đến bạn.' : 'Chưa có thông báo nào.') + '</li>';
+    }, function (e) { list.innerHTML = '<li class="px-gutter-md py-gutter-md font-body text-body-sm text-light-primary">' + esc(e.message) + '</li>'; });
   }
   function openBell(btn) {
-    var wrap = btn.closest('[data-bell-wrap]'), panel = wrap.querySelector('[data-bell-panel]'), list = wrap.querySelector('[data-bell-list]');
+    var wrap = btn.closest('[data-bell-wrap]'), panel = wrap.querySelector('[data-bell-panel]');
     var open = panel.hidden;
     document.querySelectorAll('[data-bell-panel]').forEach(function (p) { p.hidden = true; });
     document.querySelectorAll('[data-bell]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
     if (!open) return;
     panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
-    list.innerHTML = '<li class="px-gutter-md py-gutter-md font-body text-body-sm text-light-on-surface-variant">Đang tải…</li>';
-    var prefix = /\/admin\//.test(location.pathname) ? '../' : '';
-    api.get('/api/notifications?limit=30').then(function (d) {
+    fillBell(wrap);
+  }
+  function markRead(id) {
+    return api.post('/api/notifications/read', id ? { id: id } : {}).then(function (d) {
       setBellCount(d.unread);
-      list.innerHTML = d.notifications.length ? d.notifications.map(function (n) {
-        return '<li><a href="' + esc(n.link ? prefix + n.link : '#') + '" data-noti="' + n.id + '" class="flex gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant hover:bg-light-surface-container-low ' + (n.readAt ? '' : 'bg-light-surface-container-low') + '">' +
-          '<span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">' + (NOTI_ICON[n.type] || 'notifications') + '</span>' +
-          '<span class="flex flex-col min-w-0"><span class="font-label text-label-md text-light-on-surface">' + esc(n.title) + '</span>' +
-          (n.body ? '<span class="font-body text-body-sm text-light-on-surface-variant line-clamp-2 break-words">' + esc(n.body) + '</span>' : '') +
-          '<span class="font-label text-label-sm text-light-outline">' + esc(fmtRelative(n.createdAt)) + (n.readAt ? '' : ' · <span class="text-light-primary">Mới</span>') + '</span></span></a></li>';
-      }).join('') : '<li class="px-gutter-md py-gutter-lg font-body text-body-sm text-light-on-surface-variant text-center">Chưa có thông báo nào.</li>';
-    }, function (e) { list.innerHTML = '<li class="px-gutter-md py-gutter-md font-body text-body-sm text-light-primary">' + esc(e.message) + '</li>'; });
+      document.querySelectorAll(id ? '[data-noti-row="' + id + '"]' : '[data-noti-row]').forEach(function (row) {
+        row.classList.remove('bg-light-surface-container-low');
+        var m = row.querySelector('[data-noti-mark]'); if (m) m.remove();
+      });
+      document.dispatchEvent(new CustomEvent('mmc:noti-read', { detail: id || 'all' }));
+      return d;
+    });
   }
   function initBell() {
     if (!Auth.token()) return;
@@ -421,29 +541,208 @@
       toggle.parentNode.insertBefore(w, toggle);
       var pnl = w.querySelector('[data-bell-panel]'); if (pnl) pnl.classList.add('fixed', 'left-4', 'right-4', 'top-16', 'w-auto');
     }
+    loadNotiPrefs();
     pollBell();
-    setInterval(pollBell, 60000);
+    setInterval(pollBell, 30000);
     document.addEventListener('visibilitychange', pollBell);
+    document.addEventListener('mmc:noti-prefs', function (e) { notiPrefs = e.detail; });
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-bell]');
       if (b) { e.preventDefault(); openBell(b); return; }
-      if (e.target.closest('[data-bell-readall]')) {
-        api.post('/api/notifications/read', {}).then(function () {
-          setBellCount(0);
-          document.querySelectorAll('[data-bell-list] a').forEach(function (a) { a.classList.remove('bg-light-surface-container-low'); });
+      var tb = e.target.closest('[data-bell-tab]');
+      if (tb) {
+        var wrap = tb.closest('[data-bell-wrap]');
+        wrap.setAttribute('data-filter', tb.getAttribute('data-bell-tab'));
+        wrap.querySelectorAll('[data-bell-tab]').forEach(function (x) {
+          var on = x === tb; x.setAttribute('aria-pressed', on);
+          x.className = 'h-8 px-3 rounded-full border font-label text-label-sm ' + (on ? 'bg-light-primary text-light-on-primary border-light-primary' : 'border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low');
         });
+        fillBell(wrap);
         return;
       }
+      if (e.target.closest('[data-bell-readall]')) { markRead(null); return; }
+      var mk = e.target.closest('[data-noti-mark]');
+      if (mk) { e.preventDefault(); markRead(Number(mk.getAttribute('data-noti-mark'))); return; }
       var n = e.target.closest('[data-noti]');
-      if (n) { api.post('/api/notifications/read', { id: Number(n.getAttribute('data-noti')) }); return; }
+      if (n) { if (n.closest('[data-noti-row]').querySelector('[data-noti-mark]')) markRead(Number(n.getAttribute('data-noti'))); return; }
       if (!e.target.closest('[data-bell-panel]')) document.querySelectorAll('[data-bell-panel]').forEach(function (p) { p.hidden = true; });
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('[data-bell-panel]').forEach(function (p) { p.hidden = true; }); });
   }
 
+  // ---------------- Công cụ trên thanh đầu trang: Tìm nhanh (Ctrl+K), Ngôn ngữ, Chế độ tối ----------------
+  var ICON_BTN = 'inline-flex items-center justify-center w-11 h-11 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low';
+  var LANG_LIST = [['vi', 'Tiếng Việt'], ['en', 'English'], ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어'], ['fr', 'Français']];
+  function curLang() { try { return localStorage.getItem('mmc_lang') || 'vi'; } catch (e) { return 'vi'; } }
+  function isDark() { return document.documentElement.classList.contains('dark'); }
+  function toolsHtml() {
+    var cl = curLang();
+    return '<div data-tools class="flex items-center gap-1.5">' +
+      '<button type="button" data-search-open class="' + ICON_BTN + '" title="Tìm nhanh (Ctrl+K)" aria-label="Tìm nhanh"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">search</span></button>' +
+      '<div class="relative" data-lang-wrap><button type="button" data-lang-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Ngôn ngữ" title="Ngôn ngữ" class="' + ICON_BTN + ' w-auto px-2 gap-1">' +
+      '<span class="material-symbols-outlined text-[20px]" aria-hidden="true">translate</span><span data-no-i18n class="font-label text-label-sm uppercase">' + esc(cl) + '</span></button>' +
+      '<ul data-lang-panel hidden role="menu" class="absolute right-0 top-full mt-2 z-50 w-44 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg py-1" data-no-i18n>' +
+      LANG_LIST.map(function (l) {
+        return '<li role="none"><button type="button" role="menuitemradio" aria-checked="' + (l[0] === cl) + '" data-lang="' + l[0] + '" class="w-full flex items-center justify-between px-gutter-md py-2 text-left font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">' +
+          esc(l[1]) + (l[0] === cl ? '<span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">check</span>' : '') + '</button></li>';
+      }).join('') + '</ul></div>' +
+      '<button type="button" data-theme-toggle class="' + ICON_BTN + '" aria-pressed="' + isDark() + '" title="' + (isDark() ? 'Chế độ sáng' : 'Chế độ tối') + '" aria-label="' + (isDark() ? 'Chế độ sáng' : 'Chế độ tối') + '">' +
+      '<span class="material-symbols-outlined text-[22px]" aria-hidden="true">' + (isDark() ? 'light_mode' : 'dark_mode') + '</span></button></div>';
+  }
+  function mountTools() {
+    var desk = document.querySelector('[data-auth-slot="desktop"]');
+    if (desk && !document.querySelector('[data-tools="desk"]')) {
+      var w = document.createElement('div');
+      w.className = 'hidden lg:flex items-center';
+      w.innerHTML = toolsHtml(); w.firstChild.setAttribute('data-tools', 'desk');
+      desk.parentNode.insertBefore(w, desk);
+    }
+    var mob = document.querySelector('[data-auth-slot="mobile"]');
+    if (mob && !document.querySelector('[data-tools="mob"]')) {
+      var m = document.createElement('div');
+      m.className = 'flex items-center gap-2 pb-gutter-sm';
+      m.innerHTML = toolsHtml(); m.firstChild.setAttribute('data-tools', 'mob');
+      mob.parentNode.insertBefore(m, mob);
+    }
+  }
+  function setTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    try { localStorage.setItem('mmc_theme', dark ? 'dark' : 'light'); } catch (e) {}
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
+      b.setAttribute('aria-pressed', dark);
+      var l = dark ? 'Chế độ sáng' : 'Chế độ tối';
+      b.setAttribute('title', l); b.setAttribute('aria-label', l);
+      b.querySelector('.material-symbols-outlined').textContent = dark ? 'light_mode' : 'dark_mode';
+    });
+  }
+  function setLang(code) {
+    if (window.MMC && MMC.i18n) MMC.i18n.set(code); else { try { localStorage.setItem('mmc_lang', code); } catch (e) {} location.reload(); return; }
+    document.querySelectorAll('[data-lang-wrap]').forEach(function (w) {
+      var tmp = document.createElement('div'); tmp.innerHTML = toolsHtml();
+      w.outerHTML = tmp.querySelector('[data-lang-wrap]').outerHTML;
+    });
+  }
+
+  // Tìm nhanh
+  var searchBox = null, searchItems = [], searchSel = 0, searchTimer = null, searchSeq = 0;
+  function searchLink(link) { return notiHref(link) || '#'; }
+  function localPages(q) {
+    var seen = {}, out = [];
+    document.querySelectorAll('aside nav a[href$=".html"], header nav a[href$=".html"], [data-nav-group] a[href$=".html"]').forEach(function (a) {
+      if (a.hidden || a.closest('[hidden]')) return;
+      var t = (a.textContent || '').replace(/\s+/g, ' ').trim(), h = a.getAttribute('href');
+      if (!t || seen[h]) return;
+      if (norm(t).indexOf(norm(q)) >= 0) { seen[h] = 1; out.push({ group: 'Trang', title: t, sub: '', href: h, kind: 'PAGE' }); }
+    });
+    [['Lịch chung', 'lich.html'], ['Thông báo', 'thong-bao.html'], ['Bảng tin cộng đồng', 'cong-dong.html'], ['Chat tổng', 'chat.html'], ['Thư viện tài liệu', 'thu-vien.html'],
+      ['Mentor 1-1', 'mentor.html'], ['Thử thách', 'thu-thach.html'], ['Khóa học mini', 'khoa-hoc.html'], ['Ứng tuyển vào cộng đồng', 'ung-tuyen.html']].forEach(function (p) {
+      if (!seen[p[1]] && norm(p[0]).indexOf(norm(q)) >= 0 && Auth.token()) { seen[p[1]] = 1; out.push({ group: 'Trang', title: p[0], sub: '', href: p[1], kind: 'PAGE' }); }
+    });
+    return out.slice(0, 8);
+  }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+  var KIND_ICON = { PAGE: 'web', MEMBER: 'badge', PROJECT: 'workspaces', EVENT: 'event', ARTICLE: 'article', POST: 'dynamic_feed', DOC: 'description', USER: 'person', CANDIDATE: 'school' };
+  function renderSearch() {
+    var list = searchBox.querySelector('[data-search-list]');
+    if (!searchItems.length) {
+      var q = searchBox.querySelector('input').value.trim();
+      list.innerHTML = '<li class="px-gutter-md py-gutter-lg text-center font-body text-body-sm text-light-on-surface-variant">' + (q.length < 2 ? 'Gõ ít nhất 2 ký tự: tên thành viên, dự án, sự kiện, bài viết, tài liệu, trang quản trị…' : 'Không tìm thấy kết quả cho “' + esc(q) + '”.') + '</li>';
+      return;
+    }
+    var last = null;
+    list.innerHTML = searchItems.map(function (it, i) {
+      var head = it.group !== last ? '<li role="presentation" class="px-gutter-md pt-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">' + esc(it.group) + '</li>' : '';
+      last = it.group;
+      return head + '<li role="option" id="srch-' + i + '" aria-selected="' + (i === searchSel) + '"><a href="' + esc(it.href) + '"' + (it.blank ? ' target="_blank" rel="noopener"' : '') + ' data-search-idx="' + i + '" class="flex items-center gap-gutter-sm px-gutter-md py-2 ' + (i === searchSel ? 'bg-light-surface-container' : 'hover:bg-light-surface-container-low') + '">' +
+        '<span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">' + (KIND_ICON[it.kind] || 'search') + '</span>' +
+        '<span class="flex flex-col min-w-0"><span class="font-label text-label-md text-light-on-surface truncate">' + esc(it.title) + '</span>' +
+        (it.sub ? '<span class="font-body text-body-sm text-light-on-surface-variant truncate">' + esc(it.sub) + '</span>' : '') + '</span></a></li>';
+    }).join('');
+    searchBox.querySelector('input').setAttribute('aria-activedescendant', 'srch-' + searchSel);
+    var cur = list.querySelector('[aria-selected="true"]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+  }
+  function runSearch(q) {
+    var seq = ++searchSeq;
+    var local = q.length >= 1 ? localPages(q) : [];
+    searchItems = local; searchSel = 0; renderSearch();
+    if (q.length < 2) return;
+    api.get('/api/search?q=' + encodeURIComponent(q), { redirectOn401: false }).then(function (d) {
+      if (seq !== searchSeq) return;
+      searchItems = local.concat(d.results.map(function (r) { return { group: r.group, title: r.title, sub: r.sub, href: searchLink(r.link), kind: r.kind, blank: !!notiTarget(r.link) }; }));
+      searchSel = 0; renderSearch();
+    }, function () {});
+  }
+  function openSearch() {
+    if (!searchBox) {
+      searchBox = document.createElement('div');
+      searchBox.className = 'mmc-overlay';
+      searchBox.hidden = true;
+      searchBox.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Tìm nhanh" class="mmc-dialog w-full max-w-xl rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg overflow-hidden">' +
+        '<div class="flex items-center gap-gutter-sm px-gutter-md border-b border-light-outline-variant"><span class="material-symbols-outlined text-[22px] text-light-on-surface-variant" aria-hidden="true">search</span>' +
+        '<label for="mmc-search-q" class="sr-only">Tìm nhanh</label><input id="mmc-search-q" type="search" role="combobox" aria-expanded="true" aria-controls="mmc-search-list" autocomplete="off" placeholder="Tìm thành viên, dự án, sự kiện, bài viết, tài liệu, trang…" class="flex-1 h-14 border-0 bg-transparent font-body text-body-lg text-light-on-surface focus:ring-0">' +
+        '<kbd class="hidden sm:inline font-label text-label-sm text-light-on-surface-variant border border-light-outline-variant rounded px-1.5">Esc</kbd></div>' +
+        '<ul id="mmc-search-list" role="listbox" data-search-list class="max-h-[60vh] overflow-y-auto py-1"></ul>' +
+        '<div class="px-gutter-md py-2 border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">↑ ↓ để chọn · Enter để mở · Ctrl+K mở lại bất cứ lúc nào</div></div>';
+      document.body.appendChild(searchBox);
+      var inp = searchBox.querySelector('input');
+      inp.addEventListener('input', function () { clearTimeout(searchTimer); var q = inp.value.trim(); searchTimer = setTimeout(function () { runSearch(q); }, 200); });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); if (searchItems.length) { searchSel = (searchSel + 1) % searchItems.length; renderSearch(); } }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (searchItems.length) { searchSel = (searchSel - 1 + searchItems.length) % searchItems.length; renderSearch(); } }
+        else if (e.key === 'Enter') { e.preventDefault(); var it = searchItems[searchSel]; if (it) { if (it.blank) window.open(it.href, '_blank', 'noopener'); else location.href = it.href; } }
+      });
+      searchBox.addEventListener('mousedown', function (e) { if (e.target === searchBox) closeSearch(); });
+    }
+    searchBox.hidden = false;
+    document.body.style.overflow = 'hidden';
+    var i = searchBox.querySelector('input'); i.value = ''; searchItems = []; renderSearch(); setTimeout(function () { i.focus(); }, 10);
+  }
+  function closeSearch() { if (searchBox) { searchBox.hidden = true; document.body.style.overflow = ''; } }
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openSearch(); return; }
+    if (e.key === 'Escape') { closeSearch(); document.querySelectorAll('[data-lang-panel]').forEach(function (p) { p.hidden = true; }); }
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-search-open]')) { openSearch(); return; }
+    if (e.target.closest('[data-theme-toggle]')) { setTheme(!isDark()); return; }
+    var lt = e.target.closest('[data-lang-toggle]');
+    if (lt) {
+      var p = lt.parentNode.querySelector('[data-lang-panel]'), open = p.hidden;
+      document.querySelectorAll('[data-lang-panel]').forEach(function (x) { x.hidden = true; });
+      p.hidden = !open; lt.setAttribute('aria-expanded', open);
+      return;
+    }
+    var lb = e.target.closest('[data-lang]');
+    if (lb) { setLang(lb.getAttribute('data-lang')); return; }
+    if (!e.target.closest('[data-lang-wrap]')) document.querySelectorAll('[data-lang-panel]').forEach(function (x) { x.hidden = true; });
+  });
+
+  // ---------------- Nút chia sẻ (Facebook, Zalo qua sao chép, chia sẻ của điện thoại) ----------------
+  function shareHtml(kind, slug) {
+    var base = ((window.MMC_CONFIG && MMC_CONFIG.API_BASE) || location.origin);
+    var shareUrl = base + '/share/' + kind + '/' + encodeURIComponent(slug);
+    return '<div class="flex flex-wrap gap-gutter-xs" data-share="' + esc(shareUrl) + '">' +
+      '<button type="button" data-share-native class="inline-flex items-center gap-1.5 h-10 px-gutter-sm rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>Chia sẻ</button>' +
+      '<a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl) + '" class="inline-flex items-center gap-1.5 h-10 px-gutter-sm rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low">Facebook</a>' +
+      '<button type="button" data-share-copy class="inline-flex items-center gap-1.5 h-10 px-gutter-sm rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">link</span>Sao chép liên kết (dán vào Zalo)</button></div>';
+  }
+  window.MMC = window.MMC || {}; MMC.shareHtml = shareHtml;
+  document.addEventListener('click', function (e) {
+    var w = e.target.closest('[data-share]'); if (!w) return;
+    var url = w.getAttribute('data-share');
+    if (e.target.closest('[data-share-copy]')) {
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { ui.toast('Đã sao chép liên kết, dán vào Zalo hoặc Messenger để chia sẻ'); }, function () { prompt('Sao chép liên kết:', url); });
+    } else if (e.target.closest('[data-share-native]')) {
+      if (navigator.share) navigator.share({ title: document.title, url: url }).catch(function () {});
+      else (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { ui.toast('Đã sao chép liên kết'); }, function () {});
+    }
+  });
+
+
   // ---------------- Văn bản có @nhắc tên và đường dẫn ----------------
   function richText(text) {
-    var prefix = /\/admin\//.test(location.pathname) ? '../' : '';
+    var prefix = '';   // trang quản trị có bản ho-so.html riêng nên giữ đường dẫn tương đối
     return esc(text)
       .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer nofollow" class="underline break-all">$1</a>')
       .replace(/(^|[^\w@\/])@([a-z0-9_.]{4,30})/gi, function (m, pre, u) {
@@ -682,7 +981,7 @@
     initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
     INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, attachMention: attachMention,
-    mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, bellHtml: bellHtml,
+    mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, twoFactorModal: twoFactorModal, bellHtml: bellHtml, openSearch: openSearch, setTheme: setTheme, noti: { itemHtml: notiItemHtml, markRead: markRead, setCount: setBellCount, catLabel: NOTI_CAT_LABEL, ding: ding },
     initialsHtml: function (name, cls) {
       return '<span class="' + esc(cls) + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" aria-label="' + esc(name) + '">' + esc(initials(name)) + '</span>';
     },
@@ -699,6 +998,7 @@
   initPasswordToggles();
   initGlobalClicks();
   renderAuthSlots();
+  if (!/\/admin\//.test(location.pathname)) mountTools();
   initBell();
   // Mục chỉ dành cho Admin/Leader (vd "Không gian Leader" trong khu cộng đồng); máy chủ vẫn kiểm tra quyền.
   document.querySelectorAll('[data-staff-only]').forEach(function (el) { el.hidden = !MMC.Auth.isStaff(); });

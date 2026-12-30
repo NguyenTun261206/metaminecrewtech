@@ -52,15 +52,21 @@ public final class MediaController {
             throw new ApiException(429, "Bạn đã tải quá nhiều ảnh hôm nay");
         }
         String name = ctx.maxLen("fileName", "Tên tệp", 200);
-        long id = Database.insert("INSERT INTO media(mime, data, size_bytes, file_name, purpose, uploaded_by) VALUES (?,?,?,?,?,?)",
-                mime, data, data.length, name, purpose, u.id());
+        // Có cấu hình Cloudinary thì lưu ngoài để database không bị đầy; lỗi thì lưu vào database như cũ
+        String ext = vn.metamindcrew.service.StorageService.upload(data, mime, "image", name);
+        long id = Database.insert("INSERT INTO media(mime, data, size_bytes, file_name, purpose, uploaded_by, external_url) VALUES (?,?,?,?,?,?,?)",
+                mime, ext == null ? data : null, data.length, name, purpose, u.id(), ext);
         ctx.status = 201;
         return Map.of("id", id, "url", "/api/media/" + id, "size", data.length, "mime", mime);
     }
 
     static Object serve(Ctx ctx) {
-        Map<String, Object> m = Database.queryOne("SELECT mime, data FROM media WHERE id = ?", ctx.idParam());
+        Map<String, Object> m = Database.queryOne("SELECT mime, data, external_url FROM media WHERE id = ?", ctx.idParam());
         if (m == null) throw ApiException.notFound("ảnh");
+        if (m.get("externalUrl") != null) {
+            ctx.status = 302;
+            return new HttpApp.RawResponse("text/plain", new byte[0], Map.of("Location", (String) m.get("externalUrl"), "Cache-Control", "public, max-age=86400"));
+        }
         return new HttpApp.RawResponse((String) m.get("mime"), (byte[]) m.get("data"), Map.of(
                 "Cache-Control", "public, max-age=31536000, immutable",
                 "X-Content-Type-Options", "nosniff",

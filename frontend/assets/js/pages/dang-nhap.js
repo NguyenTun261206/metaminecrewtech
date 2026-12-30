@@ -36,7 +36,7 @@
     if (agree && !agree.checked) return show('Bạn cần đồng ý với Điều khoản sử dụng trước khi đăng nhập.', true);
     var btn = form.querySelector('button[type=submit]');
     btn.disabled = true;
-    MMC.api.post('/api/auth/login', { username: username, password: password }, { auth: false }).then(function (session) {
+    MMC.api.post('/api/auth/login', { username: username, password: password }, { auth: false }).then(function (r) { return r.need2fa ? ask2fa(r.ticket) : r; }).then(function (session) {
       MMC.Auth.save(session, true);
       show('Đăng nhập thành công. Đang chuyển bạn vào không gian làm việc cộng đồng.', false);
       var go = function () { location.href = destination(session.user); };
@@ -64,7 +64,7 @@
       google.accounts.id.initialize({
         client_id: cfg.googleClientId,
         callback: function (resp) {
-          MMC.api.post('/api/auth/google', { credential: resp.credential }, { auth: false }).then(function (session) {
+          MMC.api.post('/api/auth/google', { credential: resp.credential }, { auth: false }).then(function (r) { return r.need2fa ? ask2fa(r.ticket) : r; }).then(function (session) {
             MMC.Auth.save(session, true);
             show('Đăng nhập Google thành công. Đang chuyển trang…', false);
             setTimeout(function () { location.href = destination(session.user); }, 600);
@@ -75,6 +75,24 @@
     };
     document.head.appendChild(s);
   });
+
+  /** Xác thực 2 lớp: nhập mã 6 số từ ứng dụng (hoặc mã dự phòng). Trả Promise phiên đăng nhập. */
+  function ask2fa(ticket) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var m = MMC.ui.modal({
+        title: 'Xác thực 2 lớp', submitLabel: 'Xác nhận',
+        description: 'Mở ứng dụng Google Authenticator (hoặc ứng dụng xác thực bạn đã cài) và nhập mã 6 số của Meta-mind-crew. Mất điện thoại? Dùng một mã dự phòng.',
+        fields: [{ name: 'code', label: 'Mã xác thực', required: true, placeholder: '123456' }],
+        onSubmit: function (v) {
+          return MMC.api.post('/api/auth/2fa/verify', { ticket: ticket, code: v.code }, { auth: false }).then(function (s) { done = true; resolve(s); });
+        }
+      });
+      var inp = m.el.querySelector('input'); if (inp) { inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('autocomplete', 'one-time-code'); }
+      var obs = new MutationObserver(function () { if (!document.body.contains(m.el)) { obs.disconnect(); if (!done) reject(new Error('Bạn chưa nhập mã xác thực 2 lớp')); } });
+      obs.observe(document.body, { childList: true });
+    });
+  }
 
   /** Bắt buộc đổi mật khẩu tạm do Admin cấp. */
   function changePassword(current, finish) {

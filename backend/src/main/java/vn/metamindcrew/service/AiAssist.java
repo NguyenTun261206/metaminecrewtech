@@ -53,13 +53,27 @@ public final class AiAssist {
 
     // ===================== Kiểm duyệt =====================
 
+    /** Từ ngữ thô tục: danh sách sẵn + từ khóa cấm Admin tự thêm (Điều khiển hệ thống › community_banned_words). */
+    public static boolean bad(String text) {
+        if (text == null || text.isEmpty()) return false;
+        if (BAD.matcher(text).find()) return true;
+        String extra = SettingsService.text("community_banned_words", "");
+        if (extra == null || extra.isBlank()) return false;
+        String low = text.toLowerCase(java.util.Locale.ROOT);
+        for (String w : extra.split("[,\\n]")) {
+            String t = w.trim().toLowerCase(java.util.Locale.ROOT);
+            if (t.length() >= 2 && Pattern.compile("(?iuU)(?<![\\p{L}\\p{N}])" + Pattern.quote(t) + "(?![\\p{L}\\p{N}])").matcher(low).find()) return true;
+        }
+        return false;
+    }
+
     public static final Pattern BAD = Pattern.compile("(?iuU)\\b(đm|đmm|vcl|vkl|clgt|địt|đụ|lồn|buồi|cặc|đĩ|óc chó|thằng ngu|con ngu|ngu như)\\b");
     static final Pattern SPAM = Pattern.compile("(?iuU)(kiếm tiền online|việc nhẹ lương cao|vay tiền nhanh|cá độ|casino|nhà cái|tài xỉu|đánh bạc|18\\+|sex|bán tài khoản|hack\\s*(fb|facebook|zalo))");
 
     /** Trả lý do nếu nội dung có dấu hiệu vi phạm, null nếu ổn. Luật cứng trước, AI sau (nếu bật). */
     public static String moderate(String title, String body, AuthUser u) {
         String all = (title == null ? "" : title + "\n") + (body == null ? "" : body);
-        if (BAD.matcher(all).find()) return "Có từ ngữ thô tục";
+        if (bad(all)) return "Có từ ngữ thô tục hoặc từ khóa cấm";
         if (SPAM.matcher(all).find()) return "Có dấu hiệu quảng cáo, lừa đảo hoặc cờ bạc";
         long links = Pattern.compile("https?://").matcher(all).results().count();
         if (links > 4) return "Chứa quá nhiều đường dẫn";

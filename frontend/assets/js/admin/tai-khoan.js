@@ -144,6 +144,7 @@
         btn('setpw', 'Đặt mật khẩu cụ thể') +
         (x.tempLocked ? btn('clear', 'Gỡ tạm khóa đăng nhập', A.BTN_SM_ACCENT) : '') +
         btn('logoutall', 'Đăng xuất mọi thiết bị' + (x.sessions ? ' (' + x.sessions + ')' : '')) +
+        (x.totpEnabled ? btn('reset2fa', 'Tắt xác thực 2 lớp (mất điện thoại)') : '') +
         (x.role === 'MEMBER' && A.can('LEADER_MANAGEMENT') ? btn('promote', 'Nâng lên Leader', A.BTN_SM_ACCENT) : '') +
         (x.id !== A.user.id ? btn('delete', 'Xóa tài khoản', A.BTN_SM_DANGER) : '') + '</div>' : '';
       var logs = (x.recentLogs || []).length ? '<ul class="flex flex-col gap-1 max-h-48 overflow-y-auto">' + x.recentLogs.map(function (l) {
@@ -159,6 +160,9 @@
         else if (act === 'clear') A.action(b, api.post(path + '/clear-lockout'), 'Đã gỡ tạm khóa').then(function () { m.close(); done(); });
         else if (act === 'logoutall') A.action(b, api.post(path + '/logout-all'), function (r) { return 'Đã đăng xuất khỏi ' + r.sessions + ' thiết bị'; }).then(function () { m.close(); done(); });
         else if (act === 'delete') { m.close(); remove(x, done); }
+        else if (act === 'reset2fa') ui.confirm('Tắt xác thực 2 lớp của ' + x.fullName + '?', 'Chỉ làm khi đã xác minh đúng người (gọi điện, gặp trực tiếp). Người dùng nên bật lại ngay sau khi đăng nhập.', 'Tắt').then(function (ok) {
+          if (ok) A.action(b, api.post(path + '/2fa/reset', {}), 'Đã tắt xác thực 2 lớp').then(function () { m.close(); done(); });
+        });
       });
     }, function (e) { ui.toast(e.message, 'error'); });
   }

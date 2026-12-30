@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /tai-khoan.html
+Sitemap: https://duannguyentuan.id.vn/sitemap.xml
+Sitemap: https://metamindcrew-api.onrender.com/api/public/sitemap.xml

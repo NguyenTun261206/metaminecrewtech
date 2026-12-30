@@ -115,6 +115,16 @@
 
   A.ready.then(function () {
     if (A.denied) return;
+    // Xuất toàn bộ dữ liệu ra Excel (mỗi loại một tệp, gói trong .zip)
+    if (A.can('STAFF_MANAGEMENT')) {
+      var main = document.getElementById('backups-list').closest('section');
+      var ex = document.createElement('section');
+      ex.className = 'p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-wrap items-center justify-between gap-gutter-md';
+      ex.innerHTML = '<div class="flex flex-col gap-gutter-xs"><h2 class="font-title text-title-lg">Xuất toàn bộ dữ liệu ra Excel</h2><p class="font-body text-body-sm text-light-on-surface-variant">Tài khoản, hồ sơ, dự án, sự kiện và đăng ký, bài báo, thí sinh, nhóm, đơn ứng tuyển, chứng nhận. Mỗi loại một tệp .xlsx trong một gói .zip. Có thông tin cá nhân, chỉ dùng nội bộ.</p></div>' +
+        '<button type="button" id="export-all" class="inline-flex items-center gap-2 h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>Tải gói Excel</button>';
+      main.parentNode.insertBefore(ex, main);
+      document.getElementById('export-all').addEventListener('click', function () { A.download(this, '/api/admin/export/all', undefined, 'meta-mind-crew-du-lieu.zip'); });
+    }
     var hint = document.getElementById('backups-list').closest('section').querySelector('p');
     if (hint) hint.textContent = 'Bản sao lưu toàn bộ dữ liệu (giữ 14 bản gần nhất) và lịch sử thay đổi từng hồ sơ, dự án, bài báo, sự kiện, thí sinh, cấu hình';
     if (A.can('BACKUP')) { if (A.can('REVISION_RESTORE')) histTabs(); ui.load('backups-list', loadBackups); }

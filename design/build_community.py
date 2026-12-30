@@ -6,6 +6,9 @@ Dựng trên cùng khung trang của build_member.py (header, footer, phông ch�
 SUB_ITEMS = [("cong-dong", "cong-dong.html", "forum", "Bảng tin chia sẻ", False),
              ("chat", "chat.html", "chat", "Chat tổng", False),
              ("thu-vien", "thu-vien.html", "menu_book", "Thư viện tài liệu", False),
+             ("mentor", "mentor.html", "co_present", "Mentor 1-1", False),
+             ("thu-thach", "thu-thach.html", "emoji_events", "Thử thách", False),
+             ("khoa-hoc", "khoa-hoc.html", "school", "Khóa học mini", False),
              ("khong-gian-leader", "admin/khong-gian-leader.html", "shield_person", "Không gian Leader", True)]
 
 
@@ -169,6 +172,19 @@ def leader_admin_main():
         </div>""" % {"input": INPUT, "card": CARD})
 
 
+def admin_main(key):
+    """Bản đặt trong khung quản trị: bỏ thanh khu cộng đồng, tiêu đề lớn đổi thành h2 (trang quản trị đã có h1)."""
+    main = {"cong-dong": COMMUNITY_MAIN, "chat": CHAT_MAIN, "thu-vien": LIBRARY_MAIN, "ho-so": PROFILE_MAIN, "thong-bao": NOTI_MAIN, "lich": CALENDAR_MAIN,
+            "mentor": MENTOR_MAIN, "thu-thach": CHALLENGE_MAIN, "khoa-hoc": COURSE_MAIN}[key]
+    if "</nav>" in main.split("<section", 1)[0]:
+        main = main[main.find("</nav>") + len("</nav>"):]
+    main = main.replace("<h1 ", "<h2 ").replace("</h1>", "</h2>")
+    # Khung quản trị đã có lề và độ rộng: bỏ lề, nền của các section
+    main = main.replace("max-w-7xl mx-auto px-gutter-md md:px-gutter-xl", "w-full").replace("max-w-5xl mx-auto px-gutter-md md:px-gutter-xl", "w-full max-w-5xl")
+    main = main.replace("py-8 md:py-10 bg-light-surface-container-low", "").replace("py-6 md:py-8 bg-light-surface-container-low", "").replace("py-8 md:py-10 border-b border-light-outline-variant", "pb-gutter-md")
+    return main
+
+
 PROFILE_MAIN = subnav("") + """
       <section class="py-8 md:py-10 bg-light-surface-container-low">
         <div id="profile-app" class="max-w-5xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-lg">
@@ -211,10 +227,184 @@ RESET_MAIN = """
         </div>
       </section>"""
 
+NOTI_MAIN = """
+      <section class="py-8 md:py-10 border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Thông báo</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Mọi thông báo của bạn ở một chỗ. Bấm vào thông báo để mở đúng nơi cần xử lý.</p>
+          </div>
+          <div role="tablist" aria-label="Thông báo" class="inline-flex rounded border border-light-outline-variant overflow-hidden">
+            <button type="button" role="tab" id="noti-tab-list" data-noti-view="list" aria-selected="true" class="px-gutter-md h-11 font-label text-label-md">Thông báo</button>
+            <button type="button" role="tab" id="noti-tab-settings" data-noti-view="settings" aria-selected="false" class="px-gutter-md h-11 font-label text-label-md border-l border-light-outline-variant">Cài đặt thông báo</button>
+          </div>
+        </div>
+      </section>
+      <section class="py-8 md:py-10 bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl">
+          <div id="noti-view-list" role="tabpanel" aria-labelledby="noti-tab-list" class="flex flex-wrap gap-gutter-lg items-start">
+            <div class="flex-[999_1_560px] min-w-0 rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant">
+                <div id="noti-filters" role="group" aria-label="Lọc theo trạng thái" class="flex flex-wrap gap-gutter-xs"></div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <form id="noti-search" role="search"><label for="noti-q" class="sr-only">Tìm trong thông báo</label>
+                    <input id="noti-q" type="search" placeholder="Tìm trong thông báo…" class="w-56 %(input)s"></form>
+                  <button type="button" id="noti-readall" class="inline-flex items-center gap-1 px-gutter-sm h-10 rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">done_all</span>Đọc hết</button>
+                  <button type="button" id="noti-clear" class="inline-flex items-center gap-1 px-gutter-sm h-10 rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete_sweep</span>Xóa đã đọc</button>
+                </div>
+              </div>
+              <div id="noti-list"><p data-loading class="px-gutter-md py-gutter-md font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>
+              <div id="noti-more" class="flex justify-center p-gutter-sm"></div>
+            </div>
+            <aside class="flex-[1_1_280px] max-w-full lg:max-w-[360px] flex flex-col gap-gutter-md">
+              <section class="%(card)s">
+                <h2 class="font-title text-title-lg text-light-on-surface">Lọc theo loại</h2>
+                <div id="noti-cats" class="flex flex-col gap-1"></div>
+              </section>
+              <section class="%(card)s bg-light-surface-container-low">
+                <h2 class="font-title text-title-lg text-light-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">smart_toy</span>Tóm tắt hôm nay</h2>
+                <ul id="noti-summary" class="flex flex-col gap-1 font-body text-body-sm text-light-on-surface"><li class="text-light-on-surface-variant">Đang tải…</li></ul>
+              </section>
+            </aside>
+          </div>
+          <div id="noti-view-settings" role="tabpanel" aria-labelledby="noti-tab-settings" hidden class="flex flex-wrap gap-gutter-lg items-start">
+            <div class="flex-[999_1_560px] min-w-0 rounded-md border border-light-outline-variant bg-light-surface-container-lowest overflow-x-auto">
+              <div id="pref-table"><p data-loading class="px-gutter-md py-gutter-md font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>
+            </div>
+            <aside class="flex-[1_1_300px] max-w-full lg:max-w-[380px] flex flex-col gap-gutter-md">
+              <section class="%(card)s">
+                <h2 class="font-title text-title-lg text-light-on-surface">Giờ yên lặng</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Không gửi email, không phát âm thanh trong khung giờ này. Thông báo vẫn nằm trong chuông.</p>
+                <div class="flex flex-wrap gap-gutter-sm">
+                  <label class="flex flex-col gap-1 font-label text-label-sm text-light-on-surface-variant">Từ<input id="quiet-from" type="time" class="%(input)s"></label>
+                  <label class="flex flex-col gap-1 font-label text-label-sm text-light-on-surface-variant">Đến<input id="quiet-to" type="time" class="%(input)s"></label>
+                </div>
+                <button type="button" id="quiet-clear" class="self-start font-label text-label-sm text-light-secondary hover:underline">Tắt giờ yên lặng</button>
+              </section>
+              <section class="%(card)s">
+                <h2 class="font-title text-title-lg text-light-on-surface">Gom email</h2>
+                <div id="digest-opts" role="radiogroup" aria-label="Cách gửi email" class="flex flex-col gap-gutter-xs"></div>
+                <p id="mail-note" class="font-body text-body-sm text-light-on-surface-variant"></p>
+              </section>
+              <section class="%(card)s bg-light-surface-container-low">
+                <h2 class="font-title text-title-lg text-light-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">shield_lock</span>Luôn bật, không tắt được</h2>
+                <p class="font-body text-body-sm text-light-on-surface">Đăng nhập từ thiết bị lạ, đổi mật khẩu, tài khoản được mở khóa hoặc đổi quyền.</p>
+              </section>
+              <div class="flex flex-wrap gap-gutter-sm">
+                <button type="button" id="pref-save" class="flex-1 inline-flex items-center justify-center gap-2 h-12 px-gutter-lg rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">Lưu cài đặt</button>
+                <button type="button" id="pref-test" class="inline-flex items-center justify-center gap-2 h-12 px-gutter-md rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>Nghe thử</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>""" % {"input": INPUT, "card": CARD}
+
+CALENDAR_MAIN = """
+      <section class="py-8 md:py-10 border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Lịch chung</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Sự kiện, hạn việc được giao, buổi điểm danh và lịch hẹn ở một chỗ. Thêm vào Google Calendar để nhận nhắc trên điện thoại.</p>
+          </div>
+          <div class="flex flex-wrap gap-gutter-xs">
+            <button type="button" id="cal-subscribe" class="inline-flex items-center gap-2 h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_available</span>Thêm vào Google Calendar</button>
+            <button type="button" id="cal-download" class="inline-flex items-center gap-2 h-11 px-gutter-md rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>Tải tệp .ics</button>
+          </div>
+        </div>
+      </section>
+      <section class="py-8 md:py-10 bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" id="cal-prev" aria-label="Tháng trước" class="w-11 h-11 inline-flex items-center justify-center rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+              <h2 id="cal-title" class="min-w-[11rem] text-center font-title text-title-lg text-light-on-surface" aria-live="polite"></h2>
+              <button type="button" id="cal-next" aria-label="Tháng sau" class="w-11 h-11 inline-flex items-center justify-center rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+              <button type="button" id="cal-today" class="h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md hover:bg-light-surface-container-low">Hôm nay</button>
+            </div>
+            <div id="cal-filters" role="group" aria-label="Loại lịch" class="flex flex-wrap gap-gutter-xs"></div>
+          </div>
+          <div class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden">
+            <div class="hidden md:grid grid-cols-7 border-b border-light-outline-variant" aria-hidden="true">
+              <span class="py-2 text-center font-label text-label-sm text-light-on-surface-variant">T2</span><span class="py-2 text-center font-label text-label-sm text-light-on-surface-variant">T3</span><span class="py-2 text-center font-label text-label-sm text-light-on-surface-variant">T4</span><span class="py-2 text-center font-label text-label-sm text-light-on-surface-variant">T5</span><span class="py-2 text-center font-label text-label-sm text-light-on-surface-variant">T6</span><span class="py-2 text-center font-label text-label-sm text-light-on-surface-variant">T7</span><span class="py-2 text-center font-label text-label-sm text-light-on-surface-variant">CN</span>
+            </div>
+            <div id="cal-grid" class="hidden md:grid grid-cols-7"></div>
+            <ul id="cal-list" class="md:hidden divide-y divide-light-outline-variant"></ul>
+          </div>
+          <p id="cal-empty" hidden class="font-body text-body-sm text-light-on-surface-variant"></p>
+        </div>
+      </section>"""
+
+CERT_MAIN = """
+      <section class="py-8 md:py-12 bg-light-surface-container-low min-h-[60vh]">
+        <div class="max-w-4xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm" data-no-print>
+            <h1 class="font-headline text-headline-md text-light-on-surface">Giấy chứng nhận</h1>
+            <div class="flex flex-wrap gap-gutter-xs">
+              <form id="cert-form" class="flex gap-gutter-xs"><label for="cert-code" class="sr-only">Mã chứng nhận</label>
+                <input id="cert-code" placeholder="Nhập mã, ví dụ MMC-ABCD-1234" class="h-11 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md w-64">
+                <button class="h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md hover:bg-light-surface-container">Kiểm tra</button></form>
+              <button type="button" id="cert-print" hidden class="inline-flex items-center gap-2 h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">picture_as_pdf</span>In / Lưu PDF</button>
+            </div>
+          </div>
+          <div id="cert-app"><p class="font-body text-body-md text-light-on-surface-variant">Nhập mã in trên giấy chứng nhận để kiểm tra.</p></div>
+        </div>
+      </section>"""
+
+
+def simple_page(key, title, desc, actions=""):
+    """Khung trang đơn giản: tiêu đề + mô tả + nút, thân trang do JS dựng (#<key>-app)."""
+    return subnav(key) + """
+      <section class="py-8 md:py-10 border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">%s</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant max-w-prose">%s</p>
+          </div>
+          <div class="flex flex-wrap gap-gutter-xs">%s</div>
+        </div>
+      </section>
+      <section class="py-8 md:py-10 bg-light-surface-container-low">
+        <div id="%s-app" class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-lg">
+          <p data-loading class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p>
+        </div>
+      </section>""" % (title, desc, actions, key)
+
+BTN_P = 'class="inline-flex items-center gap-2 h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container"'
+MENTOR_MAIN = simple_page("mentor", "Mentor 1-1", "Đặt lịch hỏi riêng anh chị đi trước về học tập, dự án, thực tập. Bạn cũng có thể đăng ký làm mentor.",
+                          '<button type="button" id="mentor-become" ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">volunteer_activism</span>Đăng ký làm mentor</button>')
+CHALLENGE_MAIN = simple_page("thu-thach", "Thử thách", "Leader ra đề, bạn nộp bài trước hạn, được chấm điểm và lên bảng xếp hạng.",
+                             '<button type="button" id="challenge-new" hidden data-staff-only ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Ra thử thách mới</button>')
+COURSE_MAIN = simple_page("khoa-hoc", "Khóa học mini", "Chuỗi bài học ngắn có câu hỏi kiểm tra. Học xong toàn bộ được cấp giấy chứng nhận.",
+                          '<button type="button" id="course-new" hidden data-staff-only ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Tạo khóa học</button>')
+
+DETAIL_MAIN = """
+      <div id="%s-app" class="min-h-[60vh]"><p data-loading class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-xl font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>"""
+
+APPLY_MAIN = """
+      <section class="py-8 md:py-12 bg-light-surface-container-low min-h-[70vh]">
+        <div class="max-w-3xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Ứng tuyển vào Meta-mind-crew</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">3 bước, khoảng 5 phút. Ban điều phối xem đơn và trả lời qua email. Được duyệt, bạn nhận tài khoản và được xếp vào nhóm phù hợp.</p>
+          </div>
+          <ol id="apply-steps" class="grid grid-cols-3 gap-gutter-xs" aria-label="Các bước"></ol>
+          <form id="apply-form" novalidate class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"></form>
+        </div>
+      </section>"""
+
 PAGES = {
     "ho-so.html": ("Hồ sơ thành viên — Meta-mind-crew", "cong-dong", PROFILE_MAIN, "ho-so"),
     "thu-vien.html": ("Thư viện tài liệu — Meta-mind-crew", "cong-dong", LIBRARY_MAIN, "thu-vien"),
     "quen-mat-khau.html": ("Quên mật khẩu — Meta-mind-crew", None, RESET_MAIN, "quen-mat-khau"),
     "cong-dong.html": ("Cộng đồng — Meta-mind-crew", "cong-dong", COMMUNITY_MAIN, "cong-dong"),
     "chat.html": ("Chat tổng — Meta-mind-crew", "cong-dong", CHAT_MAIN, "chat"),
+    "thong-bao.html": ("Thông báo — Meta-mind-crew", None, NOTI_MAIN, "thong-bao"),
+    "lich.html": ("Lịch chung — Meta-mind-crew", None, CALENDAR_MAIN, "lich"),
+    "chung-nhan.html": ("Giấy chứng nhận — Meta-mind-crew", None, CERT_MAIN, "chung-nhan"),
+    "mentor.html": ("Mentor 1-1 — Meta-mind-crew", "cong-dong", MENTOR_MAIN, "mentor"),
+    "thu-thach.html": ("Thử thách — Meta-mind-crew", "cong-dong", CHALLENGE_MAIN, "thu-thach"),
+    "khoa-hoc.html": ("Khóa học mini — Meta-mind-crew", "cong-dong", COURSE_MAIN, "khoa-hoc"),
+    "du-an-chi-tiet.html": ("Dự án — Meta-mind-crew", "du-an", DETAIL_MAIN % "project", "du-an-chi-tiet"),
+    "thanh-vien-chi-tiet.html": ("Thành viên — Meta-mind-crew", "gioi-thieu", DETAIL_MAIN % "member", "thanh-vien-chi-tiet"),
+    "ung-tuyen.html": ("Ứng tuyển — Meta-mind-crew", None, APPLY_MAIN, "ung-tuyen"),
 }

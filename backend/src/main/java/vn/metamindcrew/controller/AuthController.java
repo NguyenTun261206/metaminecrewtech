@@ -22,7 +22,7 @@ public final class AuthController {
     /** Băm giả để thời gian trả lời như nhau dù tên đăng nhập có tồn tại hay không. */
     private static final String DUMMY_HASH = PasswordHasher.hash("mmc-dummy-password-1");
 
-    static final String USER_FIELDS = "id, full_name, username, email, role, status, school, major, title, permissions, avatar_url, " +
+    static final String USER_FIELDS = "id, full_name, username, email, role, status, school, major, title, permissions, avatar_url, lang, " +
             "must_change_pw, last_login_at, password_changed_at, locked_until, created_at";
 
     private AuthController() {}
@@ -114,7 +114,7 @@ public final class AuthController {
         }
         Database.update("UPDATE users SET last_login_at = NOW(), failed_login_attempts = 0, locked_until = NULL WHERE id = ?", id);
         AuditService.security(id, name, "LOGIN_SUCCESS", "Đăng nhập @" + u.get("username"), ctx.clientIp(), null);
-        return session(id, ctx);
+        return TwoFactorController.loginOrChallenge(id, ctx);
     }
 
     static Map<String, Object> session(long userId, Ctx ctx) {
@@ -142,7 +142,7 @@ public final class AuthController {
         AuthUser u = ctx.requireUser();
         Map<String, Object> user = userJson(u.id());
         if (user == null) throw ApiException.unauthorized();
-        return Map.of("user", user, "permissions", Permissions.of(u.role()));
+        return Map.of("user", user, "permissions", Permissions.ofUser(u));
     }
 
     /** Thành viên tự cập nhật thông tin cơ bản của mình. */
@@ -177,6 +177,8 @@ public final class AuthController {
                 PasswordHasher.hash(next), u.id());
         int others = SessionService.removeAllForUser(u.id(), ctx.token);
         AuditService.action(ctx, "PASSWORD_CHANGE", "USER", u.id(), Map.of("otherSessions", others), "Tự đổi mật khẩu tài khoản @" + u.username());
+        vn.metamindcrew.service.NotificationService.notify(u.id(), "SECURITY", "Mật khẩu tài khoản vừa được đổi",
+                "Nếu không phải bạn đổi, hãy liên hệ Admin ngay.", null, null);
         return Map.of("ok", true, "message", "Đã đổi mật khẩu" + (others > 0 ? ", đã đăng xuất " + others + " thiết bị khác" : ""));
     }
 }

@@ -40,6 +40,7 @@
       '<input id="post-title" maxlength="160" placeholder="Tiêu đề, ví dụ: 5 điều mình rút ra sau kỳ thực tập" class="' + ui.INPUT_CLS + '">' +
       '<label for="post-body" class="sr-only">Nội dung</label>' +
       '<textarea id="post-body" rows="4" maxlength="10000" placeholder="Viết kinh nghiệm, câu hỏi hoặc lời mời tham gia dự án…" class="' + ui.INPUT_CLS + '"></textarea>' +
+      '<label for="post-hashtags" class="sr-only">Thẻ chủ đề</label><input id="post-hashtags" maxlength="140" placeholder="Thẻ, cách nhau dấu phẩy (tối đa 5): sql, python, hoc-bong" class="' + ui.INPUT_CLS + '">' +
       '<div id="post-image" class="flex items-center gap-gutter-sm"></div>' +
       '<div class="flex flex-wrap items-center justify-between gap-gutter-sm">' +
       '<div role="group" aria-label="Chủ đề bài viết" class="flex flex-wrap gap-gutter-xs" id="compose-tags"></div>' +
@@ -104,6 +105,7 @@
       statusNote(p) +
       '<h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">' + esc(p.title) + '</h2>' +
       '<p data-body class="font-body text-body-md text-light-on-surface whitespace-pre-line break-words">' + ui.richText(body) + '</p>' +
+      (p.tags ? '<div class="flex flex-wrap gap-1">' + p.tags.split(',').map(function (t) { return '<button type="button" data-hashtag="' + esc(t) + '" class="px-2 py-0.5 rounded-full border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-secondary hover:border-light-secondary" data-no-i18n>#' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
       (long ? '<button type="button" data-expand="' + p.id + '" class="self-start font-label text-label-md text-light-primary hover:underline">Xem thêm</button>' : '') +
       (p.imageUrl ? '<img src="' + esc(ui.mediaUrl(p.imageUrl)) + '" alt="Ảnh trong bài: ' + esc(p.title) + '" loading="lazy" class="max-h-96 w-full object-contain rounded border border-light-outline-variant bg-light-surface-container-low">' : '') +
       '<div data-ai-box="' + p.id + '" hidden class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs"></div>' +
@@ -123,7 +125,7 @@
   function findPost(id) { return state.posts.filter(function (p) { return String(p.id) === String(id); })[0]; }
 
   function load(append) {
-    var qs = '?page=' + state.page + '&limit=10' + (state.tag === 'UNSOLVED' ? '&unsolved=1' : state.tag !== 'ALL' ? '&tag=' + state.tag : '') +
+    var qs = '?page=' + state.page + '&limit=10' + (state.hashtag ? '&t=' + encodeURIComponent(state.hashtag) : '') + (state.tag === 'UNSOLVED' ? '&unsolved=1' : state.tag !== 'ALL' ? '&tag=' + state.tag : '') +
       (state.view !== 'all' ? '&view=' + state.view : '') + (state.q ? '&q=' + encodeURIComponent(state.q) : '');
     return api.get('/api/community/posts' + qs).then(function (d) {
       state.pages = d.pages;
@@ -160,7 +162,12 @@
         var av = c.isBot ? '<span class="w-8 h-8 shrink-0 rounded-full bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-primary">' + icon('smart_toy') + '</span>'
           : ui.avatar(c.authorAvatar, c.authorName, 'w-8 h-8 rounded-full object-cover border border-light-outline-variant shrink-0');
         var name = c.isBot ? esc(c.authorName) : '<a href="ho-so.html?u=' + esc(c.authorUsername) + '" class="hover:underline">' + esc(c.authorName) + '</a>';
-        return '<li class="flex gap-gutter-sm">' + av +
+        var vote = d.canVote && !c.mine && !c.isBot ? '<span class="flex flex-col items-center shrink-0" role="group" aria-label="Bình chọn câu trả lời">' +
+          '<button type="button" data-vote="' + c.id + '" data-v="' + (c.myVote === 1 ? 0 : 1) + '" data-post="' + id + '" aria-pressed="' + (c.myVote === 1) + '" aria-label="Hữu ích" class="w-7 h-7 rounded ' + (c.myVote === 1 ? 'text-light-primary' : 'text-light-on-surface-variant') + ' hover:bg-light-surface-container">' + icon('arrow_upward', c.myVote === 1) + '</button>' +
+          '<span class="font-label text-label-md tabular-nums">' + (c.score || 0) + '</span>' +
+          '<button type="button" data-vote="' + c.id + '" data-v="' + (c.myVote === -1 ? 0 : -1) + '" data-post="' + id + '" aria-pressed="' + (c.myVote === -1) + '" aria-label="Không hữu ích" class="w-7 h-7 rounded ' + (c.myVote === -1 ? 'text-light-primary' : 'text-light-on-surface-variant') + ' hover:bg-light-surface-container">' + icon('arrow_downward', c.myVote === -1) + '</button></span>'
+          : (c.score ? '<span class="w-7 shrink-0 text-center font-label text-label-md tabular-nums" title="Điểm bình chọn">' + c.score + '</span>' : '');
+        return '<li class="flex gap-gutter-sm">' + vote + av +
           '<div class="flex-1 min-w-0 p-gutter-sm rounded ' + (c.solved ? 'border border-light-secondary bg-light-surface-container-lowest' : 'bg-light-surface-container-low') + '">' +
           (c.solved ? '<span class="inline-flex items-center gap-1 font-label text-label-sm text-light-secondary">' + icon('verified', true) + 'Lời giải hay nhất</span>' : '') +
           '<div class="flex flex-wrap items-baseline justify-between gap-gutter-xs">' +
@@ -293,11 +300,34 @@
     api.post('/api/chat/dm', { username: t.getAttribute('data-dm') }).then(function (r) { location.href = 'chat.html#' + r.slug; }, function (er) { ui.toast(er.message, 'error'); });
   });
 
+  // Thẻ chủ đề (#sql…) và bình chọn câu trả lời
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest('[data-hashtag]');
+    if (h) { state.hashtag = state.hashtag === h.getAttribute('data-hashtag') ? '' : h.getAttribute('data-hashtag'); renderHashtagBar(); reload(); return; }
+    var v = e.target.closest('[data-vote]');
+    if (v) {
+      if (!logged) { ui.toast('Đăng nhập để bình chọn'); return; }
+      api.post('/api/community/comments/' + v.getAttribute('data-vote') + '/vote', { value: Number(v.getAttribute('data-v')) })
+        .then(function () { loadComments(v.getAttribute('data-post')); }, function (er) { ui.toast(er.message, 'error'); });
+    }
+  });
+  function renderHashtagBar() {
+    var bar = document.getElementById('hashtag-bar');
+    if (!bar) { var feed = document.getElementById('feed'); if (!feed) return; bar = document.createElement('div'); bar.id = 'hashtag-bar'; bar.className = 'flex flex-wrap items-center gap-1'; feed.parentNode.insertBefore(bar, feed); }
+    api.get('/api/community/tags', { redirectOn401: false }).then(function (d) {
+      bar.innerHTML = d.tags.length ? '<span class="font-label text-label-sm text-light-on-surface-variant mr-1">Thẻ phổ biến:</span>' + d.tags.map(function (t) {
+        var on = state.hashtag === t.tag;
+        return '<button type="button" data-hashtag="' + esc(t.tag) + '" aria-pressed="' + on + '" data-no-i18n class="px-2 py-0.5 rounded-full border font-label text-label-sm ' + (on ? 'bg-light-secondary text-light-on-secondary border-light-secondary' : 'border-light-outline-variant text-light-secondary') + '">#' + esc(t.tag) + ' <span class="opacity-70">' + t.n + '</span></button>';
+      }).join('') + (state.hashtag ? '<button type="button" data-hashtag="' + esc(state.hashtag) + '" class="ml-1 font-label text-label-sm text-light-primary hover:underline">Bỏ lọc #' + esc(state.hashtag) + '</button>' : '') : '';
+    }, function () {});
+  }
+  setTimeout(renderHashtagBar, 0);
+
   document.addEventListener('submit', function (e) {
     if (e.target.id === 'post-form') {
       e.preventDefault();
       var btn = e.target.querySelector('button[type=submit]');
-      var body = { tag: draft.tag, title: document.getElementById('post-title').value.trim(), body: document.getElementById('post-body').value.trim(), imageUrl: draft.imageUrl };
+      var body = { tag: draft.tag, title: document.getElementById('post-title').value.trim(), body: document.getElementById('post-body').value.trim(), imageUrl: draft.imageUrl, tags: (document.getElementById('post-hashtags') || {}).value || '' };
       btn.disabled = true;
       api.post('/api/community/posts', body).then(function (r) {
         ui.toast(r.message);

@@ -25,7 +25,8 @@
       '<div class="flex items-center justify-between gap-gutter-sm">' +
       '<span data-component-id="badge-status" class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-sm border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-sm"><span data-design-text-token="label-sm">' + esc(p.categoryLabel) + '</span></span>' +
       '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">' + esc(p.year || '') + '</span></div>' +
-      '<h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">' + esc(p.title) + '</h2>' +
+      '<h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface"><a href="du-an/' + encodeURIComponent(p.slug || p.id) + '" class="hover:underline">' + esc(p.title) + '</a></h2>' +
+      (p.progress != null ? '<div class="flex items-center gap-gutter-sm"><div class="flex-1 h-2 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="' + p.progress + '" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ"><div class="h-full bg-light-primary" style="width:' + p.progress + '%"></div></div><span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">' + p.progress + '%</span></div>' : '') +
       '<div class="flex flex-col gap-gutter-xs"><h3 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Thông tin dự án phát triển</h3>' +
       '<p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">' + esc(p.description || '') + '</p></div>' +
       '<div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">' +
@@ -33,7 +34,8 @@
       '<span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Chức năng đảm nhận</span></div>' +
       '<ul class="flex flex-col gap-gutter-sm">' + (members.length ? members.map(function (m, i) { return memberRow(m, i === members.length - 1); }).join('')
         : '<li class="font-body text-body-sm text-light-on-surface-variant">Đang cập nhật thành viên.</li>') + '</ul>' +
-      '</div></div></article>';
+      '</div></div>' +
+      '<a href="du-an/' + encodeURIComponent(p.slug || p.id) + '" class="mt-gutter-md inline-flex items-center gap-1 font-label text-label-md text-light-secondary hover:underline">Xem chi tiết dự án' + (p.recruiting ? ' · đang tìm thành viên' : '') + '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span></a></article>';
   }
 
   function render() {

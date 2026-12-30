@@ -84,7 +84,28 @@
     });
   });
 
+  // Phân tích tuần (AI, có phương án dự phòng theo luật khi chưa có khóa AI)
+  function loadInsight() {
+    return api.get('/api/admin/insight').then(function (d) {
+      var s = d.stats || {}, kpi = function (n, l) { return '<div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col"><span class="font-headline text-headline-md tabular-nums">' + (n || 0) + '</span><span class="font-label text-label-sm text-light-on-surface-variant">' + l + '</span></div>'; };
+      var groups = (d.groups || []).map(function (g) {
+        return '<tr class="border-b border-light-outline-variant"><td class="py-1.5 pr-gutter-sm">' + esc(g.name) + '</td><td class="pr-gutter-sm">' + esc(g.leader || 'chưa có') + '</td><td class="pr-gutter-sm tabular-nums">' + g.members + '</td><td class="pr-gutter-sm tabular-nums">' + g.posts + '</td><td class="pr-gutter-sm tabular-nums">' + g.done + '</td><td class="tabular-nums ' + (g.overdue ? 'text-light-primary' : '') + '">' + g.overdue + '</td></tr>';
+      }).join('');
+      var text = d.ai ? '<div class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface whitespace-pre-line"><span class="inline-flex items-center gap-1 font-label text-label-sm text-light-primary mb-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">smart_toy</span>AI nhận xét</span>\n' + esc(d.ai) + '</div>'
+        : '<ul class="flex flex-col gap-1 font-body text-body-md text-light-on-surface">' + d.rules.map(function (r) { return '<li class="flex gap-2"><span class="text-light-primary" aria-hidden="true">•</span><span>' + esc(r) + '</span></li>'; }).join('') + '</ul>' +
+          '<p class="font-body text-body-sm text-light-on-surface-variant">Nhận xét theo luật cố định. Thêm khóa AI ở Quản lý AI để có phân tích chi tiết hơn.</p>';
+      document.getElementById('weekly-insight').innerHTML =
+        '<div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-gutter-sm">' + kpi(s.members, 'Thành viên') + kpi(s.newMembers, 'Mới tuần này') + kpi(s.idleMembers, 'Lâu không hoạt động') + kpi(s.posts, 'Bài tuần này') +
+        kpi(s.messages, 'Tin chat') + kpi(s.pending, 'Bài chờ duyệt') + kpi(s.reports, 'Báo cáo vi phạm') + kpi(s.overdue, 'Việc quá hạn') + '</div>' + text +
+        (groups ? '<div class="overflow-x-auto"><table class="w-full text-left font-body text-body-sm"><thead><tr class="border-b border-light-outline-variant">' +
+          ['Nhóm', 'Leader', 'Thành viên', 'Bài 7 ngày', 'Việc xong', 'Quá hạn'].map(function (h) { return '<th class="py-2 pr-gutter-sm font-label text-label-sm text-light-on-surface-variant">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + groups + '</tbody></table></div>' : '');
+    });
+  }
+  var ir = document.getElementById('insight-refresh');
+  if (ir) ir.addEventListener('click', function () { ui.load('weekly-insight', loadInsight); });
+
   A.ready.then(function () {
+    ui.load('weekly-insight', loadInsight);
     if (A.denied) return;
     A.segmented('report-days', [[7, '7 ngày'], [30, '30 ngày'], [90, '90 ngày'], [365, '1 năm']], days, function (v) { days = Number(v); ui.load('leader-report', loadPeriod); });
     ui.load('leader-report', loadPeriod);

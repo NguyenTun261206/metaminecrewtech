@@ -38,6 +38,8 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_ID       # OAuth Client ID (Web) để đăng nhập Google (để trống = tắt)
         sync: false
+      - key: CLOUDINARY_URL         # tùy chọn: lưu ảnh và tệp ra Cloudinary (cloudinary://KEY:SECRET@CLOUD_NAME), để trống = lưu trong database
+        sync: false
 
   - type: web
     name: metamindcrew-web
@@ -45,6 +47,13 @@ services:
     rootDir: frontend
     buildCommand: echo "Giao dien tinh - CSS da bien dich san"
     staticPublishPath: .
+    routes:                         # đường dẫn đẹp cho trang chi tiết
+      - type: rewrite
+        source: /du-an/*
+        destination: /du-an-chi-tiet.html
+      - type: rewrite
+        source: /thanh-vien/*
+        destination: /thanh-vien-chi-tiet.html
     headers:
       - path: /assets/*
         name: Cache-Control
