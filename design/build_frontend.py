@@ -123,6 +123,13 @@ def public_header(active):
     bb_m = '<a href="bai-bao.html" %s>\n              <span data-design-text-token="label-lg">Bài Báo</span>\n            </a>' % MOB_IDLE
     h = h.replace(bb_d, bb_d + '\n            <a href="su-kien.html" %s>\n              <span data-design-text-token="label-md">Sự kiện</span>\n            </a>' % DESK_IDLE, 1)
     h = h.replace(bb_m, bb_m + '\n            <a href="su-kien.html" %s>\n              <span data-design-text-token="label-lg">Sự kiện</span>\n            </a>' % MOB_IDLE, 1)
+    sk_d = '<a href="su-kien.html" %s>\n              <span data-design-text-token="label-md">Sự kiện</span>\n            </a>' % DESK_IDLE
+    sk_m = '<a href="su-kien.html" %s>\n              <span data-design-text-token="label-lg">Sự kiện</span>\n            </a>' % MOB_IDLE
+    h = h.replace(sk_d, sk_d + '\n            <a href="cong-dong.html" %s>\n              <span data-design-text-token="label-md">Cộng đồng</span>\n            </a>' % DESK_IDLE, 1)
+    h = h.replace(sk_m, sk_m + '\n            <a href="cong-dong.html" %s>\n              <span data-design-text-token="label-lg">Cộng đồng</span>\n            </a>' % MOB_IDLE, 1)
+    if active == "cong-dong":
+        h = h.replace('href="cong-dong.html" %s' % DESK_IDLE, 'href="cong-dong.html" %s' % DESK_ACTIVE, 1)
+        h = h.replace('href="cong-dong.html" %s' % MOB_IDLE, 'href="cong-dong.html" %s' % MOB_ACTIVE, 1)
     if active == "su-kien":
         h = h.replace('href="su-kien.html" %s' % DESK_IDLE, 'href="su-kien.html" %s' % DESK_ACTIVE, 1)
         h = h.replace('href="su-kien.html" %s' % MOB_IDLE, 'href="su-kien.html" %s' % MOB_ACTIVE, 1)
@@ -136,6 +143,9 @@ def public_header(active):
     h = h.replace('<div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row gap-gutter-sm">',
                   '<div data-auth-slot="mobile" class="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row gap-gutter-sm">', 1)
     h = h.replace('title="Vị trí logo cộng đồng (đang hoàn thiện)"', 'title="Meta-mind-crew"')
+    # Menu dồn sang phải, sát nhóm nút tài khoản; bên trái chỉ còn logo + tên
+    h = h.replace('<nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-gutter-md">',
+                  '<nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-gutter-sm xl:gap-gutter-md ml-auto mr-gutter-sm xl:mr-gutter-md">', 1)
     return h
 
 
@@ -177,8 +187,40 @@ LOADING = ('<p data-loading class="col-span-full font-body text-body-sm text-lig
 HERO_IMG = re.compile(r'src="https://lh3\.googleusercontent\.com/[^"]*"(\s+alt="Nhóm sinh viên)')
 
 
+HOME_COMMUNITY = """
+      <!-- v3: hoạt động cộng đồng -->
+      <section id="tu-cong-dong" aria-labelledby="tu-cong-dong-title" class="py-12 md:py-section border-t border-light-outline-variant bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="tu-cong-dong-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Từ cộng đồng</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">Kinh nghiệm, câu hỏi và cơ hội các thành viên vừa chia sẻ.</p>
+            </div>
+            <a href="cong-dong.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">Vào bảng tin<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span></a>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <div class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Mới trên bảng tin</h3>
+              <ul id="home-posts" class="flex flex-col"><li class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</li></ul>
+            </div>
+            <div class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Đang sôi nổi ở Chat tổng</h3>
+                <span id="home-online" class="font-label text-label-sm text-light-secondary"></span>
+              </div>
+              <ul id="home-channels" class="flex flex-col"><li class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</li></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+"""
+
+
 def fix_home(h):
     h = fix_links(h)
+    i = h.find('<main id="trang-chu"')
+    j = h.find('</main>', i)
+    h = h[:j] + HOME_COMMUNITY + '    ' + h[j:]
     h = HERO_IMG.sub(r'src="assets/img/hero-students.jpg"\1', h)
     h = h.replace('tabular-nums">14 trường</dd>', 'tabular-nums" id="stat-schools">14 trường</dd>')
     h = h.replace('tabular-nums">28 dự án</dd>', 'tabular-nums" id="stat-projects">28 dự án</dd>')
@@ -256,6 +298,19 @@ def fix_register(h):
 
 def fix_login(h):
     h = h.replace('href="#login-panel"', 'href="dang-nhap.html"')
+    # v4: quên mật khẩu qua email + chỗ đặt nút Google (JS hiện khi Admin đã cấu hình)
+    h = h.replace('<a href="lien-he.html" class="font-label text-label-sm text-light-secondary hover:underline">\n'
+                  '                      <span data-design-text-token="label-sm">Quên mật khẩu?</span>',
+                  '<a href="quen-mat-khau.html" class="font-label text-label-sm text-light-secondary hover:underline">\n'
+                  '                      <span data-design-text-token="label-sm">Quên mật khẩu?</span>', 1)
+    i = h.find('<!-- Button Đăng nhập -->')
+    j = h.find('</button>', i) + len('</button>')
+    h = h[:j] + (
+        '\n                <div id="google-login" hidden class="flex flex-col gap-gutter-sm">'
+        '\n                  <div class="flex items-center gap-gutter-sm"><span class="flex-1 border-t border-light-outline-variant"></span>'
+        '<span class="font-label text-label-sm text-light-on-surface-variant">hoặc</span><span class="flex-1 border-t border-light-outline-variant"></span></div>'
+        '\n                  <div id="google-btn" class="flex justify-center min-h-[44px]"></div>'
+        '\n                </div>') + h[j:]
     return h
 
 

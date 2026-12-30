@@ -20,7 +20,15 @@ public final class BackupService {
     static final List<String> TABLES = List.of(
             "users", "members", "projects", "project_members", "articles", "article_members",
             "events", "candidates", "leader_nominations", "admin_messages", "appointments", "reports", "settings",
-            "media", "profile_requests", "event_registrations");
+            "media", "profile_requests", "event_registrations",
+            "crew_groups", "group_members", "group_tasks", "community_posts", "community_comments", "community_reactions",
+            "community_saves", "content_reports", "chat_channels", "chat_messages", "chat_reads",
+            "chat_channel_members", "chat_reactions", "user_blocks", "polls", "poll_votes", "attendance_sessions", "attendance_records");
+    // Thư viện tài liệu (documents, document_files) không nằm trong bản sao lưu cho nhẹ, và khôi phục không xóa thư viện.
+    /** Bảng không có cột id tự tăng (khóa ghép). */
+    static final java.util.Set<String> NO_ID = java.util.Set.of("article_members", "settings", "group_members",
+            "community_reactions", "community_saves", "chat_reads", "chat_channel_members", "chat_reactions", "user_blocks",
+            "poll_votes", "attendance_records");
 
     private static final int KEEP = 14;
 
@@ -59,13 +67,14 @@ public final class BackupService {
                 JsonNode rows = data.get(t);
                 if (rows == null || rows.isEmpty()) continue;
                 Database.update("INSERT INTO " + t + " SELECT * FROM json_populate_recordset(NULL::" + t + ", ?::json)", rows.toString());
-                if (!t.equals("article_members") && !t.equals("settings")) {
+                if (!NO_ID.contains(t)) {
                     Database.queryOne("SELECT setval(pg_get_serial_sequence('" + t + "', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM " + t + "), 1))");
                 }
             }
             return null;
         });
         SettingsService.invalidate();
+        CommunityService.ensureChannels();   // bản sao lưu cũ (trước v3) không có kênh chat
         AuditService.action(ctx, "BACKUP_RESTORE", "BACKUP", id, Map.of("file", b.get("fileName")), "Khôi phục dữ liệu từ bản sao lưu " + b.get("fileName"));
     }
 

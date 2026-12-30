@@ -51,6 +51,31 @@
     });
   });
 
+  // Đăng nhập bằng Google (hiện khi Admin đặt GOOGLE_CLIENT_ID)
+  document.addEventListener('mmc:config', function (ev) {
+    var cfg = ev.detail || {};
+    window.MMC_PUBLIC = cfg;
+    if (!cfg.googleClientId) return;
+    var s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = function () {
+      document.getElementById('google-login').hidden = false;
+      google.accounts.id.initialize({
+        client_id: cfg.googleClientId,
+        callback: function (resp) {
+          MMC.api.post('/api/auth/google', { credential: resp.credential }, { auth: false }).then(function (session) {
+            MMC.Auth.save(session, true);
+            show('Đăng nhập Google thành công. Đang chuyển trang…', false);
+            setTimeout(function () { location.href = destination(session.user); }, 600);
+          }, function (err) { show(err.message, true); });
+        }
+      });
+      google.accounts.id.renderButton(document.getElementById('google-btn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'vi', width: 300 });
+    };
+    document.head.appendChild(s);
+  });
+
   /** Bắt buộc đổi mật khẩu tạm do Admin cấp. */
   function changePassword(current, finish) {
     var called = false;
@@ -82,6 +107,7 @@
   Array.prototype.forEach.call(form.querySelectorAll('a'), function (a) {
     if (/Quên mật khẩu/.test(a.textContent)) {
       a.addEventListener('click', function (e) {
+        if (window.MMC_PUBLIC && window.MMC_PUBLIC.mailEnabled) return;   // đã bật gửi email: sang trang quen-mat-khau.html
         e.preventDefault();
         ui.modal({
           title: 'Quên mật khẩu?', cancelLabel: 'Đóng',

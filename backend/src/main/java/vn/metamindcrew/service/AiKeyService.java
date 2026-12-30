@@ -64,7 +64,9 @@ public final class AiKeyService {
         if (p == null) throw ApiException.badRequest("Không nhận ra nhà cung cấp của khóa này, hãy chọn nhà cung cấp (hoặc \"Dịch vụ khác\" và nhập địa chỉ API)");
         if (!LABEL.containsKey(p)) throw ApiException.badRequest("Nhà cung cấp không hợp lệ");
         String url = "CUSTOM".equals(p) ? baseUrl : BASE_URL.get(p);
-        if (url == null || !url.matches("^https://[\\w.-]+(:\\d+)?(/[\\w./-]*)?$")) throw ApiException.badRequest("Địa chỉ API phải dạng https://…");
+        // https bắt buộc; riêng máy chủ AI chạy ngay trên máy (Ollama, LM Studio…) được dùng http://localhost
+        if (url == null || !(url.matches("^https://[\\w.-]+(:\\d+)?(/[\\w./-]*)?$") || url.matches("^http://(localhost|127\\.0\\.0\\.1)(:\\d+)?(/[\\w./-]*)?$")))
+            throw ApiException.badRequest("Địa chỉ API phải dạng https://… (hoặc http://localhost cho AI chạy trên máy)");
         url = url.replaceAll("/+$", "").replaceAll("/chat/completions$", "");
         String sha = SessionService.sha256("ai-key|" + key);
         if (Database.count("SELECT COUNT(*) FROM ai_api_keys WHERE key_sha = ?", sha) > 0) throw ApiException.conflict("Khóa này đã có trong danh sách");

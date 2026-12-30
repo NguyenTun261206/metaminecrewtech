@@ -16,16 +16,27 @@ public final class SettingsService {
 
     private SettingsService() {}
 
-    public static synchronized Map<String, JsonNode> all() {
-        if (cache == null || System.currentTimeMillis() - cacheAt > 15_000) {
-            Map<String, JsonNode> m = new LinkedHashMap<>();
-            for (var row : Database.query("SELECT key, value FROM settings ORDER BY key")) {
-                m.put((String) row.get("key"), (JsonNode) row.get("value"));
+    /** Khóa ReentrantLock thay cho synchronized: luồng ảo (virtual thread) không bị "ghim" vào luồng hệ điều hành
+     *  khi chờ CSDL, tránh treo máy chủ khi nhiều yêu cầu cùng đọc cấu hình (máy chủ ít nhân như Render). */
+    private static final java.util.concurrent.locks.ReentrantLock LOCK = new java.util.concurrent.locks.ReentrantLock();
+
+    public static Map<String, JsonNode> all() {
+        Map<String, JsonNode> c = cache;
+        if (c != null && System.currentTimeMillis() - cacheAt <= 15_000) return c;
+        LOCK.lock();
+        try {
+            if (cache == null || System.currentTimeMillis() - cacheAt > 15_000) {
+                Map<String, JsonNode> m = new LinkedHashMap<>();
+                for (var row : Database.query("SELECT key, value FROM settings ORDER BY key")) {
+                    m.put((String) row.get("key"), (JsonNode) row.get("value"));
+                }
+                cache = m;
+                cacheAt = System.currentTimeMillis();
             }
-            cache = m;
-            cacheAt = System.currentTimeMillis();
+            return cache;
+        } finally {
+            LOCK.unlock();
         }
-        return cache;
     }
 
     public static JsonNode get(String key) {
@@ -68,7 +79,7 @@ public final class SettingsService {
         invalidate();
     }
 
-    public static synchronized void invalidate() {
+    public static void invalidate() {
         cache = null;
     }
 

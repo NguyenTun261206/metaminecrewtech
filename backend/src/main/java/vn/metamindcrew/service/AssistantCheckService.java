@@ -77,8 +77,10 @@ public final class AssistantCheckService {
     }
 
     /** Chạy toàn bộ câu hỏi đang bật (đồng bộ, vài chục câu là xong). */
-    public static synchronized Map<String, Object> run(AuthUser by, String trigger) {
-        if (running) throw ApiException.conflict("Đang có lượt kiểm tra chạy");
+    private static final java.util.concurrent.atomic.AtomicBoolean RUNNING = new java.util.concurrent.atomic.AtomicBoolean();
+
+    public static Map<String, Object> run(AuthUser by, String trigger) {
+        if (!RUNNING.compareAndSet(false, true)) throw ApiException.conflict("Đang có lượt kiểm tra chạy");
         running = true;
         try {
             List<Map<String, Object>> qs = Database.query("SELECT id, question, must_include, must_not FROM ai_check_questions WHERE enabled ORDER BY id");
@@ -118,6 +120,7 @@ public final class AssistantCheckService {
             return latest();
         } finally {
             running = false;
+            RUNNING.set(false);
         }
     }
 }

@@ -6,7 +6,7 @@
   var CARD = 'p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md';
   var BTN_SM = 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50';
   var TABS = [['tong-quan', 'Tổng quan', 'home'], ['thong-tin', 'Thông tin tài khoản', 'person'], ['ho-so', 'Hồ sơ công khai', 'badge'],
-    ['bai-bao', 'Bài báo của tôi', 'article'], ['su-kien', 'Sự kiện của tôi', 'event'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
+    ['bai-bao', 'Bài báo của tôi', 'article'], ['su-kien', 'Sự kiện của tôi', 'event'], ['viec', 'Việc & điểm danh', 'task_alt'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
   var ART = { PENDING: ['Chờ duyệt', 'text-light-on-surface-variant'], APPROVED: ['Đã đăng', 'text-light-secondary'], REVISION: ['Cần sửa', 'text-light-primary'], REJECTED: ['Không duyệt', 'text-light-outline'] };
   var me = null, ov = null, tab = (location.hash || '#tong-quan').slice(1);
 
@@ -180,6 +180,50 @@
     });
   }
 
+  // ---------------- Việc được giao (Leader giao trong nhóm) ----------------
+  var TASK = { TODO: 'Cần làm', DOING: 'Đang làm', DONE: 'Xong' };
+  function attendanceHtml(a) {
+    var open = a.open.filter(function (s) { return !s.checked; });
+    var done = a.open.filter(function (s) { return s.checked; });
+    if (!a.open.length) return '';
+    return '<div class="flex flex-col gap-gutter-sm p-gutter-md rounded border border-light-primary bg-light-surface-container-lowest">' +
+      '<span class="font-title text-title-md text-light-on-surface">Điểm danh đang mở</span>' +
+      open.map(function (s) {
+        return '<form data-att-form="' + s.id + '" class="flex flex-wrap items-end gap-gutter-sm"><div class="flex flex-col gap-1"><span class="font-label text-label-md text-light-on-surface">' + esc(s.title) + ' · ' + esc(s.groupName) + '</span>' +
+          '<label for="att-' + s.id + '" class="font-label text-label-sm text-light-on-surface-variant">Mã 4 số Leader đọc tại buổi (đóng lúc ' + ui.fmtTime(s.closesAt) + ')</label>' +
+          '<input id="att-' + s.id + '" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required class="w-32 font-mono tracking-[0.3em] ' + ui.INPUT_CLS + '"></div>' +
+          '<button type="submit" class="' + ui.BTN_PRIMARY + '">Điểm danh</button></form>';
+      }).join('') +
+      done.map(function (s) { return '<span class="font-label text-label-md text-light-secondary">Đã điểm danh: ' + esc(s.title) + '</span>'; }).join('') + '</div>';
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-att-form]');
+    if (!f) return;
+    e.preventDefault();
+    var id = f.getAttribute('data-att-form'), b = f.querySelector('button'); b.disabled = true;
+    api.post('/api/attendance/' + id + '/check', { code: f.querySelector('input').value.trim() }).then(function (r) { ui.toast(r.message); showTasks(); }, function (er) { ui.toast(er.message, 'error'); b.disabled = false; });
+  });
+  function showTasks() {
+    return Promise.all([api.get('/api/me/tasks'), api.get('/api/me/attendance')]).then(function (res) {
+      var d = res[0];
+      panel(attendanceHtml(res[1]) + card('Việc được giao', 'Việc Leader giao cho bạn trong nhóm. Bấm để chuyển trạng thái khi bắt đầu hoặc làm xong.',
+        d.tasks.length ? '<ul class="flex flex-col gap-gutter-sm">' + d.tasks.map(function (t) {
+          var next = t.status === 'TODO' ? 'DOING' : t.status === 'DOING' ? 'DONE' : null;
+          return '<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">' +
+            '<div class="flex flex-col min-w-0"><span class="font-title text-title-md text-light-on-surface break-words">' + esc(t.title) + '</span>' +
+            '<span class="font-label text-label-sm ' + (t.overdue ? 'text-light-primary' : 'text-light-on-surface-variant') + '">' + esc(t.groupName) + ' • ' + TASK[t.status] +
+            (t.dueDate ? ' • hạn ' + ui.fmtDate(t.dueDate) + (t.overdue ? ' (quá hạn)' : '') : '') + '</span></div>' +
+            (next ? '<button type="button" data-task-next="' + t.id + '" data-to="' + next + '" class="' + BTN_SM + '">' + (next === 'DOING' ? 'Bắt đầu làm' : 'Đánh dấu xong') + '</button>' : badge('Đã xong', 'text-light-secondary')) + '</li>';
+        }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Bạn chưa được giao việc nào.</p>'));
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-task-next]');
+    if (!t) return;
+    t.disabled = true;
+    api.put('/api/leader/tasks/' + t.getAttribute('data-task-next'), { status: t.getAttribute('data-to') }).then(function () { ui.toast('Đã cập nhật'); showTasks(); }, function (er) { t.disabled = false; ui.toast(er.message, 'error'); });
+  });
+
   // ---------------- Tin nhắn ----------------
   function showMessages() {
     return api.get('/api/me/messages').then(function (d) {
@@ -238,7 +282,7 @@
     return br + ' trên ' + os;
   }
 
-  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'su-kien': showEvents, 'tin-nhan': showMessages, 'bao-mat': showSecurity };
+  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'su-kien': showEvents, 'viec': showTasks, 'tin-nhan': showMessages, 'bao-mat': showSecurity };
 
   function show() {
     if (!SHOW[tab]) tab = 'tong-quan';

@@ -25,6 +25,13 @@ public final class ConfigDefaults {
         c("maintenance_mode", false, "BOOL", "SWITCH", "Chế độ bảo trì hệ thống", "Tạm khóa truy cập công khai khi nâng cấp máy chủ (Admin, Leader vẫn đăng nhập được)");
         c("ai_enabled", true, "BOOL", "SWITCH", "AI soạn câu trả lời", "Tắt thì trợ lý và nhập liệu chỉ dùng bộ quy tắc, không gọi AI");
         c("ai_qa_enabled", true, "BOOL", "SWITCH", "Trợ lý hỏi đáp thành viên mới", "Bật/tắt trợ lý hỏi đáp trên trang công khai");
+        c("community_enabled", true, "BOOL", "SWITCH", "Mở khu Cộng đồng & Chat tổng", "Tắt thì thành viên không đăng bài, bình luận, chat được (Admin, Leader vẫn dùng)");
+        c("community_review_all", false, "BOOL", "SWITCH", "Duyệt mọi bài cộng đồng", "Bật thì mọi bài của thành viên đều chờ Leader duyệt; tắt thì chỉ duyệt bài của tài khoản mới");
+        c("ai_moderation", true, "BOOL", "SWITCH", "AI kiểm duyệt bài cộng đồng", "AI đọc bài mới; bài có dấu hiệu vi phạm chuyển sang chờ Leader duyệt (luôn có bộ lọc từ ngữ dù tắt AI)");
+        c("ai_auto_answer", true, "BOOL", "SWITCH", "AI gợi ý lời giải bài Hỏi đáp", "Bài Hỏi đáp vừa đăng được trợ lý AI bình luận gợi ý lời giải đầu tiên");
+        c("email_notifications", false, "BOOL", "SWITCH", "Gửi email thông báo", "Gửi email khi được giao việc, có thông báo nhóm, mở điểm danh (cần cấu hình RESEND_API_KEY)");
+        c("google_login", true, "BOOL", "SWITCH", "Đăng nhập bằng Google", "Hiện nút Google ở trang đăng nhập (cần biến GOOGLE_CLIENT_ID)");
+        c("chat_bot_mentions", true, "BOOL", "SWITCH", "Gọi trợ lý AI bằng @tro-ly trong chat", "Thành viên gõ @tro-ly kèm câu hỏi ở các kênh chat để trợ lý trả lời công khai");
 
         // ---- AI ----
         c("llm_model", "gemini-2.5-flash", "STRING", "AI", "Mô hình chính", "Tên mô hình dùng để soạn câu trả lời và đọc dữ liệu");
@@ -37,6 +44,10 @@ public final class ConfigDefaults {
 
         // ---- Bảo mật ----
         c("password_min_length", 8, "INT", "SECURITY", "Độ dài mật khẩu tối thiểu", "Áp dụng khi đặt hoặc đổi mật khẩu (luôn cần cả chữ và số)", 8, 64);
+        c("community_review_new_days", 7, "INT", "SECURITY", "Tài khoản mới cần duyệt bài (ngày)", "Bài cộng đồng của tài khoản tạo chưa đủ số ngày này sẽ chờ Leader duyệt", 0, 90);
+        c("doc_max_mb", 5, "INT", "SECURITY", "Dung lượng tối đa mỗi tài liệu (MB)", "Thư viện tài liệu lưu trong database, nên để nhỏ", 1, 6);
+        c("doc_quota_mb", 300, "INT", "SECURITY", "Tổng dung lượng thư viện (MB)", "Neon bản miễn phí có khoảng 500MB cho cả database", 50, 5000);
+        c("community_report_threshold", 3, "INT", "SECURITY", "Số báo cáo để tự ẩn nội dung", "Bài, bình luận, tin chat bị đủ số người báo cáo sẽ tạm ẩn chờ Leader xem", 1, 20);
         c("session_ttl_hours", 72, "INT", "SECURITY", "Thời hạn phiên đăng nhập (giờ)", "Hết thời hạn phải đăng nhập lại", 1, 720);
         c("login_max_failed_attempts", 5, "INT", "SECURITY", "Số lần nhập sai trước khi tạm khóa", "Nhập sai mật khẩu liên tiếp bấy nhiêu lần thì tạm khóa tài khoản", 3, 20);
         c("login_lock_minutes", 15, "INT", "SECURITY", "Thời gian tạm khóa (phút)", "Tài khoản tự mở lại sau số phút này", 1, 1440);

@@ -293,6 +293,8 @@ public final class MemberController {
             Database.update("UPDATE profile_requests SET status = 'APPROVED', member_id = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE id = ?",
                     memberId, by.id(), ctx.maxLen("note", "Ghi chú", 500), id);
             AuditService.action(ctx, "PROFILE_APPROVE", "PROFILE", memberId, "Duyệt hồ sơ công khai của " + t);
+            vn.metamindcrew.service.NotificationService.notify(((Number) p.get("userId")).longValue(), "PROFILE", "Hồ sơ công khai của bạn đã được duyệt",
+                    "Hồ sơ đã hiện trên trang Giới thiệu", "tai-khoan.html#ho-so", by.id());
             return Map.of("ok", true, "message", "Đã duyệt, hồ sơ của " + t + " đã cập nhật");
         });
     }
@@ -300,11 +302,12 @@ public final class MemberController {
     static Object rejectProfile(Ctx ctx) {
         AuthUser by = ctx.requirePermission("PROFILE_REVIEW");
         String note = ctx.required("note", "lý do");
-        Map<String, Object> p = Database.queryOne("SELECT data->>'fullName' AS name, status FROM profile_requests WHERE id = ?", ctx.idParam());
+        Map<String, Object> p = Database.queryOne("SELECT data->>'fullName' AS name, status, user_id FROM profile_requests WHERE id = ?", ctx.idParam());
         if (p == null) throw ApiException.notFound("hồ sơ chờ duyệt");
         if (!"PENDING".equals(p.get("status"))) throw ApiException.conflict("Hồ sơ này đã được xử lý");
         Database.update("UPDATE profile_requests SET status = 'REJECTED', review_note = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?", note, by.id(), ctx.idParam());
         AuditService.action(ctx, "PROFILE_REJECT", "PROFILE_REQUEST", ctx.idParam(), "Trả lại hồ sơ của " + p.get("name") + ": " + note);
+        vn.metamindcrew.service.NotificationService.notify(((Number) p.get("userId")).longValue(), "PROFILE", "Hồ sơ công khai cần sửa thêm", note, "tai-khoan.html#ho-so", by.id());
         return Map.of("ok", true);
     }
 
@@ -319,6 +322,7 @@ public final class MemberController {
         if (m.get("senderId") == null) throw ApiException.badRequest("Người gửi không còn tài khoản để nhận trả lời");
         Database.update("UPDATE admin_messages SET reply = ?, replied_at = NOW(), replied_by = ?, reply_seen = FALSE, is_read = TRUE WHERE id = ?", text, by.id(), ctx.idParam());
         AuditService.action(ctx, "MESSAGE_REPLY", "MESSAGE", ctx.idParam(), "Trả lời tin nhắn của " + m.get("senderName"));
+        vn.metamindcrew.service.NotificationService.notify(((Number) m.get("senderId")).longValue(), "MESSAGE", "Admin đã trả lời tin nhắn của bạn", null, "tai-khoan.html#tin-nhan", ctx.user.id());
         return Map.of("ok", true);
     }
 }

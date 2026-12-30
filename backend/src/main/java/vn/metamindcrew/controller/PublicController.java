@@ -58,6 +58,9 @@ public final class PublicController {
         m.put("appSync", SettingsService.flag("app_sync", true));
         m.put("aiAssistant", SettingsService.flag("ai_qa_enabled", true));
         m.put("categories", CATEGORIES);
+        m.put("googleClientId", AccountController.googleClientId());
+        m.put("mailEnabled", vn.metamindcrew.service.MailService.enabled());
+        m.put("communityEnabled", SettingsService.flag("community_enabled", true));
         // Thông báo trên đầu mọi trang (Điều khiển hệ thống)
         String until = SettingsService.text("site_banner_until", "");
         boolean expired = !until.isBlank() && LocalDate.parse(until).isBefore(LocalDate.now(java.time.ZoneId.of(AppConfig.get().timezone)));

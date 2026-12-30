@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cộng đồng — Meta-mind-crew</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="cong-dong" class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Header (Shell Parity with Trang chủ & Liên hệ, active: Giới thiệu) -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl">
+        <div class="flex items-center justify-between gap-gutter-md py-gutter-md">
+
+          <!-- Brand Logo Placeholder + Name -->
+          <a href="index.html" class="inline-flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded border border-dashed border-light-outline bg-light-surface-container-low text-light-primary font-mono text-mono-sm" title="Meta-mind-crew">M</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface whitespace-nowrap">Meta-mind-crew</span>
+          </a>
+
+          <!-- Desktop Navigation (5 primary destinations) -->
+          <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-gutter-sm xl:gap-gutter-md ml-auto mr-gutter-sm xl:mr-gutter-md">
+            <a href="index.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Trang chủ</span>
+            </a>
+            <a href="gioi-thieu.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Giới thiệu</span>
+            </a>
+            <a href="du-an.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Dự án</span>
+            </a>
+            <a href="bai-bao.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Bài Báo</span>
+            </a>
+            <a href="su-kien.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Sự kiện</span>
+            </a>
+            <a href="cong-dong.html" aria-current="page" class="font-label text-label-md text-light-primary border-b-2 border-light-primary py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Cộng đồng</span>
+            </a>
+            <a href="lien-he.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Liên hệ</span>
+            </a>
+          </nav>
+
+          <!-- Desktop Auth Actions (2 header actions) -->
+          <div data-auth-slot="desktop" class="hidden lg:flex items-center gap-gutter-sm shrink-0">
+            <!-- COMPONENT: button-secondary -->
+            <a href="dang-nhap.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary whitespace-nowrap">
+              <span data-design-text-token="label-md">Đăng nhập hệ thống</span>
+            </a>
+
+            <!-- COMPONENT: button-primary -->
+            <a href="dang-ky.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary whitespace-nowrap">
+              <span data-design-text-token="label-md">Đăng ký vào cộng đồng</span>
+            </a>
+          </div>
+
+          <!-- Mobile Menu Button -->
+          <button id="mobile-menu-toggle" type="button" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-nav-drawer" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <!-- Mobile Navigation Panel -->
+        <div id="mobile-nav-drawer" hidden class="lg:hidden border-t border-light-outline-variant py-gutter-md flex flex-col gap-gutter-sm">
+          <nav aria-label="Điều hướng di động" class="flex flex-col gap-gutter-xs">
+            <a href="index.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Trang chủ</span>
+            </a>
+            <a href="gioi-thieu.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Giới thiệu</span>
+            </a>
+            <a href="du-an.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Dự án</span>
+            </a>
+            <a href="bai-bao.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Bài Báo</span>
+            </a>
+            <a href="su-kien.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Sự kiện</span>
+            </a>
+            <a href="cong-dong.html" aria-current="page" class="px-gutter-sm py-2 rounded bg-light-surface-container-low font-label text-label-lg text-light-primary">
+              <span data-design-text-token="label-lg">Cộng đồng</span>
+            </a>
+            <a href="lien-he.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Liên hệ</span>
+            </a>
+          </nav>
+          <div data-auth-slot="mobile" class="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row gap-gutter-sm">
+            <a href="dang-nhap.html" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
+              <span data-design-text-token="label-lg">Đăng nhập hệ thống</span>
+            </a>
+            <a href="dang-ky.html" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+              <span data-design-text-token="label-lg">Đăng ký vào cộng đồng</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1">
+      <nav aria-label="Khu cộng đồng" class="border-b border-light-outline-variant bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-wrap gap-gutter-xs py-gutter-sm"><a href="cong-dong.html" aria-current="page" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded border font-label text-label-md border-light-outline-variant bg-light-surface-container-lowest text-light-primary"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>Bảng tin chia sẻ<span data-badge="cong-dong" hidden class="ml-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"></span></a><a href="chat.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded border font-label text-label-md border-transparent text-light-on-surface-variant hover:bg-light-surface-container"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>Chat tổng<span data-badge="chat" hidden class="ml-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"></span></a><a href="thu-vien.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded border font-label text-label-md border-transparent text-light-on-surface-variant hover:bg-light-surface-container"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>Thư viện tài liệu<span data-badge="thu-vien" hidden class="ml-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"></span></a><a href="khong-gian-leader.html" data-staff-only hidden class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded border font-label text-label-md border-transparent text-light-on-surface-variant hover:bg-light-surface-container"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_person</span>Không gian Leader<span data-badge="khong-gian-leader" hidden class="ml-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"></span></a></div>
+      </nav>
+      <section class="py-8 md:py-10 border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-sm">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Bảng tin cộng đồng</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant max-w-prose">Chia sẻ kinh nghiệm học tập, thực tập, dự án; hỏi đáp và tìm đồng đội. Nội dung vi phạm có thể bị báo cáo để Leader xử lý.</p>
+        </div>
+      </section>
+      <section class="py-8 md:py-10 bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <div class="lg:col-span-8 flex flex-col gap-gutter-md min-w-0">
+            <div id="composer"></div>
+            <div class="flex flex-col gap-gutter-sm">
+              <div id="tag-tabs" role="group" aria-label="Lọc theo chủ đề" class="flex flex-wrap gap-gutter-xs"></div>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <form id="search-form" role="search" class="flex-1 min-w-[200px]">
+                  <label for="search-q" class="sr-only">Tìm bài viết</label>
+                  <input id="search-q" type="search" placeholder="Tìm theo tiêu đề, nội dung…" class="w-full px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                </form>
+                <label for="view-select" class="sr-only">Hiển thị</label>
+                <select id="view-select" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  <option value="all">Mới nhất</option><option value="mine">Bài của tôi</option><option value="saved">Bài đã lưu</option>
+                </select>
+              </div>
+            </div>
+            <div id="feed" class="flex flex-col gap-gutter-md"><p data-loading class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>
+            <div id="feed-more" class="flex justify-center"></div>
+          </div>
+          <aside aria-label="Thông tin bên lề" class="lg:col-span-4 flex flex-col gap-gutter-md">
+            <section class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Chủ đề</h2>
+              <ul id="side-topics" class="flex flex-col"></ul>
+            </section>
+            <section class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Thành viên tích cực tuần</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Tính theo lượt "Hữu ích" người khác bấm cho bài viết trong 7 ngày.</p>
+              <ol id="side-top" class="flex flex-col"></ol>
+            </section>
+            <section class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container flex flex-col gap-gutter-sm">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Quy tắc cộng đồng</h2>
+              <ul class="list-disc pl-5 font-body text-body-sm text-light-on-surface-variant flex flex-col gap-1">
+                <li>Tôn trọng mọi người, góp ý trên tinh thần xây dựng.</li>
+                <li>Không quảng cáo, không chia sẻ tài liệu vi phạm bản quyền.</li>
+                <li>Không đăng thông tin cá nhân của người khác.</li>
+                <li>Nội dung bị <span id="rep-threshold">3</span> người báo cáo sẽ tạm ẩn chờ Leader xem.</li>
+                <li>Tài khoản mới (dưới 7 ngày) cần Leader duyệt bài trước khi hiện.</li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- Chân trang (Footer — Shell Parity with Trang chủ & Liên hệ) -->
+    <footer id="site-footer" class="bg-light-surface-container border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-12">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl pb-gutter-xl border-b border-light-outline-variant">
+
+          <!-- Brand Column -->
+          <div class="md:col-span-5 flex flex-col gap-gutter-md">
+            <div class="inline-flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded border border-dashed border-light-outline bg-light-surface-container-lowest text-light-primary font-mono text-mono-sm">M</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Meta-mind-crew</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-sm text-pretty">
+              Cộng đồng sinh viên đa lĩnh vực hướng tới kết nối liên trường, cùng thực hiện dự án và chia sẻ tri thức trên cả nền tảng web lẫn ứng dụng di động.
+            </p>
+          </div>
+
+          <!-- Navigation Column -->
+          <div class="md:col-span-4 flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Khám phá</h2>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="index.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Trang chủ</span></a></li>
+              <li><a href="gioi-thieu.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Giới thiệu</span></a></li>
+              <li><a href="du-an.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Dự án thành viên đã làm</span></a></li>
+              <li><a href="bai-bao.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Bài báo liên quan đến thành viên</span></a></li>
+            </ul>
+          </div>
+
+          <!-- Account & Contact Column -->
+          <div class="md:col-span-3 flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Thành viên &amp; Liên hệ</h2>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="dang-ky.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Đăng ký vào cộng đồng</span></a></li>
+              <li><a href="dang-nhap.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Đăng nhập hệ thống</span></a></li>
+              <li class="pt-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+                <span data-design-text-token="body-sm">Email: <a data-contact="email-link" href="mailto:lienhe@metamindcrew.vn" class="hover:text-light-on-surface">lienhe@metamindcrew.vn</a></span>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-sm">
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            © <span data-year>2026</span> Meta-mind-crew. Thiết kế dành cho cộng đồng sinh viên liên trường.
+          </p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+            Phiên bản Web • Đồng bộ hệ thống App
+          </p>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/pages/cong-dong.js"></script>
+  <script src="assets/js/chatbot.js"></script>
+
+
+</body></html>

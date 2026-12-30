@@ -14,7 +14,9 @@ import java.util.Map;
  */
 public final class DataResetService {
     /** Thứ tự xóa: bảng con trước, bảng cha sau. */
-    static final String[] TABLES = {"event_registrations", "profile_requests", "project_members", "article_members", "leader_nominations",
+    static final String[] TABLES = {"poll_votes", "polls", "chat_reactions", "chat_channel_members", "user_blocks", "attendance_records",
+            "attendance_sessions", "document_files", "documents", "notifications", "password_resets", "chat_reads", "chat_messages", "content_reports", "community_saves", "community_reactions",
+            "community_comments", "community_posts", "group_tasks", "group_members", "crew_groups", "event_registrations", "profile_requests", "project_members", "article_members", "leader_nominations",
             "admin_messages", "appointments", "reports", "page_visits", "import_batches", "ai_usage", "ai_check_runs", "candidates",
             "events", "articles", "projects", "members", "media", "data_revisions"};
 
@@ -29,6 +31,7 @@ public final class DataResetService {
                 if (Database.count("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?", t) == 0) continue;
                 counts.put(t, Database.update("DELETE FROM " + t));
             }
+            counts.put("chat_channels", Database.update("DELETE FROM chat_channels WHERE kind <> 'PUBLIC'"));
             counts.put("users", Database.update("DELETE FROM users WHERE role <> 'ADMIN'"));
             // Ảnh đại diện Admin có thể trỏ tới ảnh mẫu đã xóa
             Database.update("UPDATE users SET avatar_url = NULL WHERE avatar_url LIKE 'assets/img/members/%' OR avatar_url LIKE '/api/media/%'");
@@ -41,21 +44,5 @@ public final class DataResetService {
         out.put("backup", backup.get("fileName"));
         out.put("counts", counts);
         return out;
-    }
-
-    /**
-     * Bản nâng cấp v2 (12/2026): xóa MỘT LẦN toàn bộ dữ liệu mẫu/dữ liệu cũ khi chạy lần đầu, theo yêu cầu bắt đầu lại từ đầu.
-     * Dấu đã chạy lưu ở bảng app_meta (không nằm trong bản sao lưu) nên khôi phục bản sao lưu cũ không làm nó chạy lại.
-     */
-    public static void runOnceV2Reset(AppConfig cfg) {
-        if (cfg.seedDemoData) return;
-        if (Database.count("SELECT COUNT(*) FROM app_meta WHERE key = 'v2_data_reset'") > 0) return;
-        boolean hasData = Database.count("SELECT (SELECT COUNT(*) FROM members) + (SELECT COUNT(*) FROM projects) + (SELECT COUNT(*) FROM articles) " +
-                "+ (SELECT COUNT(*) FROM events) + (SELECT COUNT(*) FROM users WHERE role <> 'ADMIN')") > 0;
-        if (hasData) {
-            Map<String, Object> r = wipe(null, "Nâng cấp bản mới: xóa toàn bộ dữ liệu cũ để bắt đầu lại");
-            System.out.println("[MMC] Đã xóa dữ liệu cũ khi nâng cấp. Bản sao lưu: " + r.get("backup"));
-        }
-        Database.update("INSERT INTO app_meta(key, value) VALUES ('v2_data_reset', NOW()::text) ON CONFLICT (key) DO NOTHING");
     }
 }

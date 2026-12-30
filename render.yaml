@@ -22,8 +22,6 @@ services:
         value: admin
       - key: ADMIN_INITIAL_PASSWORD  # mật khẩu Admin lần đầu (đổi sau khi đăng nhập)
         sync: false
-      - key: SEED_DEMO_DATA         # "true" chỉ khi muốn nạp dữ liệu mẫu từ thiết kế vào CSDL trống
-        value: "false"
       - key: AI_API_URL
         value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: AI_API_KEY
@@ -32,6 +30,14 @@ services:
         value: gemini-2.5-flash
       - key: APP_TIMEZONE
         value: Asia/Ho_Chi_Minh
+      - key: SITE_URL               # địa chỉ trang web (dùng trong email), vd https://duannguyentuan.id.vn
+        value: https://duannguyentuan.id.vn
+      - key: RESEND_API_KEY         # khóa Resend để gửi email quên mật khẩu, thông báo (để trống = tắt)
+        sync: false
+      - key: MAIL_FROM              # vd "Meta-mind-crew <no-reply@ten-mien-da-xac-minh>"
+        sync: false
+      - key: GOOGLE_CLIENT_ID       # OAuth Client ID (Web) để đăng nhập Google (để trống = tắt)
+        sync: false
 
   - type: web
     name: metamindcrew-web

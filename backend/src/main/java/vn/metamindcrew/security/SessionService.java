@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public final class SessionService {
     private static final SecureRandom RNG = new SecureRandom();
-    private static long lastCleanup = 0;
+    private static volatile long lastCleanup = 0;
 
     private SessionService() {}
 
@@ -60,10 +60,16 @@ public final class SessionService {
         return Database.count("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > NOW()", userId);
     }
 
-    private static synchronized void cleanup() {
-        if (System.currentTimeMillis() - lastCleanup < 3_600_000) return;
-        lastCleanup = System.currentTimeMillis();
-        Database.update("DELETE FROM sessions WHERE expires_at < NOW() - INTERVAL '1 day'");
+    private static final java.util.concurrent.atomic.AtomicBoolean CLEANING = new java.util.concurrent.atomic.AtomicBoolean();
+
+    private static void cleanup() {
+        if (System.currentTimeMillis() - lastCleanup < 3_600_000 || !CLEANING.compareAndSet(false, true)) return;
+        try {
+            lastCleanup = System.currentTimeMillis();
+            Database.update("DELETE FROM sessions WHERE expires_at < NOW() - INTERVAL '1 day'");
+        } finally {
+            CLEANING.set(false);
+        }
     }
 
     public static String sha256(String s) {

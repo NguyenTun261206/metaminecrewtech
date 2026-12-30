@@ -37,6 +37,13 @@ public class Main {
         SystemAdminController.register(router);
         vn.metamindcrew.controller.MediaController.register(router);
         vn.metamindcrew.controller.MemberController.register(router);
+        vn.metamindcrew.controller.CommunityController.register(router);
+        vn.metamindcrew.controller.ChatController.register(router);
+        vn.metamindcrew.controller.LeaderController.register(router);
+        vn.metamindcrew.controller.NotificationController.register(router);
+        vn.metamindcrew.controller.AssistController.register(router);
+        vn.metamindcrew.controller.DocumentController.register(router);
+        vn.metamindcrew.controller.AccountController.register(router);
 
         new HttpApp(router, cfg).start();
         scheduleAutoBackup(cfg);

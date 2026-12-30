@@ -39,7 +39,7 @@
           </a>
 
           <!-- Desktop Navigation (5 primary destinations) -->
-          <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-gutter-md">
+          <nav aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-gutter-sm xl:gap-gutter-md ml-auto mr-gutter-sm xl:mr-gutter-md">
             <a href="index.html" aria-current="page" class="font-label text-label-md text-light-primary border-b-2 border-light-primary py-1 whitespace-nowrap">
               <span data-design-text-token="label-md">Trang chủ</span>
             </a>
@@ -54,6 +54,9 @@
             </a>
             <a href="su-kien.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
               <span data-design-text-token="label-md">Sự kiện</span>
+            </a>
+            <a href="cong-dong.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
+              <span data-design-text-token="label-md">Cộng đồng</span>
             </a>
             <a href="lien-he.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap">
               <span data-design-text-token="label-md">Liên hệ</span>
@@ -96,6 +99,9 @@
             </a>
             <a href="su-kien.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
               <span data-design-text-token="label-lg">Sự kiện</span>
+            </a>
+            <a href="cong-dong.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">Cộng đồng</span>
             </a>
             <a href="lien-he.html" class="px-gutter-sm py-2 rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low">
               <span data-design-text-token="label-lg">Liên hệ</span>
@@ -360,6 +366,32 @@
         </div>
       </section>
 
+    
+      <!-- v3: hoạt động cộng đồng -->
+      <section id="tu-cong-dong" aria-labelledby="tu-cong-dong-title" class="py-12 md:py-section border-t border-light-outline-variant bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="tu-cong-dong-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Từ cộng đồng</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">Kinh nghiệm, câu hỏi và cơ hội các thành viên vừa chia sẻ.</p>
+            </div>
+            <a href="cong-dong.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">Vào bảng tin<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span></a>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <div class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Mới trên bảng tin</h3>
+              <ul id="home-posts" class="flex flex-col"><li class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</li></ul>
+            </div>
+            <div class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Đang sôi nổi ở Chat tổng</h3>
+                <span id="home-online" class="font-label text-label-sm text-light-secondary"></span>
+              </div>
+              <ul id="home-channels" class="flex flex-col"><li class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</li></ul>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Section 5: Chân trang (Footer) -->

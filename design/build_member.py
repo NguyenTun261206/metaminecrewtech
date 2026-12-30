@@ -57,6 +57,8 @@ PAGES = {
     "su-kien.html": ("Sự kiện — Meta-mind-crew", "su-kien", EVENTS_MAIN, "su-kien"),
     "tai-khoan.html": ("Tài khoản của tôi — Meta-mind-crew", None, ACCOUNT_MAIN, "tai-khoan"),
 }
+from build_community import PAGES as _COMMUNITY_PAGES  # noqa: E402  (v3)
+PAGES.update(_COMMUNITY_PAGES)
 
 
 def _block(html, start, tag):
@@ -80,7 +82,7 @@ def build(base, public_header):
         h = h[:s] + '<main class="flex-1">\n' + main + '\n    </main>' + h[e:]
         h = h.replace('data-page="gioi-thieu"', 'data-page="%s"' % key, 1)
         h = h.replace('assets/js/pages/gioi-thieu.js', 'assets/js/pages/%s.js' % key)
-        if key == "tai-khoan":
+        if key in ("tai-khoan", "chat", "khong-gian-leader", "quen-mat-khau"):
             h = h.replace("<head>", '<head>\n  <meta name="robots" content="noindex">', 1)
         out[name] = h
     return out

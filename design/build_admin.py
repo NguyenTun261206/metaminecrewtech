@@ -44,6 +44,11 @@ GROUPS = [
 ]
 PAGES = [p for _, items in GROUPS for p in items]
 
+# v3: liên kết sang khu Cộng đồng công khai (không dựng trang quản trị riêng)
+COMMUNITY_LINKS = [("../khong-gian-leader.html", "Không gian Leader & nhóm", "shield_person", "COMMUNITY_MODERATE"),
+                   ("../cong-dong.html", "Bảng tin cộng đồng", "dynamic_feed", "COMMUNITY_MODERATE"),
+                   ("../chat.html", "Chat tổng", "chat", "COMMUNITY_MODERATE")]
+
 CARD = "p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md"
 BTN_PRIMARY = ("inline-flex items-center justify-center gap-gutter-xs px-gutter-md h-10 rounded bg-light-primary text-light-on-primary "
                "font-label text-label-md transition-colors duration-state-change hover:bg-light-primary-container whitespace-nowrap shrink-0")
@@ -95,6 +100,11 @@ def nav_desktop(current):
             out.append('<a href="%s"%s data-perm="%s" class="%s"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span>'
                        '<span data-design-text-token="label-md">%s</span></a>' % (f, ' aria-current="page"' if on else "", perm, cls, icon, esc(title)))
         out.append('</div>')
+    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Cộng đồng</span>')
+    for f, title, icon, perm in COMMUNITY_LINKS:
+        out.append('<a href="%s" data-perm="%s" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border border-transparent font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface">'
+                   '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">%s</span><span data-design-text-token="label-md">%s</span></a>' % (f, perm, icon, esc(title)))
+    out.append('</div>')
     out.append('</nav>')
     return "\n".join(out)
 
@@ -109,6 +119,10 @@ def nav_mobile(current):
                 f, ' aria-current="page"' if on else "", perm,
                 "bg-light-surface-container-lowest border border-light-outline-variant text-light-primary" if on else "text-light-on-surface-variant", esc(title)))
         out.append('</div>')
+    out.append('<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Cộng đồng</span>')
+    for f, title, icon, perm in COMMUNITY_LINKS:
+        out.append('<a href="%s" data-perm="%s" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">%s</span></a>' % (f, perm, esc(title)))
+    out.append('</div>')
     out.append('<a href="../index.html" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-secondary"><span data-design-text-token="label-md">Xem trang công khai</span></a>')
     out.append('</div>')
     return "\n".join(out)

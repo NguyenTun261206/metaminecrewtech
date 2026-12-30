@@ -46,7 +46,7 @@ public final class MediaController {
         String mime = sniff(data);
         if (mime == null) throw ApiException.badRequest("Chỉ nhận ảnh JPG, PNG, WebP hoặc GIF");
         String purpose = ctx.str("purpose");
-        if (purpose == null || !purpose.matches("AVATAR|PROFILE|PROJECT|OTHER")) purpose = "OTHER";
+        if (purpose == null || !purpose.matches("AVATAR|PROFILE|PROJECT|COMMUNITY|OTHER")) purpose = "OTHER";
         // Thành viên thường: tối đa 20 ảnh/ngày để tránh lạm dụng
         if ("MEMBER".equals(u.role()) && Database.count("SELECT COUNT(*) FROM media WHERE uploaded_by = ? AND created_at > NOW() - INTERVAL '1 day'", u.id()) >= 20) {
             throw new ApiException(429, "Bạn đã tải quá nhiều ảnh hôm nay");

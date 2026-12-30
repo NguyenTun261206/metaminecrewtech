@@ -67,3 +67,38 @@ API cần đăng nhập gửi header `Authorization: Bearer <token>` (token nh�
 - **Báo cáo:** `GET /api/admin/reports` (`LEADER_REPORT`)
 - **Xóa toàn bộ dữ liệu** (Admin): `POST /api/admin/system/reset-data` `{confirm: "XOA TOAN BO DU LIEU"}`
 - **Chatbot:** `POST /api/assistant/ask` `{question}` (công khai, giới hạn tần suất theo IP)
+
+## v3 – Cộng đồng, Chat tổng, Không gian Leader
+
+### Bảng tin cộng đồng
+| Phương thức | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/api/community/posts?tag=&q=&view=all\|mine\|saved&page=` | Công khai (mine/saved cần đăng nhập) | Bài đã đăng, ghim lên đầu |
+| GET | `/api/community/posts/{id}` | Công khai | Kèm `commentList` |
+| POST | `/api/community/posts` | Thành viên | `{tag, title, body, imageUrl}`; tài khoản mới → `PENDING` |
+| PUT / DELETE | `/api/community/posts/{id}` | Tác giả (Leader/Admin xóa trong phạm vi) | |
+| POST | `/api/community/posts/{id}/like`, `/save`, `/comments` | Thành viên | Bật/tắt |
+| DELETE | `/api/community/comments/{id}` | Tác giả / Leader | |
+| POST | `/api/community/report` | Thành viên | `{type: POST\|COMMENT\|MESSAGE, id, reason}`; đủ ngưỡng tự ẩn |
+| GET | `/api/community/sidebar`, `/api/public/community/highlights` | Công khai | Chủ đề, xếp hạng tuần, trang chủ |
+
+### Chat tổng (chỉ thành viên đăng nhập, giao diện hỏi tin mới mỗi 4 giây)
+| GET | `/api/chat/channels` | Kênh + số tin chưa đọc |
+| GET | `/api/chat/channels/{slug}/messages?after=&before=&limit=` | Tin nhắn |
+| POST | `/api/chat/channels/{slug}/messages` | `{body}`; `#thong-bao` chỉ Admin/Leader; `#tro-ly-ai` hoặc `@tro-ly …` → trợ lý AI trả lời |
+| DELETE | `/api/chat/messages/{id}` | Thu hồi tin mình / Leader ẩn tin |
+| GET | `/api/chat/online` | Người đang online (3 phút) |
+
+### Không gian Leader (`COMMUNITY_MODERATE`; nhóm do Admin lập: `GROUP_MANAGE`)
+| GET | `/api/leader/overview` | Số liệu trong phạm vi |
+| GET | `/api/leader/queue/posts`, `/api/leader/queue/reports` | Hàng chờ |
+| POST | `/api/leader/posts/{id}/approve\|revision\|hide\|restore\|pin` | `{note}` |
+| POST | `/api/leader/reports/resolve` | `{type, id, action: remove\|dismiss}` |
+| GET | `/api/leader/groups`, `/api/leader/groups/{id}/members`, `/members/export` | |
+| POST / DELETE | `/api/leader/groups/{id}/members`, `/members/{uid}` | Leader quản lý nhóm mình |
+| POST / PUT / DELETE | `/api/admin/groups`, `/api/admin/groups/{id}` | Admin |
+| GET / POST | `/api/leader/groups/{id}/tasks`; PUT/DELETE `/api/leader/tasks/{id}` | Người được giao tự đổi trạng thái |
+| POST | `/api/leader/groups/{id}/announce` | Đăng vào `#thong-bao` |
+| GET | `/api/me/tasks` | Việc của tôi |
+
+**Phạm vi Leader:** chỉ nội dung của thành viên trong nhóm mình phụ trách và thành viên chưa vào nhóm nào. Admin thấy tất cả.

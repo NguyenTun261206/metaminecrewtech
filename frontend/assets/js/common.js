@@ -242,9 +242,9 @@
       '<img src="' + esc(mediaUrl(user.avatarUrl) || prefix + 'assets/img/avatar.svg') + '" alt="" class="w-6 h-6 rounded-full object-cover border border-light-outline-variant" onerror="this.src=\'' + prefix + 'assets/img/avatar.svg\'">' +
       '<span class="max-w-[10rem] truncate">' + esc(user.fullName) + '</span></a>';
     if (desk) {
-      desk.innerHTML = acc +
-        (staff ? '<a href="' + dashHref + '" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>Quản trị</a>' : '') +
-        '<button type="button" data-logout class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap">Đăng xuất</button>';
+      desk.innerHTML = bellHtml('desk') + acc +
+        (staff ? '<a href="' + dashHref + '" title="Quản trị" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span><span class="hidden xl:inline">Quản trị</span><span class="sr-only xl:hidden">Quản trị</span></a>' : '') +
+        '<button type="button" data-logout title="Đăng xuất" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap"><span class="material-symbols-outlined text-[18px] xl:hidden" aria-hidden="true">logout</span><span class="hidden xl:inline">Đăng xuất</span><span class="sr-only xl:hidden">Đăng xuất</span></button>';
     }
     if (mob) {
       mob.innerHTML =
@@ -252,6 +252,140 @@
         (staff ? '<a href="' + dashHref + '" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">Bảng quản trị</a>' : '') +
         '<button type="button" data-logout class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Đăng xuất (' + esc(user.username) + ')</button>';
     }
+  }
+
+  // ---------------- Chuông thông báo ----------------
+  var NOTI_ICON = { MENTION: 'alternate_email', COMMENT: 'chat_bubble', LIKE: 'thumb_up', REPLY: 'reply', DM: 'mail', SOLVED: 'verified', TASK: 'task_alt',
+    ANNOUNCE: 'campaign', GROUP: 'groups', ATTENDANCE: 'how_to_reg', POLL: 'ballot', AI_ANSWER: 'smart_toy', POST_APPROVED: 'check_circle',
+    POST_REVISION: 'edit_note', POST_HIDDEN: 'visibility_off', PROFILE: 'badge', MESSAGE: 'forum', REPORT: 'summarize', DOC: 'description' };
+  function bellHtml(where) {
+    return '<div class="relative" data-bell-wrap="' + where + '"><button type="button" data-bell aria-haspopup="true" aria-expanded="false" aria-label="Thông báo" ' +
+      'class="relative inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low">' +
+      '<span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>' +
+      '<span data-bell-count hidden class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm inline-flex items-center justify-center"></span></button>' +
+      '<div data-bell-panel hidden class="absolute right-0 top-full mt-2 z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg flex flex-col">' +
+      '<div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant"><span class="font-title text-title-md text-light-on-surface">Thông báo</span>' +
+      '<button type="button" data-bell-readall class="font-label text-label-sm text-light-secondary hover:underline">Đánh dấu đã đọc</button></div>' +
+      '<ul data-bell-list class="max-h-[60vh] overflow-y-auto"></ul></div></div>';
+  }
+  function setBellCount(n) {
+    document.querySelectorAll('[data-bell-count]').forEach(function (el) { el.hidden = !n; el.textContent = n > 99 ? '99+' : n; });
+    document.querySelectorAll('[data-bell]').forEach(function (b) { b.setAttribute('aria-label', n ? 'Thông báo, ' + n + ' chưa đọc' : 'Thông báo'); });
+  }
+  function pollBell() {
+    if (!Auth.token() || document.hidden) return;
+    api.get('/api/notifications/count', { redirectOn401: false }).then(function (d) { setBellCount(d.unread); }, function () {});
+  }
+  function openBell(btn) {
+    var wrap = btn.closest('[data-bell-wrap]'), panel = wrap.querySelector('[data-bell-panel]'), list = wrap.querySelector('[data-bell-list]');
+    var open = panel.hidden;
+    document.querySelectorAll('[data-bell-panel]').forEach(function (p) { p.hidden = true; });
+    document.querySelectorAll('[data-bell]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    if (!open) return;
+    panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    list.innerHTML = '<li class="px-gutter-md py-gutter-md font-body text-body-sm text-light-on-surface-variant">Đang tải…</li>';
+    var prefix = /\/admin\//.test(location.pathname) ? '../' : '';
+    api.get('/api/notifications?limit=30').then(function (d) {
+      setBellCount(d.unread);
+      list.innerHTML = d.notifications.length ? d.notifications.map(function (n) {
+        return '<li><a href="' + esc(n.link ? prefix + n.link : '#') + '" data-noti="' + n.id + '" class="flex gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant hover:bg-light-surface-container-low ' + (n.readAt ? '' : 'bg-light-surface-container-low') + '">' +
+          '<span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">' + (NOTI_ICON[n.type] || 'notifications') + '</span>' +
+          '<span class="flex flex-col min-w-0"><span class="font-label text-label-md text-light-on-surface">' + esc(n.title) + '</span>' +
+          (n.body ? '<span class="font-body text-body-sm text-light-on-surface-variant line-clamp-2 break-words">' + esc(n.body) + '</span>' : '') +
+          '<span class="font-label text-label-sm text-light-outline">' + esc(fmtRelative(n.createdAt)) + (n.readAt ? '' : ' · <span class="text-light-primary">Mới</span>') + '</span></span></a></li>';
+      }).join('') : '<li class="px-gutter-md py-gutter-lg font-body text-body-sm text-light-on-surface-variant text-center">Chưa có thông báo nào.</li>';
+    }, function (e) { list.innerHTML = '<li class="px-gutter-md py-gutter-md font-body text-body-sm text-light-primary">' + esc(e.message) + '</li>'; });
+  }
+  function initBell() {
+    if (!Auth.token()) return;
+    // Điện thoại: thêm chuông cạnh nút mở menu
+    var toggle = document.getElementById('mobile-menu-toggle');
+    if (toggle && !document.querySelector('[data-bell-wrap="mob"]')) {
+      var w = document.createElement('div');
+      w.className = 'lg:hidden ml-auto';
+      w.innerHTML = bellHtml('mob');
+      toggle.parentNode.insertBefore(w, toggle);
+      var pnl = w.querySelector('[data-bell-panel]'); if (pnl) pnl.classList.add('fixed', 'left-4', 'right-4', 'top-16', 'w-auto');
+    }
+    pollBell();
+    setInterval(pollBell, 60000);
+    document.addEventListener('visibilitychange', pollBell);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-bell]');
+      if (b) { e.preventDefault(); openBell(b); return; }
+      if (e.target.closest('[data-bell-readall]')) {
+        api.post('/api/notifications/read', {}).then(function () {
+          setBellCount(0);
+          document.querySelectorAll('[data-bell-list] a').forEach(function (a) { a.classList.remove('bg-light-surface-container-low'); });
+        });
+        return;
+      }
+      var n = e.target.closest('[data-noti]');
+      if (n) { api.post('/api/notifications/read', { id: Number(n.getAttribute('data-noti')) }); return; }
+      if (!e.target.closest('[data-bell-panel]')) document.querySelectorAll('[data-bell-panel]').forEach(function (p) { p.hidden = true; });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('[data-bell-panel]').forEach(function (p) { p.hidden = true; }); });
+  }
+
+  // ---------------- Văn bản có @nhắc tên và đường dẫn ----------------
+  function richText(text) {
+    var prefix = /\/admin\//.test(location.pathname) ? '../' : '';
+    return esc(text)
+      .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer nofollow" class="underline break-all">$1</a>')
+      .replace(/(^|[^\w@\/])@([a-z0-9_.]{4,30})/gi, function (m, pre, u) {
+        if (/^(tro-ly|troly)$/i.test(u)) return m;
+        return pre + '<a href="' + prefix + 'ho-so.html?u=' + encodeURIComponent(u.toLowerCase()) + '" class="font-label text-light-secondary hover:underline">@' + u + '</a>';
+      });
+  }
+
+  /** Gợi ý tên khi gõ @ trong ô nhập (textarea/input). */
+  function attachMention(input) {
+    if (!input || input._mention || !Auth.token()) return;
+    input._mention = true;
+    var box = document.createElement('ul');
+    box.className = 'absolute z-50 left-0 bottom-full mb-1 w-72 max-w-full rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-lg';
+    box.hidden = true;
+    box.setAttribute('role', 'listbox');
+    var host = input.parentNode;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.appendChild(box);
+    var timer = null, items = [], active = 0;
+    function word() {
+      var v = input.value.slice(0, input.selectionStart);
+      var m = /(^|\s)@([a-z0-9_.]{1,30})$/i.exec(v);
+      return m ? m[2] : null;
+    }
+    function render() {
+      box.innerHTML = items.map(function (u, i) {
+        return '<li role="option" aria-selected="' + (i === active) + '"><button type="button" data-pick="' + i + '" class="w-full flex items-center gap-gutter-sm px-gutter-sm py-1.5 text-left ' + (i === active ? 'bg-light-surface-container' : 'hover:bg-light-surface-container-low') + '">' +
+          avatar(u.avatar, u.fullName, 'w-6 h-6 rounded-full object-cover') + '<span class="font-label text-label-md text-light-on-surface truncate">' + esc(u.fullName) + '</span><span class="font-label text-label-sm text-light-on-surface-variant">@' + esc(u.username) + '</span></button></li>';
+      }).join('');
+      box.hidden = !items.length;
+    }
+    function pick(i) {
+      var u = items[i]; if (!u) return;
+      var pos = input.selectionStart, before = input.value.slice(0, pos).replace(/@([a-z0-9_.]{1,30})$/i, '@' + u.username + ' ');
+      input.value = before + input.value.slice(pos);
+      input.setSelectionRange(before.length, before.length);
+      items = []; render(); input.focus();
+      input.dispatchEvent(new Event('input'));
+    }
+    input.addEventListener('input', function () {
+      var w = word();
+      clearTimeout(timer);
+      if (!w) { items = []; render(); return; }
+      timer = setTimeout(function () {
+        api.get('/api/community/mention?q=' + encodeURIComponent(w)).then(function (d) { items = d.users; active = 0; render(); }, function () {});
+      }, 200);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; render(); }
+      else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); pick(active); }
+      else if (e.key === 'Escape') { items = []; render(); }
+    }, true);
+    box.addEventListener('mousedown', function (e) { var b = e.target.closest('[data-pick]'); if (b) { e.preventDefault(); pick(Number(b.getAttribute('data-pick'))); } });
+    input.addEventListener('blur', function () { setTimeout(function () { items = []; render(); }, 150); });
   }
 
   function initGlobalClicks() {
@@ -433,7 +567,7 @@
     esc: esc, safeUrl: safeUrl, fmtDate: fmtDate, fmtTime: fmtTime, fmtNumber: fmtNumber, fmtRelative: fmtRelative,
     initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
-    INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY,
+    INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, attachMention: attachMention,
     initialsHtml: function (name, cls) {
       return '<span class="' + esc(cls) + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" aria-label="' + esc(name) + '">' + esc(initials(name)) + '</span>';
     },
@@ -450,6 +584,9 @@
   initPasswordToggles();
   initGlobalClicks();
   renderAuthSlots();
+  initBell();
+  // Mục chỉ dành cho Admin/Leader (vd "Không gian Leader" trong khu cộng đồng); máy chủ vẫn kiểm tra quyền.
+  document.querySelectorAll('[data-staff-only]').forEach(function (el) { el.hidden = !MMC.Auth.isStaff(); });
   trackVisit();
   maintenanceBanner();
 })();

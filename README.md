@@ -32,10 +32,10 @@ DuanMetamindcrew/
 │       ├── security/                 phiên đăng nhập máy chủ, nhóm quyền, băm mật khẩu PBKDF2, mã hóa khóa AI, giới hạn tần suất
 │       ├── service/                  AI, sao lưu/khôi phục, cấu hình, nhật ký
 │       └── controller/               Auth, Public, Dashboard, UserAdmin, ContentAdmin, SystemAdmin
-├── database/schema.sql, seed.sql     ← SQL gốc (bản sao nằm trong backend/src/main/resources/db)
+├── database/schema.sql               ← SQL gốc (bản sao nằm trong backend/src/main/resources/db)
 ├── design/stitch/*.html              ← HTML gốc xuất từ Stitch
 ├── design/build_frontend.py          ← script chuyển HTML Stitch → frontend
-├── tests/api_smoke.py                ← kiểm tra nhanh 60+ API
+├── tests/api_v3.py, api_v4.py       ← kiểm tra API trên database trống
 ├── render.yaml                       ← Blueprint deploy 2 dịch vụ trên Render
 └── .env.example
 ```
@@ -52,7 +52,7 @@ DuanMetamindcrew/
 3. Mở **http://localhost:8080** → giao diện; **http://localhost:8080/api/health** → kiểm tra API.
 4. Đăng nhập `admin` / mật khẩu trong `ADMIN_INITIAL_PASSWORD` → tự chuyển vào trang quản trị.
 
-> Lần chạy đầu, backend tự tạo bảng (`schema.sql`), nạp dữ liệu mẫu từ thiết kế (`seed.sql`) và tạo tài khoản Admin.
+> Lần chạy đầu, backend tự tạo bảng (`schema.sql`), và tạo tài khoản Admin (không có dữ liệu mẫu).
 > Nếu không đặt `ADMIN_INITIAL_PASSWORD`, mật khẩu ngẫu nhiên được in ra log — hãy đổi ngay sau khi đăng nhập.
 
 Muốn chạy frontend riêng bằng **Live Server** (VS Code, cổng 5500): giữ backend chạy ở 8080, `config.js` tự gọi `http://localhost:8080`.
@@ -60,7 +60,7 @@ Muốn chạy frontend riêng bằng **Live Server** (VS Code, cổng 5500): gi�
 ## 2. Tạo database trên Neon
 
 1. Neon Console → dự án → **Connection Details** → chọn **Pooled connection** → sao chép chuỗi `postgresql://...?sslmode=require`.
-2. Không cần chạy SQL thủ công: backend tự tạo bảng. (Muốn xem/chạy tay: mở *SQL Editor* và dán `database/schema.sql`, rồi `seed.sql`.)
+2. Không cần chạy SQL thủ công: backend tự tạo bảng. (Muốn xem/chạy tay: mở *SQL Editor* và dán `database/schema.sql`.)
 
 ## 3. Đưa lên GitHub
 
@@ -99,7 +99,6 @@ Sau khi tạo xong, kiểm tra URL thật Render cấp:
 | `APP_SECRET` | Bí mật máy chủ (Render tự sinh): mã hóa khóa AI trong CSDL, băm mã người truy cập. Không đổi sau khi đã chạy |
 | `CORS_ORIGINS` | Domain frontend được phép gọi API, phân cách bằng dấu phẩy |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` | Tài khoản Admin tạo ở lần chạy đầu |
-| `SEED_DEMO_DATA` | Mặc định `false`: CSDL mới chỉ có tài khoản Admin. `true` = nạp dữ liệu mẫu từ thiết kế Stitch (để thử) khi CSDL trống |
 | `AI_API_URL`, `AI_API_KEY`, `AI_MODEL` | (Không bắt buộc) 1 khóa AI dự phòng. Nên thêm khóa trong Admin › Quản lý AI. Không có khóa → dùng bộ quy tắc |
 | `APP_TIMEZONE` | Mặc định `Asia/Ho_Chi_Minh` |
 | `STATIC_DIR` | (chỉ local) thư mục frontend để backend phục vụ chung |
@@ -159,9 +158,45 @@ Menu bên trái tự ẩn mục không có quyền (Leader chỉ thấy các tra
 
 **Xóa toàn bộ dữ liệu:** Admin vào Sao lưu & lịch sử › "Xóa toàn bộ dữ liệu…", gõ `XOA TOAN BO DU LIEU`. Hệ thống tự sao lưu trước, giữ lại tài khoản Admin, cấu hình, khóa AI, bản sao lưu và nhật ký.
 
-**Nâng cấp lên v2 tự dọn dữ liệu cũ:** lần đầu backend v2 khởi động với `SEED_DEMO_DATA=false`, nếu database còn dữ liệu cũ (dữ liệu mẫu bản trước) thì hệ thống tự sao lưu rồi xóa toàn bộ, chỉ giữ tài khoản Admin. Việc này chỉ chạy **một lần** (đánh dấu ở bảng `app_meta`).
 
-**Dữ liệu mẫu:** mặc định không nạp (`SEED_DEMO_DATA=false`): database mới chỉ có tài khoản Admin. Muốn xem thử với dữ liệu từ thiết kế thì đặt `SEED_DEMO_DATA=true` cho một database trống.
+**Dữ liệu:** database mới chỉ có tài khoản Admin. Muốn xóa sạch dữ liệu đang có: Admin › Sao lưu & lịch sử › "Xóa toàn bộ dữ liệu…" (tự sao lưu trước).
+
+### Cộng đồng, Chat tổng, Không gian Leader (bản v3)
+
+Menu đầu trang có thêm mục **Cộng đồng**; bên dưới là thanh chuyển giữa 3 khu:
+
+| Trang | Dành cho | Chức năng |
+|---|---|---|
+| `cong-dong.html` Bảng tin chia sẻ | Mọi người xem; thành viên đăng | Đăng bài kèm ảnh theo 4 chủ đề (Kinh nghiệm, Hỏi đáp, Tìm đồng đội, Cơ hội); lọc, tìm; Hữu ích, bình luận, lưu bài, báo cáo vi phạm; bài của tôi kèm trạng thái chờ duyệt / cần sửa; xếp hạng thành viên tích cực tuần |
+| `chat.html` Chat tổng | Thành viên đăng nhập | Kênh #chung, #hoi-dap-hoc-tap, #tim-dong-doi, #du-an, #thong-bao (chỉ Admin/Leader đăng), **#tro-ly-ai** (hỏi riêng trợ lý AI). Gõ `@tro-ly câu hỏi` ở kênh khác để trợ lý trả lời công khai. Số tin chưa đọc, người đang online, thu hồi / báo cáo tin |
+| `khong-gian-leader.html` | Leader, Admin | Số liệu; hàng chờ bài cộng đồng, báo cáo vi phạm, hồ sơ thành viên; nhóm phụ trách: thành viên + điểm hoạt động, xuất Excel, giao việc (Cần làm / Đang làm / Xong), gửi thông báo vào #thong-bao. Admin lập nhóm và chọn Leader phụ trách |
+| `tai-khoan.html` › Việc được giao | Thành viên | Xem việc Leader giao, bấm Bắt đầu / Đánh dấu xong |
+
+Quy tắc kiểm duyệt (đổi ở Điều khiển hệ thống): tài khoản dưới **7 ngày** đăng bài phải chờ duyệt; nội dung bị **3** người báo cáo tự ẩn; có công tắc đóng khu cộng đồng, bắt duyệt mọi bài, bật/tắt `@tro-ly`. Chat không cần WebSocket: trình duyệt hỏi tin mới mỗi 4 giây, chạy được trên Render bản miễn phí.
+
+### Bản v4: thông báo, nhắn tin, Leader nâng cao, thư viện, AI hỗ trợ
+
+| Tính năng | Ở đâu |
+|---|---|
+| **Chuông thông báo** (được @nhắc tên, bình luận, Hữu ích, trả lời, tin riêng, giao việc, điểm danh, bài được duyệt…) | Biểu tượng chuông trên header, tự cập nhật mỗi phút |
+| **@nhắc tên** (gõ @ hiện gợi ý), **trả lời trích dẫn**, **thả cảm xúc** | Bảng tin, bình luận, Chat tổng |
+| **Hồ sơ cộng đồng** `ho-so.html?u=…`: thống kê, **huy hiệu**, nhóm, bài đã đăng, nhắn riêng, chặn | Bấm vào tên bất kỳ ai |
+| **Xếp hạng Tuần / Tháng**: Hữu ích (1 điểm) + lời giải hay nhất (5 điểm) | Cột phải bảng tin |
+| **Lời giải hay nhất** cho bài Hỏi đáp, lọc "Chưa có lời giải" | Bảng tin |
+| **Kênh chat riêng của từng nhóm** (tự tạo khi lập nhóm), **tin nhắn riêng 1-1** có chặn | Chat tổng |
+| **Bình chọn** (Leader/Admin ở kênh chung, mọi thành viên trong kênh nhóm) | Nút "Bình chọn" trong Chat |
+| **Điểm danh** bằng mã 4 số, tỉ lệ đi sinh hoạt | Không gian Leader; thành viên điểm danh ở Tài khoản › Việc & điểm danh |
+| **Báo cáo tuần** của nhóm: in, gửi Admin (vào Tin nhắn & lịch hẹn) | Không gian Leader |
+| **Thư viện tài liệu** `thu-vien.html` (PDF, Word, PowerPoint, Excel, ZIP, ảnh, TXT hoặc đường dẫn) | Thanh khu cộng đồng |
+| **Quên mật khẩu qua email**, **đăng nhập Google** | Trang Đăng nhập (tự hiện khi đã cấu hình) |
+
+**AI hỗ trợ (mọi chỗ AI làm được):** kiểm duyệt bài mới (bài nghi vi phạm chuyển sang chờ duyệt), tự gợi ý lời giải cho bài Hỏi đáp, "AI viết giúp" khi soạn bài (sửa câu chữ, gợi ý tiêu đề và chủ đề), tóm tắt bài dài và tóm tắt kênh chat, gợi ý đồng đội cho bài "Tìm đồng đội" và gợi ý nhóm hợp với bạn, gợi ý lựa chọn bình chọn, soạn thông báo nhóm, đánh giá bài chờ duyệt cho Leader, nhận xét báo cáo tuần, tự điền chuyên mục, thẻ, mô tả tài liệu, trợ lý trong chat (`#tro-ly-ai`, `@tro-ly`). Chưa có khóa AI thì các chỗ làm được bằng quy tắc vẫn chạy (bộ lọc từ ngữ, gợi ý theo từ khóa, trích đoạn), chỗ cần AI thật sẽ báo rõ. Mỗi người có giới hạn lượt AI/ngày (Quản lý AI). Có thể dùng AI chạy trên máy (Ollama, LM Studio) với địa chỉ `http://localhost:…`.
+
+**Biến môi trường mới (không bắt buộc):**
+- `RESEND_API_KEY`, `MAIL_FROM`, `SITE_URL`: gửi email qua [Resend](https://resend.com) (miễn phí 3.000 thư/tháng). Cần xác minh tên miền gửi trên Resend.
+- `GOOGLE_CLIENT_ID`: tạo OAuth Client ID loại "Web application" trên Google Cloud Console, thêm `https://duannguyentuan.id.vn` vào "Authorized JavaScript origins".
+
+Công tắc mới ở Điều khiển hệ thống: AI kiểm duyệt, AI gợi ý lời giải, gửi email thông báo, đăng nhập Google, dung lượng thư viện.
 
 ## 8. Sửa giao diện
 
@@ -176,7 +211,8 @@ Menu bên trái tự ẩn mục không có quyền (Leader chỉ thấy các tra
 ## 9. Kiểm tra API
 
 ```bash
-python tests/api_smoke.py http://localhost:8080 admin <mật-khẩu-admin>
+python tests/api_v3.py http://localhost:8080      # Cộng đồng, Chat, Leader (database trống)
+python tests/api_v4.py http://localhost:8080      # v4 (database trống; phần AI cần máy chủ AI giả ở cổng 9099)
 ```
 (Chạy trên CSDL thử nghiệm — script tạo/xóa dữ liệu mẫu.)
 

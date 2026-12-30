@@ -43,6 +43,8 @@ public final class Permissions {
         g("BACKUP", "ADMIN");                         // Sao lưu, khôi phục
         g("REVISION_RESTORE", "ADMIN");               // Khôi phục bản cũ từ lịch sử thay đổi
         g("AUDIT_VIEW", "ADMIN", "LEADER");           // Nhật ký (phạm vi do máy chủ quyết định)
+        g("COMMUNITY_MODERATE", "ADMIN", "LEADER");   // Duyệt/ẩn bài cộng đồng, xử lý báo cáo vi phạm, ẩn tin chat
+        g("GROUP_MANAGE", "ADMIN");                   // Lập nhóm, giao Leader phụ trách (Leader quản lý thành viên, việc trong nhóm của mình)
 
         for (var e : GROUPS.entrySet()) {
             if (!e.getValue().contains("ADMIN")) throw new IllegalStateException("ADMIN phải có mọi nhóm quyền: " + e.getKey());

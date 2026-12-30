@@ -120,7 +120,7 @@ public final class AiService {
         }
     }
 
-    static void logUsage(AuthUser u, String assistant, long ms, boolean ok, String provider, String model) {
+    public static void logUsage(AuthUser u, String assistant, long ms, boolean ok, String provider, String model) {
         try {
             Database.update("INSERT INTO ai_usage(user_id, assistant, latency_ms, success, provider, model) VALUES (?,?,?,?,?,?)",
                     u == null ? null : u.id(), assistant, (int) ms, ok, provider, model);
@@ -183,7 +183,7 @@ public final class AiService {
         return out;
     }
 
-    static String buildContext() {
+    public static String buildContext() {
         StringBuilder sb = new StringBuilder();
         sb.append("Thành viên chủ chốt:\n");
         for (var m : Database.query("SELECT full_name, position, school, major, field, email FROM members WHERE is_key_member ORDER BY sort_order")) {

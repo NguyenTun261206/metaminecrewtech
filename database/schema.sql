@@ -438,3 +438,252 @@ ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS reply TEXT;
 ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
 ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS replied_by BIGINT REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE admin_messages ADD COLUMN IF NOT EXISTS reply_seen BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- =====================================================================
+--  NÂNG CẤP v3: Cộng đồng chia sẻ kinh nghiệm, Chat tổng, Không gian Leader
+-- =====================================================================
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
+
+-- Nhóm do Admin lập, giao cho một Leader phụ trách
+CREATE TABLE IF NOT EXISTS crew_groups (
+    id              BIGSERIAL PRIMARY KEY,
+    name            VARCHAR(120) NOT NULL UNIQUE,
+    description     VARCHAR(500),
+    leader_id       BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS group_members (
+    group_id        BIGINT NOT NULL REFERENCES crew_groups(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role_label      VARCHAR(60) NOT NULL DEFAULT 'Thành viên',
+    joined_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (group_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_group_members_user ON group_members(user_id);
+CREATE TABLE IF NOT EXISTS group_tasks (
+    id              BIGSERIAL PRIMARY KEY,
+    group_id        BIGINT NOT NULL REFERENCES crew_groups(id) ON DELETE CASCADE,
+    title           VARCHAR(200) NOT NULL,
+    assignee_id     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    due_date        DATE,
+    status          VARCHAR(10) NOT NULL DEFAULT 'TODO' CHECK (status IN ('TODO','DOING','DONE')),
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_group_tasks_group ON group_tasks(group_id, status);
+
+-- Bảng tin cộng đồng
+CREATE TABLE IF NOT EXISTS community_posts (
+    id              BIGSERIAL PRIMARY KEY,
+    author_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tag             VARCHAR(20) NOT NULL CHECK (tag IN ('KINH_NGHIEM','HOI_DAP','TIM_DONG_DOI','CO_HOI')),
+    title           VARCHAR(160) NOT NULL,
+    body            TEXT NOT NULL,
+    image_url       TEXT,
+    status          VARCHAR(12) NOT NULL DEFAULT 'PUBLISHED' CHECK (status IN ('PENDING','PUBLISHED','REVISION','HIDDEN')),
+    review_note     VARCHAR(500),
+    reviewed_by     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at     TIMESTAMPTZ,
+    pinned          BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_community_posts_status ON community_posts(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_community_posts_author ON community_posts(author_id);
+CREATE TABLE IF NOT EXISTS community_comments (
+    id              BIGSERIAL PRIMARY KEY,
+    post_id         BIGINT NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+    author_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body            VARCHAR(2000) NOT NULL,
+    hidden          BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_community_comments_post ON community_comments(post_id, id);
+CREATE TABLE IF NOT EXISTS community_reactions (
+    post_id         BIGINT NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (post_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS community_saves (
+    post_id         BIGINT NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (post_id, user_id)
+);
+
+-- Báo cáo vi phạm (bài, bình luận, tin nhắn chat)
+CREATE TABLE IF NOT EXISTS content_reports (
+    id              BIGSERIAL PRIMARY KEY,
+    target_type     VARCHAR(10) NOT NULL CHECK (target_type IN ('POST','COMMENT','MESSAGE')),
+    target_id       BIGINT NOT NULL,
+    reporter_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reason          VARCHAR(300),
+    status          VARCHAR(10) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','RESOLVED','DISMISSED')),
+    handled_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    handled_at      TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (target_type, target_id, reporter_id)
+);
+CREATE INDEX IF NOT EXISTS idx_content_reports_open ON content_reports(status, target_type, target_id);
+
+-- Chat tổng
+CREATE TABLE IF NOT EXISTS chat_channels (
+    id              BIGSERIAL PRIMARY KEY,
+    slug            VARCHAR(40) NOT NULL UNIQUE,
+    name            VARCHAR(80) NOT NULL,
+    description     VARCHAR(200),
+    staff_only_post BOOLEAN NOT NULL DEFAULT FALSE,
+    is_bot          BOOLEAN NOT NULL DEFAULT FALSE,
+    sort_order      INT NOT NULL DEFAULT 0,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id              BIGSERIAL PRIMARY KEY,
+    channel_id      BIGINT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,
+    user_id         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    body            VARCHAR(2000) NOT NULL,
+    is_bot          BOOLEAN NOT NULL DEFAULT FALSE,
+    for_user_id     BIGINT REFERENCES users(id) ON DELETE CASCADE,   -- kênh trợ lý: chỉ người hỏi thấy
+    hidden          BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_channel ON chat_messages(channel_id, id);
+CREATE TABLE IF NOT EXISTS chat_reads (
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    channel_id      BIGINT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,
+    last_read_id    BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, channel_id)
+);
+INSERT INTO chat_channels(slug, name, description, staff_only_post, is_bot, sort_order) VALUES
+ ('chung', 'chung', 'Trò chuyện chung của cả cộng đồng', FALSE, FALSE, 1),
+ ('hoi-dap-hoc-tap', 'hoi-dap-hoc-tap', 'Hỏi đáp kiến thức, tài liệu học tập', FALSE, FALSE, 2),
+ ('tim-dong-doi', 'tim-dong-doi', 'Ghép đội làm dự án, cuộc thi', FALSE, FALSE, 3),
+ ('du-an', 'du-an', 'Trao đổi về các dự án đang chạy', FALSE, FALSE, 4),
+ ('thong-bao', 'thong-bao', 'Thông báo chính thức từ Admin và Leader', TRUE, FALSE, 5),
+ ('tro-ly-ai', 'tro-ly-ai', 'Hỏi trợ lý AI về cộng đồng (chỉ bạn và trợ lý thấy câu trả lời ở kênh này)', FALSE, TRUE, 6)
+ON CONFLICT (slug) DO NOTHING;
+
+-- =====================================================================
+--  NÂNG CẤP v4: thông báo, @nhắc tên, trả lời & cảm xúc chat, kênh nhóm, tin nhắn riêng,
+--  bình chọn, điểm danh, lời giải hay nhất, thư viện tài liệu, AI hỗ trợ, quên mật khẩu, Google
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS notifications (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type            VARCHAR(30) NOT NULL,
+    title           VARCHAR(200) NOT NULL,
+    body            VARCHAR(400),
+    link            VARCHAR(300),
+    actor_id        BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    read_at         TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id DESC);
+
+-- Bình luận do trợ lý AI viết (gợi ý lời giải) và lời giải hay nhất
+ALTER TABLE community_comments ALTER COLUMN author_id DROP NOT NULL;
+ALTER TABLE community_comments ADD COLUMN IF NOT EXISTS is_bot BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS solved_comment_id BIGINT;
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS ai_flag VARCHAR(300);
+ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS ai_summary TEXT;
+
+-- Kênh nhóm (chỉ thành viên nhóm) và tin nhắn riêng 1-1
+ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS kind VARCHAR(10) NOT NULL DEFAULT 'PUBLIC';
+ALTER TABLE chat_channels ADD COLUMN IF NOT EXISTS group_id BIGINT REFERENCES crew_groups(id) ON DELETE CASCADE;
+CREATE TABLE IF NOT EXISTS chat_channel_members (
+    channel_id      BIGINT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked         BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (channel_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_chat_channel_members_user ON chat_channel_members(user_id);
+ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS reply_to_id BIGINT;
+ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS poll_id BIGINT;
+CREATE TABLE IF NOT EXISTS chat_reactions (
+    message_id      BIGINT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    emoji           VARCHAR(8) NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (message_id, user_id, emoji)
+);
+CREATE TABLE IF NOT EXISTS user_blocks (
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, blocked_id)
+);
+
+-- Bình chọn trong kênh chat
+CREATE TABLE IF NOT EXISTS polls (
+    id              BIGSERIAL PRIMARY KEY,
+    channel_id      BIGINT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,
+    question        VARCHAR(300) NOT NULL,
+    options         JSONB NOT NULL,
+    multi           BOOLEAN NOT NULL DEFAULT FALSE,
+    closes_at       TIMESTAMPTZ,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS poll_votes (
+    poll_id         BIGINT NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    option_idx      INT NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (poll_id, user_id, option_idx)
+);
+
+-- Điểm danh buổi sinh hoạt
+CREATE TABLE IF NOT EXISTS attendance_sessions (
+    id              BIGSERIAL PRIMARY KEY,
+    group_id        BIGINT REFERENCES crew_groups(id) ON DELETE CASCADE,
+    event_id        BIGINT REFERENCES events(id) ON DELETE SET NULL,
+    title           VARCHAR(200) NOT NULL,
+    code            VARCHAR(10) NOT NULL,
+    opens_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    closes_at       TIMESTAMPTZ NOT NULL,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS attendance_records (
+    session_id      BIGINT NOT NULL REFERENCES attendance_sessions(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    checked_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (session_id, user_id)
+);
+
+-- Thư viện tài liệu (tệp lưu trong bảng document_files, tối đa vài MB mỗi tệp)
+CREATE TABLE IF NOT EXISTS documents (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    description     VARCHAR(1000),
+    category        VARCHAR(40) NOT NULL DEFAULT 'KHAC',
+    tags            VARCHAR(300),
+    url             TEXT,
+    mime            VARCHAR(120),
+    file_name       VARCHAR(200),
+    size_bytes      INT,
+    status          VARCHAR(12) NOT NULL DEFAULT 'PUBLISHED' CHECK (status IN ('PENDING','PUBLISHED','HIDDEN')),
+    downloads       INT NOT NULL DEFAULT 0,
+    uploaded_by     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_documents_status ON documents(status, created_at DESC);
+CREATE TABLE IF NOT EXISTS document_files (
+    document_id     BIGINT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+    data            BYTEA NOT NULL
+);
+
+-- Quên mật khẩu qua email, đăng nhập Google
+CREATE TABLE IF NOT EXISTS password_resets (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash      VARCHAR(64) NOT NULL UNIQUE,
+    expires_at      TIMESTAMPTZ NOT NULL,
+    used_at         TIMESTAMPTZ,
+    ip              VARCHAR(64),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(64);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;
