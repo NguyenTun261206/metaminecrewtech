@@ -65,13 +65,29 @@ public class HttpApp {
 
             Router.Handler h = router.match(ctx);
             if (h == null) throw ApiException.notFound("đường dẫn API");
+            boolean cacheable = PublicCache.cacheable(ctx);
+            if (cacheable) {
+                var hit = PublicCache.get(ctx);
+                if (hit != null) {
+                    ex.getResponseHeaders().set("X-Cache", "HIT");
+                    ex.getResponseHeaders().set("Cache-Control", "public, max-age=30");
+                    send(ex, 200, hit.type(), hit.body());
+                    return;
+                }
+            }
             Object result = h.handle(ctx);
+            if (!"GET".equals(ctx.method) && ctx.status < 400) PublicCache.clear();
             if (result instanceof RawResponse raw) {
                 raw.headers.forEach((k, v) -> ex.getResponseHeaders().set(k, v));
+                if (cacheable && ctx.status == 200) PublicCache.put(ctx, raw.contentType, raw.body);
                 send(ex, ctx.status, raw.contentType, raw.body);
             } else {
                 ctx.responseHeaders.forEach((k, v) -> ex.getResponseHeaders().set(k, v));
                 byte[] body = Json.write(result == null ? Map.of("ok", true) : result).getBytes(StandardCharsets.UTF_8);
+                if (cacheable && ctx.status == 200) {
+                    PublicCache.put(ctx, "application/json; charset=utf-8", body);
+                    ex.getResponseHeaders().set("Cache-Control", "public, max-age=30");
+                }
                 send(ex, ctx.status, "application/json; charset=utf-8", body);
             }
         } catch (ApiException e) {

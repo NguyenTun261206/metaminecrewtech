@@ -156,21 +156,21 @@
 
   // ---------------- Cài đặt ----------------
   var prefsLoaded = false, prefs = null, cats = [];
-  var CH = ['Trên web', 'Email', 'Âm thanh'];
+  var CH = ['Trên web', 'Email', 'Âm thanh', 'Telegram'];
   function sw(on, label, cat, i) {
     return '<button type="button" role="switch" aria-checked="' + on + '" aria-label="' + esc(label) + '" data-sw="' + cat + ':' + i + '" ' +
       'class="w-12 h-7 rounded-full p-[3px] flex ' + (on ? 'justify-end bg-light-primary' : 'justify-start bg-light-outline-variant') + '"><span class="w-[22px] h-[22px] rounded-full bg-white shadow" aria-hidden="true"></span></button>';
   }
   function renderPrefs() {
-    var grid = 'grid grid-cols-[minmax(220px,1fr)_88px_88px_88px] items-center gap-gutter-xs px-gutter-md min-w-[520px]';
+    var grid = 'grid grid-cols-[minmax(220px,1fr)_80px_80px_80px_80px] items-center gap-gutter-xs px-gutter-md min-w-[580px]';
     document.getElementById('pref-table').innerHTML =
       '<div class="' + grid + ' py-gutter-sm border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant"><span>Loại thông báo</span>' +
       CH.map(function (c) { return '<span class="text-center">' + c + '</span>'; }).join('') + '</div>' +
       cats.map(function (c) {
-        var a = prefs.prefs[c.key] || [true, false, false];
+        var a = prefs.prefs[c.key] || [true, false, false, false];
         return '<div class="' + grid + ' py-gutter-sm border-b border-light-outline-variant"><span class="flex flex-col gap-0.5"><span class="font-label text-label-lg text-light-on-surface">' + esc(c.label) + '</span>' +
           '<span class="font-body text-body-sm text-light-on-surface-variant">' + esc(c.hint) + '</span></span>' +
-          [0, 1, 2].map(function (i) { return '<span class="flex justify-center">' + sw(!!a[i], c.label + ' – ' + CH[i], c.key, i) + '</span>'; }).join('') + '</div>';
+          [0, 1, 2, 3].map(function (i) { return '<span class="flex justify-center">' + sw(!!a[i], c.label + ' – ' + CH[i], c.key, i) + '</span>'; }).join('') + '</div>';
       }).join('');
     document.getElementById('quiet-from').value = prefs.quietFrom || '';
     document.getElementById('quiet-to').value = prefs.quietTo || '';
@@ -180,10 +180,45 @@
         (on ? 'border-light-primary bg-light-surface-container-low text-light-primary' : 'border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low') + '">' + o[1] + '</button>';
     }).join('');
   }
+  // Kết nối Telegram: lấy mã, mở bot, bấm Start
+  function renderTelegram(d) {
+    var box = document.getElementById('tg-box');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'tg-box';
+      box.className = 'flex flex-wrap items-center justify-between gap-gutter-sm p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest';
+      var note = document.getElementById('mail-note'); note.parentNode.insertBefore(box, note.nextSibling);
+    }
+    var icon = '<span class="material-symbols-outlined text-[24px] text-light-secondary" aria-hidden="true">send</span>';
+    if (!d.telegramEnabled) { box.innerHTML = '<div class="flex items-center gap-gutter-sm">' + icon + '<span class="font-body text-body-sm text-light-on-surface-variant">Thông báo qua Telegram chưa bật. Admin đặt biến TELEGRAM_BOT_TOKEN trên Render (tạo bot miễn phí với @BotFather).</span></div>'; return; }
+    box.innerHTML = '<div class="flex items-center gap-gutter-sm">' + icon + '<span class="flex flex-col"><span class="font-label text-label-lg text-light-on-surface">Telegram</span><span class="font-body text-body-sm text-light-on-surface-variant">' +
+      (d.telegramLinked ? 'Đã kết nối. Thông báo có bật cột Telegram sẽ gửi tới điện thoại của bạn.' : 'Nhận thông báo quan trọng ngay trên điện thoại, không cần cài thêm gì.') + '</span></span></div>' +
+      '<div class="flex flex-wrap gap-gutter-xs">' + (d.telegramLinked
+        ? '<button type="button" id="tg-test" class="' + ui.BTN_SECONDARY + '">Gửi thử</button><button type="button" id="tg-unlink" class="' + ui.BTN_SECONDARY + '">Ngắt kết nối</button>'
+        : '<button type="button" id="tg-link" class="' + ui.BTN_PRIMARY + '">Kết nối Telegram</button>') + '</div>';
+  }
+  document.getElementById('noti-view-settings').addEventListener('click', function (e) {
+    if (e.target.closest('#tg-link')) {
+      api.post('/api/notifications/telegram/link', {}).then(function (d) {
+        var url = d.url || ('https://t.me/' + (d.bot || ''));
+        ui.modal({ title: 'Kết nối Telegram', submitLabel: 'Tôi đã bấm Start', description: 'Bấm "Mở Telegram", rồi bấm nút Start trong bot. Nếu không tự điền, gửi cho bot mã: ' + d.code + ' (hết hạn sau 30 phút).',
+          html: '<div class="flex flex-wrap items-center gap-gutter-sm"><code class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-sm select-all">' + esc(d.code) + '</code>' +
+            '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="' + ui.BTN_PRIMARY + '">Mở Telegram</a></div>',
+          onSubmit: function () { return api.get('/api/notifications/prefs').then(function (p) { if (!p.telegramLinked) throw new Error('Chưa thấy kết nối. Hãy bấm Start trong bot rồi thử lại.'); renderTelegram(p); ui.toast('Đã kết nối Telegram'); }); } });
+      }, function (er) { ui.toast(er.message, 'error'); });
+      return;
+    }
+    if (e.target.closest('#tg-test')) { api.post('/api/notifications/telegram/test', {}).then(function (d) { ui.toast(d.message); }, function (er) { ui.toast(er.message, 'error'); }); return; }
+    if (e.target.closest('#tg-unlink')) {
+      ui.confirm('Ngắt kết nối Telegram?', 'Bạn sẽ không nhận thông báo qua Telegram nữa.', 'Ngắt').then(function (ok) {
+        if (ok) api.del('/api/notifications/telegram').then(function () { ui.toast('Đã ngắt'); loadPrefs(); }, function (er) { ui.toast(er.message, 'error'); });
+      });
+    }
+  });
   function loadPrefs() {
     api.get('/api/notifications/prefs').then(function (d) {
       prefsLoaded = true; prefs = d.settings; cats = d.categories;
       document.getElementById('mail-note').textContent = d.mailEnabled ? '' : 'Máy chủ chưa cấu hình gửi email, nên hiện chỉ nhận thông báo trên web. Admin cấu hình ở Render (RESEND_API_KEY).';
+      renderTelegram(d);
       renderPrefs();
     }, function (e) { document.getElementById('pref-table').innerHTML = '<p class="p-gutter-md text-light-primary">' + esc(e.message) + '</p>'; });
   }

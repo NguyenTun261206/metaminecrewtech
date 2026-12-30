@@ -12,6 +12,9 @@ import vn.metamindcrew.http.Router;
 import vn.metamindcrew.security.AuthUser;
 import vn.metamindcrew.security.SessionService;
 import vn.metamindcrew.service.AuditService;
+import vn.metamindcrew.service.ApprovalHistory;
+import vn.metamindcrew.service.NotificationService;
+import vn.metamindcrew.service.SettingsService;
 import vn.metamindcrew.util.Xlsx;
 
 import java.time.LocalDate;
@@ -194,11 +197,12 @@ public final class MemberController {
             }
             String answers = answers((com.fasterxml.jackson.databind.JsonNode) e.get("formFields"), ctx.body().path("answers"));
             Map<String, Object> me = Database.queryOne("SELECT full_name, email, school FROM users WHERE id = ?", u.id());
-            Database.insert("INSERT INTO event_registrations(event_id, user_id, full_name, email, phone, school, note, answers) VALUES (?,?,?,?,?,?,?,?::jsonb)",
+            long rid = Database.insert("INSERT INTO event_registrations(event_id, user_id, full_name, email, phone, school, note, answers) VALUES (?,?,?,?,?,?,?,?::jsonb)",
                     id, u.id(), me.get("fullName"), me.get("email"), phone == null ? null : phone.replaceAll("[\\s.-]", ""), me.get("school"), note, answers);
+            String ticket = GrowthController.ensureTicket(rid);
             AuditService.action(ctx, "EVENT_REGISTER", "EVENT", id, "Đăng ký tham gia sự kiện \"" + e.get("title") + "\"");
             ctx.status = 201;
-            return Map.of("ok", true, "message", "Đã đăng ký tham gia \"" + e.get("title") + "\"");
+            return Map.of("ok", true, "ticket", ticket == null ? "" : ticket, "message", "Đã đăng ký tham gia \"" + e.get("title") + "\". Vé QR của bạn ở Tài khoản của tôi › Sự kiện.");
         });
     }
 
@@ -243,7 +247,7 @@ public final class MemberController {
         Map<String, Object> e = Database.queryOne("SELECT form_fields FROM events WHERE id = ?", ctx.idParam());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("formFields", e == null ? null : e.get("formFields"));
-        out.put("registrations", Database.query("SELECT r.id, r.user_id, r.full_name, r.email, r.phone, r.school, r.note, r.answers, r.created_at, " +
+        out.put("registrations", Database.query("SELECT r.id, r.user_id, r.full_name, r.email, r.phone, r.school, r.note, r.answers, r.created_at, r.checked_in_at, " +
                 "(SELECT c.code FROM certificates c WHERE c.event_id = r.event_id AND c.user_id = r.user_id AND NOT c.revoked) AS certificate " +
                 "FROM event_registrations r WHERE r.event_id = ? ORDER BY r.created_at", ctx.idParam()));
         return out;
@@ -295,20 +299,34 @@ public final class MemberController {
     static Object profileRequests(Ctx ctx) {
         ctx.requirePermission("PROFILE_REVIEW");
         String status = Optional.ofNullable(ctx.q("status")).orElse("PENDING");
-        List<Map<String, Object>> list = Database.query("SELECT p.id, p.user_id, p.member_id, p.data, p.status, p.review_note, p.reviewed_at, p.created_at, " +
+        List<Map<String, Object>> list = Database.query("SELECT p.id, p.user_id, p.member_id, p.data, p.status, p.review_note, p.reviewed_at, p.created_at, p.leader_ok_at, (SELECT full_name FROM users x WHERE x.id = p.leader_ok_by) AS leader_ok_name, " +
                 "u.full_name AS user_name, u.username, m.full_name AS current_name, m.slug FROM profile_requests p JOIN users u ON u.id = p.user_id " +
                 "LEFT JOIN members m ON m.id = p.member_id WHERE p.status = ? ORDER BY p.created_at DESC LIMIT 100", status);
         for (var p : list) {
             if (p.get("memberId") != null) p.put("current", Database.queryOne("SELECT full_name, position, short_bio, field, major, school, year_label, email, contact_extra, avatar_url, " +
                     "experiences, achievements, certificates FROM members WHERE id = ?", p.get("memberId")));
         }
-        return Map.of("requests", list, "pending", Database.count("SELECT COUNT(*) FROM profile_requests WHERE status = 'PENDING'"));
+        return Map.of("requests", list, "pending", Database.count("SELECT COUNT(*) FROM profile_requests WHERE status = 'PENDING'"),
+                "twoStep", SettingsService.flag("approval_two_step", true), "isAdmin", ctx.user.isAdmin());
     }
 
     static Object approveProfile(Ctx ctx) {
         AuthUser by = ctx.requirePermission("PROFILE_REVIEW");
         long id = ctx.idParam();
         Boolean show = ctx.bool("isKeyMember");
+        if (!by.isAdmin() && SettingsService.flag("approval_two_step", true)) {
+            Map<String, Object> pr = Database.queryOne("SELECT status, leader_ok_by, data->>'fullName' AS name FROM profile_requests WHERE id = ?", id);
+            if (pr == null) throw ApiException.notFound("hồ sơ chờ duyệt");
+            if (!"PENDING".equals(pr.get("status"))) throw ApiException.conflict("Hồ sơ này đã được xử lý");
+            if (pr.get("leaderOkBy") != null) throw ApiException.conflict("Hồ sơ đã qua bước Leader, đang chờ Admin duyệt cuối");
+            String note = ctx.maxLen("note", "Ghi chú", 500);
+            Database.update("UPDATE profile_requests SET leader_ok_by = ?, leader_ok_at = NOW() WHERE id = ?", by.id(), id);
+            ApprovalHistory.add("PROFILE", id, "LEADER", "LEADER_OK", note, by.id());
+            NotificationService.notifyMany(NotificationService.admins(), "MOD", by.fullName() + " đã duyệt bước 1 hồ sơ của " + pr.get("name") + ", chờ Admin duyệt cuối", note, "admin/ho-so-cong-khai.html", by.id());
+            AuditService.action(ctx, "PROFILE_LEADER_OK", "PROFILE_REQUEST", id, "Leader duyệt bước 1 hồ sơ của " + pr.get("name"));
+            return Map.of("ok", true, "step", "LEADER_OK", "message", "Đã duyệt bước 1. Hồ sơ chờ Admin duyệt cuối.");
+        }
+        ApprovalHistory.add("PROFILE", id, by.isAdmin() ? "ADMIN" : "LEADER", "APPROVED", ctx.str("note"), by.id());
         return Database.tx(() -> {
             Map<String, Object> p = Database.queryOne("SELECT * FROM profile_requests WHERE id = ? FOR UPDATE", id);
             if (p == null) throw ApiException.notFound("hồ sơ chờ duyệt");
@@ -351,7 +369,8 @@ public final class MemberController {
         Map<String, Object> p = Database.queryOne("SELECT data->>'fullName' AS name, status, user_id FROM profile_requests WHERE id = ?", ctx.idParam());
         if (p == null) throw ApiException.notFound("hồ sơ chờ duyệt");
         if (!"PENDING".equals(p.get("status"))) throw ApiException.conflict("Hồ sơ này đã được xử lý");
-        Database.update("UPDATE profile_requests SET status = 'REJECTED', review_note = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?", note, by.id(), ctx.idParam());
+        Database.update("UPDATE profile_requests SET status = 'REJECTED', review_note = ?, reviewed_by = ?, reviewed_at = NOW(), leader_ok_by = NULL WHERE id = ?", note, by.id(), ctx.idParam());
+        ApprovalHistory.add("PROFILE", ctx.idParam(), by.isAdmin() ? "ADMIN" : "LEADER", "REJECTED", note, by.id());
         AuditService.action(ctx, "PROFILE_REJECT", "PROFILE_REQUEST", ctx.idParam(), "Trả lại hồ sơ của " + p.get("name") + ": " + note);
         vn.metamindcrew.service.NotificationService.notify(((Number) p.get("userId")).longValue(), "PROFILE", "Hồ sơ công khai cần sửa thêm", note, "tai-khoan.html#ho-so", by.id());
         return Map.of("ok", true);

@@ -61,7 +61,13 @@
       '<div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm">' + tile(c.articles, 'Bài báo đã gửi', 'bai-bao', c.articlesNeedFix) + tile(c.events, 'Sự kiện sắp tham gia', 'su-kien') +
       tile(c.newReplies, 'Trả lời mới từ Admin', 'tin-nhan', c.newReplies) + tile(p ? 'Có' : (r && r.status === 'PENDING' ? 'Chờ duyệt' : 'Chưa'), 'Hồ sơ công khai', 'ho-so') + '</div>' +
       (todo.length ? '<div class="flex flex-col gap-gutter-xs"><h3 class="font-title text-title-md text-light-on-surface">Việc cần làm</h3><ul class="list-disc pl-5 flex flex-col gap-1 font-body text-body-sm text-light-on-surface">' +
-        todo.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>' : '<p class="font-body text-body-sm text-light-secondary">Bạn không có việc nào cần làm. Xem <a href="su-kien.html" class="underline">sự kiện sắp tới</a> nhé!</p>')));
+        todo.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>' : '<p class="font-body text-body-sm text-light-secondary">Bạn không có việc nào cần làm. Xem <a href="su-kien.html" class="underline">sự kiện sắp tới</a> nhé!</p>') +
+      '<div class="flex flex-col gap-gutter-xs"><h3 class="font-title text-title-md text-light-on-surface">Lối tắt</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm">' +
+      [['ho-so.html?me=1', 'brush', 'Trang cá nhân'], ['cv.html', 'description', 'CV của tôi'], ['viec-lam.html', 'work', 'Việc làm, thực tập'], ['nhom-hoc.html', 'groups', 'Nhóm học tập'],
+        ['y-tuong.html', 'lightbulb', 'Gửi ý tưởng'], ['muon-do.html', 'inventory_2', 'Mượn đồ'], ['lich.html', 'calendar_month', 'Lịch chung'], ['thong-bao.html#cai-dat', 'notifications', 'Cài đặt thông báo']].map(function (l) {
+        return '<a href="' + l[0] + '" class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center gap-gutter-xs font-label text-label-md hover:bg-light-surface-container-low">' +
+          '<span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">' + l[1] + '</span>' + l[2] + '</a>';
+      }).join('') + '</div></div>'));
   }
 
   // ---------------- Thông tin tài khoản ----------------
@@ -167,17 +173,37 @@
   }
 
   // ---------------- Sự kiện ----------------
+  var tickets = [];
   function showEvents() {
-    return api.get('/api/me/events').then(function (d) {
-      panel(card('Sự kiện của tôi', 'Các sự kiện bạn đã đăng ký tham gia.',
+    return Promise.all([api.get('/api/me/events'), api.get('/api/me/tickets')]).then(function (r) {
+      var d = r[0], tk = {};
+      tickets = r[1].tickets;
+      tickets.forEach(function (t) { tk[t.eventId] = t; });
+      panel(card('Sự kiện của tôi', 'Đưa vé QR cho ban tổ chức quét ở cửa để điểm danh. Sau sự kiện, bạn nhận phiếu đánh giá trong chuông.',
         d.events.length ? '<ul class="flex flex-col gap-gutter-sm">' + d.events.map(function (e) {
+          var t = tk[e.id] || {};
+          var acts = '';
+          if (!e.past && t.ticketCode) acts += '<button type="button" data-ticket="' + e.id + '" class="' + BTN_SM + ' inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_2</span>Vé QR</button>';
+          if (!e.past && t.meetLink) acts += '<a href="' + esc(t.meetLink) + '" target="_blank" rel="noopener" class="' + BTN_SM + ' inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">videocam</span>Vào phòng online</a>';
+          if (e.past) acts += '<a href="khao-sat.html?e=' + e.id + '" class="' + BTN_SM + '">Đánh giá sự kiện</a>';
+          else acts += '<button type="button" data-cancel-event="' + e.id + '" class="' + BTN_SM + '">Hủy đăng ký</button>';
           return '<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">' +
             '<div class="flex flex-col"><span class="font-title text-title-md text-light-on-surface">' + esc(e.title) + '</span>' +
-            '<span class="font-label text-label-sm text-light-on-surface-variant">' + ui.fmtDate(e.eventDate) + (e.location ? ' • ' + esc(e.location) : '') + '</span></div>' +
-            (e.past ? badge('Đã diễn ra', 'text-light-outline') : '<button type="button" data-cancel-event="' + e.id + '" class="' + BTN_SM + '">Hủy đăng ký</button>') + '</li>';
+            '<span class="font-label text-label-sm text-light-on-surface-variant">' + ui.fmtDate(e.eventDate) + (e.location ? ' • ' + esc(e.location) : '') + (t.checkedInAt ? ' • <span class="text-light-secondary">đã điểm danh</span>' : '') + '</span></div>' +
+            '<div class="flex flex-wrap items-center gap-gutter-xs">' + (e.past ? badge('Đã diễn ra', 'text-light-outline') : '') + acts + '</div></li>';
         }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Bạn chưa đăng ký sự kiện nào. <a href="su-kien.html" class="text-light-primary hover:underline">Xem sự kiện sắp tới</a>.</p>',
         '<a href="su-kien.html" class="' + ui.BTN_SECONDARY + '">Tất cả sự kiện</a>'));
     });
+  }
+  function showTicket(eventId) {
+    var t = tickets.filter(function (x) { return String(x.eventId) === String(eventId); })[0];
+    if (!t) return;
+    var m = ui.modal({ title: 'Vé: ' + t.title, cancelLabel: 'Đóng', description: ui.fmtDate(t.eventDate) + (t.startTime ? ' • ' + t.startTime : '') + (t.location ? ' • ' + t.location : ''),
+      html: '<div class="flex flex-col items-center gap-gutter-sm"><div id="tk-qr" class="p-3 bg-white rounded border border-light-outline-variant" role="img" aria-label="Mã QR vé ' + esc(t.ticketCode) + '"></div>' +
+        '<code class="font-mono text-mono-sm tracking-widest select-all">' + esc(t.ticketCode) + '</code>' +
+        (t.checkedInAt ? '<span class="font-label text-label-md text-light-secondary">Đã điểm danh lúc ' + esc(ui.fmtTime(t.checkedInAt)) + '</span>' : '<span class="font-body text-body-sm text-light-on-surface-variant text-center">Tăng độ sáng màn hình khi đưa vé cho ban tổ chức quét.</span>') + '</div>' });
+    ui.loadQrLib().then(function () { var b = m.el.querySelector('#tk-qr'); if (b) new QRCode(b, { text: 'MMC:' + t.ticketCode, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); },
+      function () { var b = m.el.querySelector('#tk-qr'); if (b) b.textContent = 'Không tải được mã QR, hãy đọc mã vé cho ban tổ chức.'; });
   }
 
   // ---------------- Việc được giao (Leader giao trong nhóm) ----------------
@@ -343,6 +369,8 @@
     if (e.target.closest('[data-2fa]')) { Promise.resolve(ui.twoFactorModal()).then(function () { var o = document.querySelector('.mmc-overlay'); if (o) new MutationObserver(function (_, ob) { if (!document.body.contains(o)) { ob.disconnect(); show(); } }).observe(document.body, { childList: true }); }); return; }
     var ea = e.target.closest('[data-edit-article]');
     if (ea) { articleModal(myArticles.filter(function (a) { return String(a.id) === ea.getAttribute('data-edit-article'); })[0]); return; }
+    var tkb = e.target.closest('[data-ticket]');
+    if (tkb) { showTicket(tkb.getAttribute('data-ticket')); return; }
     var ce = e.target.closest('[data-cancel-event]');
     if (ce) ui.confirm('Hủy đăng ký sự kiện này?', '', 'Hủy đăng ký').then(function (ok) {
       if (ok) api.del('/api/events/' + ce.getAttribute('data-cancel-event') + '/register').then(function () { ui.toast('Đã hủy đăng ký'); reload(); });

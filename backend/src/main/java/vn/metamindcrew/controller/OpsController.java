@@ -25,6 +25,15 @@ public final class OpsController {
         r.get("/api/admin/charts", OpsController::charts);
         r.get("/api/admin/export/all", OpsController::exportAll);
         r.get("/api/admin/health", OpsController::health);
+        r.post("/api/client-errors", OpsController::clientError);
+        r.get("/api/admin/client-errors", OpsController::clientErrors);
+        r.delete("/api/admin/client-errors", OpsController::clearClientErrors);
+        r.post("/api/admin/backups/{id}/offsite", ctx -> {
+            ctx.requirePermission("BACKUP");
+            int n = BackupService.sendOffsite(ctx.idParam());
+            if (n == 0) throw ApiException.badRequest("Chưa gửi được: Admin cần kết nối Telegram (Cài đặt thông báo) hoặc cấu hình email RESEND_API_KEY");
+            return Map.of("ok", true, "message", "Đã gửi bản sao lưu tới " + n + " nơi");
+        });
     }
 
     // ---------------- Biểu đồ ----------------
@@ -109,6 +118,44 @@ public final class OpsController {
                 Map.of("Content-Disposition", "attachment; filename=\"meta-mind-crew-du-lieu-" + LocalDate.now() + ".zip\"", "Cache-Control", "no-store"));
     }
 
+    // ---------------- Lỗi giao diện (trình duyệt gửi về) ----------------
+
+    static final vn.metamindcrew.security.RateLimiter ERR_LIMIT = new vn.metamindcrew.security.RateLimiter(30, 10 * 60_000L);
+
+    static String cut(String s, int n) { return s == null ? null : s.length() > n ? s.substring(0, n) : s; }
+
+    static Object clientError(Ctx ctx) {
+        try { ERR_LIMIT.check(ctx.clientIp(), "chậm lại"); } catch (ApiException e) { return Map.of("ok", true); }
+        String msg = cut(Objects.toString(ctx.str("message"), "").trim(), 500);
+        if (msg.isEmpty()) return Map.of("ok", true);
+        String page = cut(ctx.str("page"), 300), src = cut(ctx.str("source"), 300);
+        if (page != null) page = page.replaceAll("[?#].*$", "");   // bỏ tham số (có thể chứa mã, token)
+        String sig;
+        try {
+            var md = java.security.MessageDigest.getInstance("SHA-256");
+            sig = java.util.HexFormat.of().formatHex(md.digest((msg + "|" + page + "|" + src).getBytes(java.nio.charset.StandardCharsets.UTF_8))).substring(0, 64);
+        } catch (Exception e) { sig = String.valueOf((msg + page).hashCode()); }
+        if (Database.count("SELECT COUNT(*) FROM client_errors") > 2000) Database.update("DELETE FROM client_errors WHERE id IN (SELECT id FROM client_errors ORDER BY last_at LIMIT 200)");
+        Database.update("INSERT INTO client_errors(sig, message, source, page, stack, user_agent, user_id) VALUES (?,?,?,?,?,?,?) " +
+                        "ON CONFLICT (sig) DO UPDATE SET hits = client_errors.hits + 1, last_at = NOW(), user_agent = EXCLUDED.user_agent",
+                sig, msg, src, page, cut(ctx.str("stack"), 2000), cut(ctx.userAgent(), 300), ctx.user == null ? null : ctx.user.id());
+        return Map.of("ok", true);
+    }
+
+    static Object clientErrors(Ctx ctx) {
+        ctx.requirePermission("CONFIG");
+        return Map.of("errors", Database.query("SELECT e.id, e.message, e.source, e.page, e.stack, e.user_agent, e.hits, e.first_at, e.last_at, u.full_name AS user_name " +
+                "FROM client_errors e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.last_at DESC LIMIT 100"),
+                "last24h", Database.count("SELECT COALESCE(SUM(hits), 0) FROM client_errors WHERE last_at > NOW() - INTERVAL '1 day'"));
+    }
+
+    static Object clearClientErrors(Ctx ctx) {
+        ctx.requirePermission("CONFIG");
+        int n = Database.update("DELETE FROM client_errors");
+        AuditService.action(ctx, "CLIENT_ERRORS_CLEAR", "SYSTEM", null, "Xóa " + n + " lỗi giao diện đã ghi");
+        return Map.of("ok", true);
+    }
+
     // ---------------- Sức khỏe hệ thống ----------------
 
     public static Map<String, Object> healthData() {
@@ -138,6 +185,9 @@ public final class OpsController {
         out.put("threads", ManagementFactory.getThreadMXBean().getThreadCount());
         out.put("users", Database.count("SELECT COUNT(*) FROM users WHERE status = 'ACTIVE'"));
         out.put("online", Database.count("SELECT COUNT(*) FROM users WHERE last_seen_at > NOW() - INTERVAL '5 minutes'"));
+        out.put("clientErrors24h", Database.count("SELECT COALESCE(SUM(hits), 0) FROM client_errors WHERE last_at > NOW() - INTERVAL '1 day'"));
+        out.put("telegram", TelegramService.enabled());
+        out.put("publicCache", vn.metamindcrew.http.PublicCache.size());
         List<Map<String, String>> warn = new ArrayList<>();
         long pct = (Long) out.get("dbPercent");
         if (pct >= 80) warn.add(Map.of("level", pct >= 95 ? "ERROR" : "WARN", "text", "Database đã dùng " + pct + "% dung lượng. " + (StorageService.enabled() ? "Xóa bớt tài liệu/ảnh cũ hoặc nâng gói Neon." : "Nên bật lưu ảnh và tệp ngoài (Cloudinary).")));
@@ -145,6 +195,7 @@ public final class OpsController {
         if ((Long) out.get("aiCalls24h") > 5 && (Long) out.get("aiErrors24h") * 2 > (Long) out.get("aiCalls24h")) warn.add(Map.of("level", "WARN", "text", "Hơn một nửa lượt gọi AI trong 24 giờ bị lỗi. Kiểm tra khóa AI (có thể hết lượt)."));
         if (!MailService.enabled()) warn.add(Map.of("level", "INFO", "text", "Chưa cấu hình gửi email (RESEND_API_KEY): quên mật khẩu và thông báo email chưa hoạt động."));
         if (out.get("lastBackup") == null) warn.add(Map.of("level", "WARN", "text", "Chưa có bản sao lưu nào."));
+        if ((Long) out.get("clientErrors24h") >= 20) warn.add(Map.of("level", "WARN", "text", "Có " + out.get("clientErrors24h") + " lỗi giao diện trong 24 giờ. Xem mục Lỗi giao diện bên dưới."));
         if ((Long) out.get("dbLatencyMs") > 800) warn.add(Map.of("level", "WARN", "text", "Database phản hồi chậm (" + out.get("dbLatencyMs") + " ms)."));
         out.put("warnings", warn);
         return out;

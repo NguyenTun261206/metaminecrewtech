@@ -58,6 +58,11 @@ public final class ConfigDefaults {
         c("community_report_threshold", 3, "INT", "SECURITY", "Số báo cáo để tự ẩn nội dung", "Bài, bình luận, tin chat bị đủ số người báo cáo sẽ tạm ẩn chờ Leader xem", 1, 20);
         c("session_ttl_hours", 72, "INT", "SECURITY", "Thời hạn phiên đăng nhập (giờ)", "Hết thời hạn phải đăng nhập lại", 1, 720);
         c("login_max_failed_attempts", 5, "INT", "SECURITY", "Số lần nhập sai trước khi tạm khóa", "Nhập sai mật khẩu liên tiếp bấy nhiêu lần thì tạm khóa tài khoản", 3, 20);
+        c("public_cache_seconds", 30, "INT", "SECURITY", "Đệm dữ liệu trang công khai (giây)", "Trang chủ, dự án, thành viên, sự kiện tải nhanh hơn; dữ liệu mới vẫn hiện ngay sau khi sửa. 0 = tắt", 0, 600);
+        c("approval_two_step", true, "BOOL", "SWITCH", "Duyệt 2 bước (Leader rồi Admin)", "Bài báo, hồ sơ công khai do thành viên gửi: Leader duyệt trước, Admin duyệt cuối. Tắt thì Leader duyệt là đăng luôn");
+        c("jobs_review", true, "BOOL", "SWITCH", "Duyệt tin việc làm của thành viên", "Tin tuyển dụng do thành viên đăng phải chờ Admin/Leader duyệt");
+        c("survey_auto_send", true, "BOOL", "SWITCH", "Tự gửi khảo sát sau sự kiện", "Sáng hôm sau sự kiện, người đã đăng ký nhận phiếu đánh giá trong chuông");
+        c("backup_offsite", true, "BOOL", "SWITCH", "Gửi bản sao lưu ra ngoài mỗi tuần", "Đêm Chủ nhật (sau bản sao lưu 2 giờ sáng) gửi bản sao lưu nén qua Telegram của Admin đã kết nối và email Admin");
         c("login_lock_minutes", 15, "INT", "SECURITY", "Thời gian tạm khóa (phút)", "Tài khoản tự mở lại sau số phút này", 1, 1440);
 
         // ---- Thông báo trên đầu mọi trang ----

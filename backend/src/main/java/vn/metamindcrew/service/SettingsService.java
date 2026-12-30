@@ -81,6 +81,7 @@ public final class SettingsService {
 
     public static void invalidate() {
         cache = null;
+        vn.metamindcrew.http.PublicCache.clear();
     }
 
     /** Chặn truy cập công khai khi bật chế độ bảo trì (Admin/Leader vẫn dùng được). */

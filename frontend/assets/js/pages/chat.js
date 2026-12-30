@@ -34,7 +34,7 @@
 
   function chItem(c) {
     var on = current && c.slug === current.slug;
-    var mark = c.isBot ? icon('smart_toy') : c.kind === 'DM' ? icon('person') : c.kind === 'GROUP' ? icon('groups') : '#';
+    var mark = c.isBot ? icon('smart_toy') : c.kind === 'DM' ? icon('person') : c.kind === 'GROUP' ? icon('groups') : c.kind === 'STUDY' ? icon('school') : c.kind === 'STAFF' ? icon('shield_person') : '#';
     return '<li class="shrink-0"><button type="button" data-channel="' + esc(c.slug) + '"' + (on ? ' aria-current="true"' : '') +
       ' class="w-full flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md whitespace-nowrap ' +
       (on ? 'border-light-outline-variant bg-light-surface-container-low text-light-primary' : 'border-transparent text-light-on-surface-variant hover:bg-light-surface-container-low') + '">' +
@@ -49,7 +49,8 @@
   }
   function renderChannels() {
     var pub = channels.filter(function (c) { return c.kind === 'PUBLIC'; }), grp = channels.filter(function (c) { return c.kind === 'GROUP'; }), dm = channels.filter(function (c) { return c.kind === 'DM'; });
-    document.getElementById('chat-channels').innerHTML = pub.map(chItem).join('') + section('Kênh nhóm', grp) + section('Tin nhắn riêng', dm);
+    var staff = channels.filter(function (c) { return c.kind === 'STAFF'; }), study = channels.filter(function (c) { return c.kind === 'STUDY'; });
+    document.getElementById('chat-channels').innerHTML = pub.map(chItem).join('') + section('Nội bộ ban điều phối', staff) + section('Kênh nhóm', grp) + section('Nhóm học', study) + section('Tin nhắn riêng', dm);
     var total = channels.reduce(function (s, c) { return s + (current && c.slug === current.slug ? 0 : c.unread); }, 0);
     var badge = document.querySelector('[data-badge="chat"]');
     if (badge) { badge.hidden = !total; badge.textContent = total > 99 ? '99+' : total; }
@@ -162,7 +163,7 @@
   function openChannel(c, initial) {
     current = c; lastId = 0; firstId = 0; lastDay = ''; dmWith = null; msgs = {}; setReply(null);
     if (!initial || slugFromHash() !== c.slug) history.replaceState(null, '', '#' + c.slug);
-    document.getElementById('chat-title').textContent = c.isBot ? 'Trợ lý AI' : c.kind === 'DM' ? c.name : (c.kind === 'GROUP' ? '' : '# ') + c.name;
+    document.getElementById('chat-title').textContent = c.isBot ? 'Trợ lý AI' : c.kind === 'DM' ? c.name : (c.kind === 'PUBLIC' || c.kind === 'STAFF' ? '# ' : '') + c.name;
     document.getElementById('chat-desc').textContent = c.description || '';
     document.getElementById('chat-hint').hidden = !!c.isBot || c.kind === 'DM';
     document.getElementById('chat-summary').hidden = !!c.isBot;

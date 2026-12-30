@@ -40,7 +40,7 @@ check(call("GET", "/api/public/home")["stats"]["members"] == 3, "Trang chủ dù
 p = call("GET", "/api/notifications/prefs", t=M1)
 keys = [c["key"] for c in p["categories"]]
 check("MOD" not in keys and "MENTION" in keys, "thành viên thường không thấy loại Kiểm duyệt")
-check(p["settings"]["prefs"]["MENTION"] == [True, True, True] and p["settings"]["digest"] == "now", "mặc định đúng")
+check(p["settings"]["prefs"]["MENTION"] == [True, True, True, True] and p["settings"]["digest"] == "now", "mặc định đúng")
 pa = call("GET", "/api/notifications/prefs", t=A)
 check("MOD" in [c["key"] for c in pa["categories"]], "Admin thấy loại Kiểm duyệt")
 
@@ -78,7 +78,7 @@ p = call("GET", "/api/notifications/prefs", t=A)["settings"]
 p["prefs"]["MOD"] = [False, False, False]; p["quietFrom"] = "22:00"; p["quietTo"] = "07:00"; p["digest"] = "day"
 call("PUT", "/api/notifications/prefs", p, A)
 p2 = call("GET", "/api/notifications/prefs", t=A)["settings"]
-check(p2["prefs"]["MOD"] == [False, False, False] and p2["quietFrom"] == "22:00" and p2["digest"] == "day", "lưu cài đặt")
+check(p2["prefs"]["MOD"][:3] == [False, False, False] and p2["quietFrom"] == "22:00" and p2["digest"] == "day", "lưu cài đặt")
 call("POST", "/api/community/posts", {"tag": "HOI_DAP", "title": "Bài thứ hai chờ duyệt", "body": "Nội dung thử"}, M3, expect=200)
 check(not any(n["type"] == "MOD" for n in call("GET", "/api/notifications", t=A)["notifications"]), "tắt Kiểm duyệt thì không nhận thông báo loại này")
 bad = dict(p2); bad["quietFrom"] = "25:99"; bad["digest"] = "xyz"

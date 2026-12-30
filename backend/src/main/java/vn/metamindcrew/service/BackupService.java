@@ -24,12 +24,14 @@ public final class BackupService {
             "crew_groups", "group_members", "group_tasks", "community_posts", "community_comments", "community_reactions",
             "community_saves", "content_reports", "chat_channels", "chat_messages", "chat_reads",
             "chat_channel_members", "chat_reactions", "user_blocks", "polls", "poll_votes", "attendance_sessions", "attendance_records", "courses", "course_lessons", "course_progress", "certificates",
-            "project_tasks", "project_join_requests", "applications", "comment_votes", "mentors", "mentor_bookings", "challenges", "challenge_submissions", "moderation_actions");
+            "project_tasks", "project_join_requests", "applications", "comment_votes", "mentors", "mentor_bookings", "challenges", "challenge_submissions", "moderation_actions",
+            "follows", "ideas", "idea_votes", "approval_history", "budget_entries", "assets", "asset_loans", "meeting_notes",
+            "study_groups", "study_group_members", "study_sessions", "jobs", "job_applications", "survey_responses");
     // Thư viện tài liệu (documents, document_files) không nằm trong bản sao lưu cho nhẹ, và khôi phục không xóa thư viện.
     /** Bảng không có cột id tự tăng (khóa ghép). */
     static final java.util.Set<String> NO_ID = java.util.Set.of("article_members", "settings", "group_members",
             "community_reactions", "community_saves", "chat_reads", "chat_channel_members", "chat_reactions", "user_blocks",
-            "poll_votes", "attendance_records", "course_progress", "comment_votes", "mentors");
+            "poll_votes", "attendance_records", "course_progress", "comment_votes", "mentors", "follows", "idea_votes", "study_group_members");
 
     private static final int KEEP = 14;
 
@@ -52,6 +54,33 @@ public final class BackupService {
         if (actor == null) AuditService.system("BACKUP_AUTO", Map.of("file", name), "Hoàn tất sao lưu dữ liệu tự động " + name);
         else AuditService.action(ctx, "BACKUP_CREATE", "BACKUP", id, Map.of("file", name), "Tạo bản sao lưu thủ công " + name);
         return Database.queryOne("SELECT id, file_name, kind, size_bytes, created_at FROM backups WHERE id = ?", id);
+    }
+
+    /** Gửi bản sao lưu ra ngoài (Telegram của Admin đã kết nối + email Admin), nén gzip. Trả số nơi đã gửi. */
+    public static int sendOffsite(long id) {
+        Map<String, Object> b = Database.queryOne("SELECT file_name, data::text AS data FROM backups WHERE id = ?", id);
+        if (b == null) return 0;
+        byte[] gz;
+        try {
+            var bos = new java.io.ByteArrayOutputStream();
+            try (var z = new java.util.zip.GZIPOutputStream(bos)) { z.write(((String) b.get("data")).getBytes(StandardCharsets.UTF_8)); }
+            gz = bos.toByteArray();
+        } catch (java.io.IOException e) { return 0; }
+        String name = b.get("fileName") + ".gz";
+        String caption = "Bản sao lưu Meta-mind-crew " + b.get("fileName") + " (" + (gz.length / 1024) + " KB). Giữ tệp này ở nơi an toàn.";
+        int sent = 0;
+        java.util.Set<String> chats = new java.util.LinkedHashSet<>();
+        String extra = System.getenv("TELEGRAM_ADMIN_CHAT_ID");
+        if (extra != null && !extra.isBlank()) chats.add(extra.trim());
+        for (var r : Database.query("SELECT telegram_chat_id FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE' AND telegram_chat_id IS NOT NULL")) chats.add((String) r.get("telegramChatId"));
+        if (gz.length < 45L * 1024 * 1024) for (String c : chats) if (TelegramService.sendDocument(c, name, gz, caption)) sent++;
+        if (MailService.enabled() && gz.length < 15L * 1024 * 1024) {
+            for (var r : Database.query("SELECT email FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE' AND email IS NOT NULL")) {
+                if (MailService.send((String) r.get("email"), "Bản sao lưu hằng tuần Meta-mind-crew", "<p>" + MailService.esc(caption) + "</p><p>Khôi phục: Admin › Sao lưu & lịch sử › Tải bản sao lưu lên.</p>", name, gz)) sent++;
+            }
+        }
+        AuditService.system("BACKUP_OFFSITE", Map.of("file", name, "sent", sent), sent > 0 ? "Đã gửi bản sao lưu ra ngoài tới " + sent + " nơi" : "Chưa gửi được bản sao lưu ra ngoài (chưa kết nối Telegram hoặc email)");
+        return sent;
     }
 
     public static void restore(long id, vn.metamindcrew.http.Ctx ctx) {

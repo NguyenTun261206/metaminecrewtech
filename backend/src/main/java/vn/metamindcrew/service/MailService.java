@@ -35,6 +35,11 @@ public final class MailService {
 
     /** Gửi đồng bộ; trả true nếu nhà cung cấp nhận thư. */
     public static boolean send(String to, String subject, String html) {
+        return send(to, subject, html, null, null);
+    }
+
+    /** Gửi kèm một tệp đính kèm (ví dụ bản sao lưu), tối đa ~20MB. */
+    public static boolean send(String to, String subject, String html, String fileName, byte[] file) {
         if (!enabled() || to == null || to.isBlank()) return false;
         try {
             String from = System.getenv("MAIL_FROM");
@@ -43,6 +48,11 @@ public final class MailService {
             body.put("from", from);
             body.putArray("to").add(to);
             body.put("subject", subject);
+            if (fileName != null && file != null) {
+                var att = body.putArray("attachments").addObject();
+                att.put("filename", fileName);
+                att.put("content", java.util.Base64.getEncoder().encodeToString(file));
+            }
             body.put("html", "<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1F1B17\">" + html +
                     "<hr style=\"border:0;border-top:1px solid #E1BFBB\"><p style=\"font-size:12px;color:#59413E\">Email tự động từ Meta-mind-crew. Vui lòng không trả lời thư này.</p></div>");
             HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))

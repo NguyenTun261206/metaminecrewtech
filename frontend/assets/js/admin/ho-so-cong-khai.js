@@ -11,7 +11,7 @@
   // ---------------- Hồ sơ chờ duyệt ----------------
   function loadRequests() {
     return api.get('/api/admin/profile-requests?status=' + reqStatus).then(function (d) {
-      requests = d.requests;
+      requests = d.requests; var flow = { twoStep: d.twoStep, isAdmin: d.isAdmin }, step1 = flow.twoStep && !flow.isAdmin;
       ui.renderInto('profile-requests', requests.length ? requests.map(function (r) {
         var cur = r.current || {};
         var rows = Object.keys(LABEL).filter(function (k) { return r.data[k] != null && show(r.data[k]) !== '' || cur[k]; }).map(function (k) {
@@ -24,8 +24,9 @@
         return '<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-sm">' +
           '<div class="flex flex-wrap items-center justify-between gap-gutter-sm"><span class="font-title text-title-md text-light-on-surface">' + esc(r.data.fullName) +
           ' <span class="font-label text-label-sm text-light-on-surface-variant">@' + esc(r.username) + ' • ' + (r.memberId ? 'sửa hồ sơ có sẵn' : 'hồ sơ mới') + ' • ' + esc(ui.fmtRelative(r.createdAt)) + '</span></span>' +
-          (r.status === 'PENDING' && A.can('PROFILE_REVIEW') ? '<div class="flex gap-gutter-xs"><button type="button" data-req="' + r.id + '" data-act="approve" class="' + A.BTN_MD_PRIMARY + '">Duyệt</button>' +
-            '<button type="button" data-req="' + r.id + '" data-act="reject" class="' + A.BTN_MD_SECONDARY + '">Trả lại</button></div>' : A.badge(r.status === 'APPROVED' ? 'Đã duyệt' : 'Đã trả lại', r.status === 'APPROVED' ? 'ok' : 'muted')) + '</div>' +
+          (r.status === 'PENDING' && A.can('PROFILE_REVIEW') ? '<div class="flex flex-wrap items-center gap-gutter-xs">' + A.stepChip(r, flow) +
+            (step1 && r.leaderOkName ? '' : '<button type="button" data-req="' + r.id + '" data-act="approve" class="' + A.BTN_MD_PRIMARY + '">' + (step1 ? 'Duyệt bước 1' : 'Duyệt') + '</button>') +
+            '<button type="button" data-req="' + r.id + '" data-act="reject" class="' + A.BTN_MD_SECONDARY + '">Trả lại</button>' + A.historyBtn('PROFILE', r.id) + '</div>' : A.badge(r.status === 'APPROVED' ? 'Đã duyệt' : 'Đã trả lại', r.status === 'APPROVED' ? 'ok' : 'muted')) + '</div>' +
           (r.reviewNote ? '<span class="font-body text-body-sm">Ghi chú: ' + esc(r.reviewNote) + '</span>' : '') +
           '<details' + (r.status === 'PENDING' ? ' open' : '') + '><summary class="cursor-pointer font-label text-label-sm text-light-on-surface-variant">Nội dung ' + (r.current ? '(gạch ngang là giá trị cũ)' : '') + '</summary>' +
           '<table class="mt-1 w-full text-left">' + rows + '</table></details></li>';

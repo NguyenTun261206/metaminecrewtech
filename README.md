@@ -227,6 +227,17 @@ Công tắc mới ở Điều khiển hệ thống: AI kiểm duyệt, AI gợi 
 - **Lưu ảnh và tệp ra Cloudinary**: đặt `CLOUDINARY_URL=cloudinary://KEY:SECRET@CLOUD_NAME` trên Render. Không đặt thì lưu trong database như cũ.
 - **Sức khỏe hệ thống**: dung lượng database, AI, email, sao lưu; tự báo vào chuông Admin khi có cảnh báo.
 
+## 7c. Nâng cấp v10
+
+| Nhóm | Chức năng | Trang |
+|---|---|---|
+| Ổn định | Đệm API công khai 30 giây (tự xóa khi có thay đổi), ảnh thu nhỏ `?w=`, ghi lỗi giao diện, gửi bản sao lưu ra ngoài mỗi Chủ nhật (Telegram/email) | Admin › Sức khỏe hệ thống, Sao lưu |
+| Thành viên | Theo dõi người/dự án, trang cá nhân tùy chỉnh (ảnh bìa, kỹ năng có mức độ, mạng xã hội, bài ghim), CV tự tạo (3 mẫu, in PDF), vé QR sự kiện, ý tưởng & bình chọn | `ho-so.html`, `cv.html`, `y-tuong.html`, Tài khoản › Sự kiện |
+| Ban điều phối | Duyệt 2 bước Leader → Admin (bài báo, hồ sơ), lịch sử duyệt, ngân sách thu chi (xuất Excel), tài sản & mượn đồ, biên bản họp do AI tóm tắt + kênh #ban-dieu-phoi, quét vé QR bằng camera | `admin/noi-bo.html`, `admin/ngan-sach.html`, `admin/tai-san.html`, `admin/quet-ve.html` |
+| Mở rộng | Nhóm học tập tự lập (kênh chat riêng, buổi học), việc làm & thực tập (gợi ý theo kỹ năng, ứng tuyển kèm CV), khảo sát sau sự kiện (AI tóm tắt góp ý), phòng họp Jitsi, thông báo Telegram | `nhom-hoc.html`, `viec-lam.html`, `khao-sat.html`, `muon-do.html` |
+
+Biến mới (tùy chọn): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`, `JITSI_BASE` (mặc định https://meet.jit.si). Nhóm quyền mới: `FINANCE`, `ASSET_MANAGE`, `STAFF_BOARD`, `JOB_MANAGE` (Admin tắt riêng cho từng Leader được). Kiểm tra: `python3 tests/api_v10.py` (có rà quyền toàn bộ API quản trị).
+
 ## 8. Sửa giao diện
 
 - Sửa trực tiếp các file `.html` trong `frontend/`. Nếu thêm class Tailwind mới, build lại CSS:

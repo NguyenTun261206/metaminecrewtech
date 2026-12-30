@@ -12,7 +12,9 @@
       document.getElementById('events-count').textContent = d.upcoming + ' sắp diễn ra';
       ui.renderInto('events-list', events.length ? events.map(function (ev) {
         var past = ev.eventDate < today;
-        var sub = [ev.location, ev.registered + ' đăng ký trên web' + (ev.registrations ? ' + ' + ev.registrations + ' ngoài web' : '') + (ev.capacity ? ' / ' + ev.capacity + ' chỗ' : ''), ev.isOpen ? (past ? 'vẫn mở đăng ký' : 'đang mở đăng ký') : 'đã đóng đăng ký'].filter(Boolean).join(' • ');
+        var sub = [ev.isOnline ? 'Trực tuyến' : ev.location, ev.registered + ' đăng ký trên web' + (ev.registrations ? ' + ' + ev.registrations + ' ngoài web' : '') + (ev.capacity ? ' / ' + ev.capacity + ' chỗ' : ''),
+          ev.checkedIn ? ev.checkedIn + ' đã quét vé' : '', ev.isOpen ? (past ? 'vẫn mở đăng ký' : 'đang mở đăng ký') : 'đã đóng đăng ký',
+          ev.surveyCount ? 'đánh giá ' + ev.surveyAvg + '★ (' + ev.surveyCount + ' phiếu)' : ''].filter(Boolean).join(' • ');
         return '<button type="button" data-event="' + ev.id + '" class="text-left p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs hover:border-light-outline" title="Bấm để sửa sự kiện">' +
           '<span class="w-full flex items-center justify-between gap-gutter-sm"><span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">' + esc(ev.title) + '</span>' +
           '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm ' + (past ? 'text-light-outline' : 'text-light-primary') + ' tabular-nums">' + ui.fmtDate(ev.eventDate) + '</span></span>' +
@@ -58,16 +60,23 @@
         { name: 'formText', label: 'Câu hỏi khi đăng ký (biểu mẫu)', type: 'textarea', rows: 4, value: fieldsToText(ev.formFields),
           placeholder: 'Bạn học lớp nào? | chữ | | *\nKỹ năng muốn học | chọn | Thiết kế; Lập trình; Dữ liệu | *\nSize áo | chọn | S; M; L; XL\nĐồng ý chụp ảnh tại sự kiện | xác nhận',
           hint: 'Mỗi dòng một câu hỏi: Câu hỏi | loại (chữ, đoạn, chọn, xác nhận) | các lựa chọn cách nhau dấu ; | * nếu bắt buộc. Tối đa 10 câu.' },
-        { name: 'certificateEnabled', label: 'Tự cấp giấy chứng nhận khi điểm danh buổi gắn với sự kiện này', type: 'checkbox', value: isNew ? true : ev.certificateEnabled !== false }
+        { name: 'certificateEnabled', label: 'Tự cấp giấy chứng nhận khi điểm danh (quét vé QR hoặc buổi điểm danh gắn với sự kiện)', type: 'checkbox', value: isNew ? true : ev.certificateEnabled !== false },
+        { name: 'isOnline', label: 'Sự kiện trực tuyến (tự tạo phòng họp Jitsi, người đăng ký thấy link vào phòng)', type: 'checkbox', value: !!ev.isOnline },
+        { name: 'meetLink', label: 'Link phòng họp (để trống = tự tạo khi bật trực tuyến)', value: ev.meetLink || '', placeholder: 'https://meet.google.com/… hoặc https://zoom.us/…' },
+        { name: 'surveyEnabled', label: 'Gửi phiếu đánh giá sau sự kiện', type: 'checkbox', value: isNew ? true : ev.surveyEnabled !== false }
       ],
       html: isNew ? '' : '<div class="flex flex-wrap gap-gutter-sm"><button type="button" data-show-regs class="' + A.BTN_MD_SECONDARY + '">Danh sách đăng ký trên web (' + ev.registered + ')</button>' +
+        '<a href="quet-ve.html" class="' + A.BTN_MD_SECONDARY + '">Quét vé QR tại cửa</a><button type="button" data-survey class="' + A.BTN_MD_SECONDARY + '">Kết quả đánh giá' + (ev.surveyCount ? ' (' + ev.surveyCount + ')' : '') + '</button>' +
         '<button type="button" data-delete-event class="font-label text-label-md text-light-primary hover:underline">Xóa sự kiện này</button></div>',
       onSubmit: function (v) {
         v.formFields = textToFields(v.formText); delete v.formText;
+        if (!v.isOnline && !v.meetLink) v.meetLink = '';
         var p = isNew ? api.post('/api/admin/events', v) : api.put('/api/admin/events/' + ev.id, v);
         return p.then(function () { ui.toast(isNew ? 'Đã tạo sự kiện' : 'Đã lưu sự kiện'); load(); });
       }
     });
+    var sv = m.el.querySelector('[data-survey]');
+    if (sv) sv.addEventListener('click', function () { m.close(); survey(ev, false); });
     var regs = m.el.querySelector('[data-show-regs]');
     if (regs) regs.addEventListener('click', function () { m.close(); registrations(ev); });
     var del = m.el.querySelector('[data-delete-event]');
@@ -79,6 +88,29 @@
     });
   }
 
+  function survey(ev, ai) {
+    api.get('/api/admin/surveys/' + ev.id + (ai ? '?ai=1' : '')).then(function (d) {
+      var a = d.avg || {}, dist = {};
+      (d.distribution || []).forEach(function (x) { dist[x.rating] = x.n; });
+      var bar = function (n) { var c = dist[n] || 0, w = d.count ? Math.round(c / d.count * 100) : 0;
+        return '<li class="grid grid-cols-[3rem_1fr_3rem] items-center gap-gutter-xs font-body text-body-sm"><span>' + n + '★</span><span class="h-2 rounded-sm bg-light-surface-container-high overflow-hidden"><span class="block h-full bg-light-primary" style="width:' + w + '%"></span></span><span class="text-right tabular-nums">' + c + '</span></li>'; };
+      var m = ui.modal({ title: 'Đánh giá: ' + ev.title, wide: true, cancelLabel: 'Đóng',
+        description: d.count + ' / ' + d.registered + ' người đã đánh giá.' + (ev.surveySentAt ? ' Phiếu đã gửi ' + A.fmtDateTime(ev.surveySentAt) + '.' : ' Phiếu tự gửi sáng hôm sau sự kiện.'),
+        html: '<div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm">' + [['Tổng thể', a.rating], ['Nội dung', a.content], ['Tổ chức', a.organize], ['Muốn tham gia lại', a.again]].map(function (k) {
+            return '<div class="p-gutter-sm rounded border border-light-outline-variant flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">' + k[0] + '</span><span class="font-headline text-headline-md tabular-nums">' + (k[1] != null ? k[1] + '★' : '–') + '</span></div>';
+          }).join('') + '</div><ul class="flex flex-col gap-1">' + [5, 4, 3, 2, 1].map(bar).join('') + '</ul>' +
+          (d.aiSummary ? '<div class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm whitespace-pre-line"><b>AI tóm tắt góp ý</b>\n' + esc(d.aiSummary) + '</div>' : '') +
+          '<div class="flex flex-wrap gap-gutter-xs"><button type="button" data-sv-ai class="' + A.BTN_MD_SECONDARY + '">AI tóm tắt góp ý</button><button type="button" data-sv-send class="' + A.BTN_MD_SECONDARY + '">Gửi (lại) phiếu cho người chưa đánh giá</button></div>' +
+          (d.comments.length ? '<h3 class="font-title text-title-md">Góp ý (' + d.comments.length + ')</h3><ul class="flex flex-col gap-gutter-xs max-h-[40vh] overflow-y-auto">' + d.comments.map(function (c) {
+            return '<li class="p-gutter-sm rounded border border-light-outline-variant font-body text-body-sm"><b>' + c.rating + '★</b> ' + esc(c.comment) + '</li>'; }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có góp ý bằng chữ.</p>') });
+      m.el.addEventListener('click', function (e) {
+        if (e.target.closest('[data-sv-ai]')) { m.close(); survey(ev, true); }
+        var s = e.target.closest('[data-sv-send]');
+        if (s) A.action(s, api.post('/api/admin/surveys/' + ev.id + '/send', {}), function (r) { return r.message; });
+      });
+    }, function (e) { ui.toast(e.message, 'error'); });
+  }
+
   function registrations(ev) {
     api.get('/api/admin/events/' + ev.id + '/registrations').then(function (d) {
       var list = d.registrations, ff = d.formFields || [];
@@ -86,12 +118,13 @@
         title: 'Đăng ký: ' + ev.title, cancelLabel: 'Đóng', wide: true,
         description: list.length + ' người đăng ký trên web' + (ev.capacity ? ' / ' + ev.capacity + ' chỗ' : '') + '. Thông tin liên lạc cá nhân, chỉ dùng cho ban tổ chức.',
         html: (list.length ? '<div class="overflow-x-auto max-h-[55vh]"><table class="w-full text-left"><thead><tr class="border-b border-light-outline-variant">' +
-          ['Họ tên', 'Email', 'Điện thoại', 'Trường', 'Ghi chú'].concat(ff.map(function (f) { return esc(f.label); })).concat(['Lúc', 'Chứng nhận', '']).map(function (h) { return '<th class="py-2 pr-gutter-sm font-label text-label-sm text-light-on-surface-variant">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          ['Họ tên', 'Email', 'Điện thoại', 'Trường', 'Ghi chú'].concat(ff.map(function (f) { return esc(f.label); })).concat(['Lúc', 'Có mặt', 'Chứng nhận', '']).map(function (h) { return '<th class="py-2 pr-gutter-sm font-label text-label-sm text-light-on-surface-variant">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
           list.map(function (r) {
             return '<tr class="border-b border-light-outline-variant font-body text-body-sm"><td class="py-1.5 pr-gutter-sm">' + esc(r.fullName) + '</td><td class="pr-gutter-sm">' + esc(r.email || '') + '</td><td class="pr-gutter-sm">' + esc(r.phone || '') +
               '</td><td class="pr-gutter-sm">' + esc(r.school || '') + '</td><td class="pr-gutter-sm">' + esc(r.note || '') + '</td>' +
               ff.map(function (f) { var a = r.answers && r.answers[f.key]; return '<td class="pr-gutter-sm">' + esc(a === true ? 'Có' : a === false ? 'Không' : (a || '')) + '</td>'; }).join('') +
               '<td class="pr-gutter-sm whitespace-nowrap">' + esc(A.fmtDateTime(r.createdAt)) + '</td>' +
+              '<td class="pr-gutter-sm whitespace-nowrap">' + (r.checkedInAt ? '<span class="text-light-secondary">' + esc(ui.fmtTime(r.checkedInAt)) + '</span>' : '–') + '</td>' +
               '<td class="pr-gutter-sm whitespace-nowrap">' + (r.certificate ? '<a href="../chung-nhan.html?code=' + encodeURIComponent(r.certificate) + '" target="_blank" rel="noopener" class="text-light-secondary hover:underline">' + esc(r.certificate) + '</a>'
                 : (r.userId ? '<button type="button" data-cert="' + r.userId + '" class="' + A.BTN_SM + '">Cấp</button>' : '')) + '</td>' +
               '<td><button type="button" data-rm-reg="' + r.id + '" class="' + A.BTN_SM_DANGER + '">Xóa</button></td></tr>';

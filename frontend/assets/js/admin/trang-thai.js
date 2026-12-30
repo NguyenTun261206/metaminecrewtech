@@ -26,11 +26,36 @@
         row('Nơi lưu ảnh & tệp', h.storage === 'Cloudinary' ? 'Cloudinary (ngoài database)' : 'Trong database', h.storage === 'Cloudinary') +
         row('Khóa AI đang bật', h.aiKeys + ' khóa', h.aiKeys > 0) + row('Lượt gọi AI 24 giờ', h.aiCalls24h + ' (lỗi ' + h.aiErrors24h + ')', h.aiErrors24h * 2 <= Math.max(1, h.aiCalls24h)) +
         row('Gửi email', h.mail ? 'Đã cấu hình' : 'Chưa cấu hình', h.mail) +
+        row('Thông báo Telegram', h.telegram ? 'Đã bật bot' : 'Chưa bật (TELEGRAM_BOT_TOKEN)', h.telegram) +
+        row('Đệm trang công khai', h.publicCache + ' trang đang đệm') +
+        row('Lỗi giao diện 24 giờ', h.clientErrors24h + ' lần', h.clientErrors24h < 20) +
         row('Sao lưu gần nhất', h.lastBackup ? esc(A.fmtDateTime(h.lastBackup.createdAt)) : 'Chưa có', !!h.lastBackup) + '</ul>' +
         '<p class="font-body text-body-sm text-light-on-surface-variant">Máy chủ tự kiểm tra mỗi giờ và báo vào chuông của Admin khi có cảnh báo.</p>';
     });
   }
+  // Lỗi giao diện do trình duyệt người dùng gửi về
+  function loadErrors() {
+    var host = document.getElementById('client-errors');
+    if (!host) {
+      host = document.createElement('section'); host.id = 'client-errors';
+      host.className = 'p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-sm';
+      var anchor = document.getElementById('health-svc').closest('.grid') || document.getElementById('health-svc');
+      anchor.parentNode.insertBefore(host, anchor.nextSibling);
+    }
+    return api.get('/api/admin/client-errors').then(function (d) {
+      host.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-gutter-sm"><div class="flex flex-col"><h2 class="font-title text-title-lg">Lỗi giao diện</h2>' +
+        '<span class="font-body text-body-sm text-light-on-surface-variant">Lỗi JavaScript trình duyệt người dùng gặp phải (đã bỏ tham số URL). ' + d.last24h + ' lần trong 24 giờ.</span></div>' +
+        (d.errors.length ? '<button type="button" id="ce-clear" class="' + A.BTN_SM + '">Xóa danh sách</button>' : '') + '</div>' +
+        (d.errors.length ? '<ul class="flex flex-col gap-gutter-xs">' + d.errors.map(function (e) {
+          return '<li class="p-gutter-sm rounded border border-light-outline-variant"><details><summary class="cursor-pointer flex flex-wrap justify-between gap-gutter-xs font-body text-body-sm"><span class="font-mono text-mono-sm break-all">' + esc(e.message) + '</span>' +
+            '<span class="text-light-on-surface-variant">' + e.hits + ' lần · ' + esc(e.page || '') + ' · ' + esc(A.fmtDateTime(e.lastAt)) + '</span></summary>' +
+            '<pre class="mt-1 p-gutter-sm rounded bg-light-surface-container-low font-mono text-[12px] whitespace-pre-wrap break-all">' + esc((e.source ? e.source + '\n' : '') + (e.stack || '') + '\n' + (e.userAgent || '') + (e.userName ? '\nNgười dùng: ' + e.userName : '')) + '</pre></details></li>';
+        }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-secondary">Không có lỗi nào được ghi nhận.</p>');
+      var c = document.getElementById('ce-clear');
+      if (c) c.addEventListener('click', function () { A.action(c, api.del('/api/admin/client-errors'), 'Đã xóa').then(loadErrors); });
+    });
+  }
   var rb = document.getElementById('health-refresh');
   if (rb) rb.addEventListener('click', function () { ui.load('health-warn', load); });
-  A.ready.then(function () { if (!A.denied) ui.load('health-warn', load); });
+  A.ready.then(function () { if (!A.denied) ui.load('health-warn', function () { return load().then(loadErrors); }); });
 })();

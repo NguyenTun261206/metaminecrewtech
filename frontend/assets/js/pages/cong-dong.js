@@ -133,7 +133,7 @@
       var feed = document.getElementById('feed');
       if (!state.posts.length) {
         feed.innerHTML = ui.emptyBox(state.view === 'mine' ? 'Bạn chưa đăng bài nào. Hãy chia sẻ kinh nghiệm đầu tiên!' :
-          state.view === 'saved' ? 'Bạn chưa lưu bài nào.' : state.q ? 'Không tìm thấy bài phù hợp.' : 'Chưa có bài viết nào. Hãy là người mở đầu!');
+          state.view === 'saved' ? 'Bạn chưa lưu bài nào.' : state.view === 'following' ? 'Người bạn theo dõi chưa đăng bài nào. Bấm "Theo dõi" ở trang cá nhân của người khác để thấy bài của họ ở đây.' : state.q ? 'Không tìm thấy bài phù hợp.' : 'Chưa có bài viết nào. Hãy là người mở đầu!');
       } else if (append) {
         feed.insertAdjacentHTML('beforeend', d.posts.map(postCard).join(''));
       } else {

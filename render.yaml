@@ -40,6 +40,10 @@ services:
         sync: false
       - key: CLOUDINARY_URL         # tùy chọn: lưu ảnh và tệp ra Cloudinary (cloudinary://KEY:SECRET@CLOUD_NAME), để trống = lưu trong database
         sync: false
+      - key: TELEGRAM_BOT_TOKEN     # tùy chọn: thông báo + gửi bản sao lưu qua Telegram (tạo bot miễn phí với @BotFather)
+        sync: false
+      - key: TELEGRAM_ADMIN_CHAT_ID # tùy chọn: chat/nhóm Telegram nhận thêm bản sao lưu hằng tuần
+        sync: false
 
   - type: web
     name: metamindcrew-web

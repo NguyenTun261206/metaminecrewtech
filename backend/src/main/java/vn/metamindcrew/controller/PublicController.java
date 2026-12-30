@@ -186,7 +186,7 @@ public final class PublicController {
 
     static Object events(Ctx ctx) {
         SettingsService.checkMaintenance(ctx);
-        return Map.of("events", Database.query("SELECT id, title, event_date, start_time, end_time, location, description, registrations, is_open, capacity, form_fields, " +
+        return Map.of("events", Database.query("SELECT id, title, event_date, start_time, end_time, location, description, registrations, is_open, capacity, form_fields, is_online, " +
                 "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered FROM events " +
                 ("past".equals(ctx.q("scope")) ? "WHERE event_date < CURRENT_DATE ORDER BY event_date DESC LIMIT 30" : "WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 50")),
                 "mine", ctx.user == null ? List.of() : Database.query("SELECT event_id FROM event_registrations WHERE user_id = ?", ctx.user.id())

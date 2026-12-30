@@ -25,16 +25,18 @@ public final class NotificationService {
     /** Nhóm cài đặt → [nhãn, mô tả, web, email, âm thanh mặc định]. */
     public static final LinkedHashMap<String, Object[]> CATEGORIES = new LinkedHashMap<>();
     static {
-        cat("MENTION", "Nhắc tên (@)", "Ai đó nhắc bạn hoặc trả lời tin nhắn của bạn", 1, 1, 1);
-        cat("COMMENT", "Bình luận và Hữu ích", "Bình luận, Hữu ích, câu trả lời được chọn", 1, 0, 0);
-        cat("MOD", "Kiểm duyệt (Admin, Leader)", "Bài chờ duyệt, báo cáo vi phạm, hồ sơ, tài liệu cần xem", 1, 1, 1);
-        cat("REVIEW", "Kết quả duyệt", "Bài, hồ sơ, tài liệu của bạn được duyệt hoặc cần sửa", 1, 1, 0);
-        cat("TASK", "Việc được giao và nhóm", "Giao việc mới, sắp tới hạn, quá hạn, vào nhóm", 1, 1, 1);
-        cat("MSG", "Tin nhắn", "Tin nhắn riêng, Admin trả lời, tin nhắn gửi Admin", 1, 1, 1);
-        cat("EVENT", "Sự kiện, điểm danh, thông báo nhóm", "Sự kiện sắp diễn ra, mở điểm danh, bình chọn", 1, 1, 0);
-        cat("REPORT", "Báo cáo", "Báo cáo tuần của các nhóm", 1, 0, 0);
-        cat("AI", "Trợ lý AI", "AI gợi ý lời giải, bản tin sáng", 1, 0, 0);
-        cat("SYSTEM", "Hệ thống", "Sao lưu, thông báo chung của Admin", 1, 0, 0);
+        cat("MENTION", "Nhắc tên (@)", "Ai đó nhắc bạn hoặc trả lời tin nhắn của bạn", 1, 1, 1, 1);
+        cat("COMMENT", "Bình luận và Hữu ích", "Bình luận, Hữu ích, câu trả lời được chọn", 1, 0, 0, 0);
+        cat("FOLLOW", "Người và dự án đang theo dõi", "Người bạn theo dõi đăng bài, dự án bạn theo dõi có cập nhật", 1, 0, 0, 0);
+        cat("MOD", "Kiểm duyệt (Admin, Leader)", "Bài chờ duyệt, báo cáo vi phạm, hồ sơ, tài liệu cần xem", 1, 1, 1, 1);
+        cat("REVIEW", "Kết quả duyệt", "Bài, hồ sơ, tài liệu của bạn được duyệt hoặc cần sửa", 1, 1, 0, 0);
+        cat("TASK", "Việc được giao và nhóm", "Giao việc mới, sắp tới hạn, quá hạn, vào nhóm, mượn đồ", 1, 1, 1, 1);
+        cat("MSG", "Tin nhắn", "Tin nhắn riêng, Admin trả lời, tin nhắn gửi Admin", 1, 1, 1, 1);
+        cat("EVENT", "Sự kiện, điểm danh, thông báo nhóm", "Sự kiện sắp diễn ra, vé, khảo sát, buổi học nhóm, bình chọn", 1, 1, 0, 1);
+        cat("JOB", "Việc làm và thực tập", "Tin tuyển dụng hợp kỹ năng, đơn ứng tuyển", 1, 0, 0, 0);
+        cat("REPORT", "Báo cáo", "Báo cáo tuần của các nhóm", 1, 0, 0, 0);
+        cat("AI", "Trợ lý AI", "AI gợi ý lời giải, bản tin sáng", 1, 0, 0, 0);
+        cat("SYSTEM", "Hệ thống", "Sao lưu, thông báo chung của Admin", 1, 0, 0, 0);
     }
     /** Luôn bật, không tắt được. */
     public static final String SECURITY = "SECURITY";
@@ -43,11 +45,13 @@ public final class NotificationService {
     static {
         map("MENTION", "MENTION", "REPLY");
         map("COMMENT", "COMMENT", "LIKE", "SOLVED");
+        map("FOLLOW", "FOLLOW", "FOLLOW_POST", "FOLLOW_PROJECT", "IDEA");
+        map("JOB", "JOB", "JOB_APPLY");
         map("MOD", "MOD", "APPLICATION", "JOIN_REQUEST");
         map("REVIEW", "GRADE", "POST_APPROVED", "POST_REVISION", "POST_HIDDEN", "PROFILE", "DOC");
-        map("TASK", "TASK", "TASK_DUE", "GROUP");
+        map("TASK", "TASK", "TASK_DUE", "GROUP", "LOAN");
         map("MSG", "DM", "MESSAGE", "MENTOR");
-        map("EVENT", "EVENT", "ATTENDANCE", "POLL", "ANNOUNCE");
+        map("EVENT", "EVENT", "ATTENDANCE", "POLL", "ANNOUNCE", "TICKET", "SURVEY", "STUDY");
         map("REPORT", "REPORT");
         map("AI", "AI_ANSWER", "AI_DIGEST");
         map("SYSTEM", "SYSTEM", "HEALTH");
@@ -56,8 +60,8 @@ public final class NotificationService {
 
     private NotificationService() {}
 
-    static void cat(String k, String label, String hint, int web, int email, int sound) {
-        CATEGORIES.put(k, new Object[]{label, hint, web, email, sound});
+    static void cat(String k, String label, String hint, int web, int email, int sound, int telegram) {
+        CATEGORIES.put(k, new Object[]{label, hint, web, email, sound, telegram});
     }
     static void map(String cat, String... types) { for (String t : types) TYPE_CAT.put(t, cat); }
 
@@ -73,7 +77,7 @@ public final class NotificationService {
         for (var e : CATEGORIES.entrySet()) {
             ArrayNode a = p.putArray(e.getKey());
             JsonNode s = saved == null ? null : saved.get(e.getKey());
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < 4; i++) {
                 boolean def = ((Integer) e.getValue()[2 + i]) == 1;
                 a.add(s != null && s.isArray() && s.size() > i ? s.get(i).asBoolean(def) : def);
             }
@@ -91,7 +95,7 @@ public final class NotificationService {
             JsonNode a = in.get(k);
             if (a == null || !a.isArray()) continue;
             ArrayNode o = clean.putArray(k);
-            for (int i = 0; i < 3; i++) o.add(a.size() > i && a.get(i).asBoolean());
+            for (int i = 0; i < 4; i++) o.add(a.size() > i && a.get(i).asBoolean());
         }
         String qf = time(body.path("quietFrom").asText("")), qt = time(body.path("quietTo").asText(""));
         String digest = body.path("digest").asText("now");
@@ -115,17 +119,18 @@ public final class NotificationService {
         if (actorId != null && actorId == userId) return;
         try {
             String cat = categoryOf(type);
-            boolean webOn = true, emailOn = SECURITY.equals(cat), quiet = false;
+            boolean webOn = true, emailOn = SECURITY.equals(cat), quiet = false, tgOn = SECURITY.equals(cat);
             String digest = "now";
             if (!SECURITY.equals(cat)) {
                 ObjectNode p = prefs(userId);
                 JsonNode a = p.path("prefs").path(cat);
                 webOn = a.path(0).asBoolean(true);
                 emailOn = a.path(1).asBoolean(false);
+                tgOn = a.path(3).asBoolean(false);
                 quiet = inQuiet(p.path("quietFrom").asText(), p.path("quietTo").asText());
                 digest = p.path("digest").asText("now");
             }
-            if (!webOn && !emailOn) return;
+            if (!webOn && !emailOn && !tgOn) return;
             // Gộp thông báo lặp lại (Hữu ích trên cùng bài, bình luận trên cùng bài) trong 6 giờ khi chưa đọc
             if (("LIKE".equals(type) || "COMMENT".equals(type)) && link != null) {
                 Map<String, Object> old = Database.queryOne("SELECT id, hits FROM notifications WHERE user_id = ? AND type = ? AND link = ? AND read_at IS NULL " +
@@ -145,6 +150,7 @@ public final class NotificationService {
                             (webOn ? "NULL" : "NOW()") + ")",
                     userId, type, cat, cut(title, 200), body == null ? null : cut(body, 400), link, actorId, emailState);
             if ("SENT".equals(emailState)) sendOne(userId, title, body, link);
+            if (tgOn && (!quiet || SECURITY.equals(cat)) && TelegramService.enabled()) TelegramService.notifyUser(userId, title, body, link);
         } catch (Exception ignored) {
             // thông báo là phụ, không làm hỏng thao tác chính
         }
@@ -247,6 +253,9 @@ public final class NotificationService {
         try { morningDigest(); } catch (Exception e) { System.err.println("[NOTIFY] digest-am: " + e.getMessage()); }
         if (ZonedDateTime.now(zone).getMinute() < 15) { try { vn.metamindcrew.controller.OpsController.autoCheck(); } catch (Exception e) { System.err.println("[NOTIFY] health: " + e.getMessage()); } }
         try { weeklyInsight(); } catch (Exception e) { System.err.println("[NOTIFY] insight: " + e.getMessage()); }
+        try { vn.metamindcrew.controller.OrgController.loanReminders(); } catch (Exception e) { System.err.println("[NOTIFY] loan: " + e.getMessage()); }
+        try { vn.metamindcrew.controller.SocialController.studyReminders(); } catch (Exception e) { System.err.println("[NOTIFY] study: " + e.getMessage()); }
+        try { vn.metamindcrew.controller.SocialController.sendSurveys(); } catch (Exception e) { System.err.println("[NOTIFY] survey: " + e.getMessage()); }
     }
 
     /** Gửi email gom: theo ngày lúc 20:00, theo tuần tối Chủ nhật; người "gửi ngay" nhưng đang giờ yên lặng thì gửi khi hết giờ. */

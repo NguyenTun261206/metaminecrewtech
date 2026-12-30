@@ -28,6 +28,7 @@ public class Main {
         AppConfig cfg = AppConfig.get();
         Database.init(cfg);
         Migrator.run(cfg);
+        try { vn.metamindcrew.service.CommunityService.ensureChannels(); } catch (Exception e) { System.err.println("[CHAT] " + e.getMessage()); }
 
         Router router = new Router();
         PublicController.register(router);
@@ -36,6 +37,9 @@ public class Main {
         vn.metamindcrew.controller.LearnController.register(router);
         vn.metamindcrew.controller.SiteController.register(router);
         vn.metamindcrew.controller.OpsController.register(router);
+        vn.metamindcrew.controller.GrowthController.register(router);
+        vn.metamindcrew.controller.OrgController.register(router);
+        vn.metamindcrew.controller.SocialController.register(router);
         vn.metamindcrew.controller.TwoFactorController.register(router);
         AuthController.register(router);
         DashboardController.register(router);
@@ -56,6 +60,7 @@ public class Main {
         scheduleAutoBackup(cfg);
         vn.metamindcrew.service.NotificationService.startScheduler(cfg.timezone);
         vn.metamindcrew.controller.MediaController.recropOldAvatars();
+        vn.metamindcrew.service.TelegramService.startPolling();
     }
 
     /** Sao lưu tự động lúc 02:00 mỗi ngày (giờ Việt Nam). */
@@ -72,7 +77,9 @@ public class Main {
         long delay = Duration.between(now, next).toMillis();
         ses.scheduleAtFixedRate(() -> {
             try {
-                BackupService.create("AUTO", null, zone);
+                var bk = BackupService.create("AUTO", null, zone);
+                if (ZonedDateTime.now(zone).getDayOfWeek() == java.time.DayOfWeek.SUNDAY && vn.metamindcrew.service.SettingsService.flag("backup_offsite", true))
+                    BackupService.sendOffsite(((Number) bk.get("id")).longValue());
                 vn.metamindcrew.service.NotificationService.notifyMany(vn.metamindcrew.service.NotificationService.admins(), "SYSTEM",
                         "Sao lưu tự động đã xong", "Bản sao lưu đêm nay đã được lưu an toàn.", "admin/sao-luu.html", null);
             } catch (Exception e) {

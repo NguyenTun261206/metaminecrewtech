@@ -39,6 +39,7 @@
           '<span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">' + fmtDateTime(b.createdAt) + ' • ' + fmtSize(b.sizeBytes) + ' • ' + (b.kind === 'AUTO' ? 'Tự động' : 'Thủ công' + (b.createdByName ? ' (' + esc(b.createdByName) + ')' : '')) + '</span></div>' +
           '<div class="flex items-center gap-gutter-xs shrink-0">' +
           '<button type="button" data-backup-dl="' + b.id + '" aria-label="Tải xuống ' + esc(b.fileName) + '" title="Tải xuống" class="px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span></button>' +
+          '<button type="button" data-backup-offsite="' + b.id + '" title="Gửi bản này qua Telegram/email của Admin" class="px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container">Gửi ra ngoài</button>' +
           '<button type="button" data-backup-restore="' + b.id + '" data-name="' + esc(b.fileName) + '" class="px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-secondary hover:bg-light-surface-container">Khôi phục</button></div></li>';
       }).join('') : '<li class="font-body text-body-sm text-light-on-surface-variant">Chưa có bản sao lưu nào. Bấm "Sao lưu ngay".</li>');
     });
@@ -76,6 +77,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target, x;
     if ((x = t.closest('[data-hist]'))) { histTab = x.getAttribute('data-hist'); renderHistTabs(); ui.load('backups-list', loadHistory); return; }
+    if ((x = t.closest('[data-backup-offsite]'))) { A.action(x, api.post('/api/admin/backups/' + x.getAttribute('data-backup-offsite') + '/offsite', {}), function (r) { return r.message; }); return; }
     if ((x = t.closest('[data-backup-dl]'))) { A.download(x, '/api/admin/backups/' + x.getAttribute('data-backup-dl') + '/download'); return; }
     if ((x = t.closest('[data-backup-restore]'))) {
       var name = x.getAttribute('data-name'), bid = x.getAttribute('data-backup-restore');

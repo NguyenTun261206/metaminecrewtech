@@ -101,7 +101,7 @@ public final class SmartCrop {
         return new int[]{(int) (x1 * k), (int) (y1 * k), (int) (x2 * k), (int) (y2 * k)};
     }
 
-    static byte[] jpeg(BufferedImage img, float q) throws Exception {
+    public static byte[] jpeg(BufferedImage img, float q) throws Exception {
         ImageWriter wr = ImageIO.getImageWritersByFormatName("jpeg").next();
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         try (MemoryCacheImageOutputStream out = new MemoryCacheImageOutputStream(bos)) {

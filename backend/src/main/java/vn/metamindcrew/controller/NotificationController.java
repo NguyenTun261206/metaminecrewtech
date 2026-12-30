@@ -15,6 +15,9 @@ public final class NotificationController {
     private NotificationController() {}
 
     public static void register(Router r) {
+        r.post("/api/notifications/telegram/link", NotificationController::telegramLink);
+        r.delete("/api/notifications/telegram", NotificationController::telegramUnlink);
+        r.post("/api/notifications/telegram/test", NotificationController::telegramTest);
         r.get("/api/notifications", NotificationController::list);
         r.get("/api/notifications/count", NotificationController::count);
         r.post("/api/notifications/read", NotificationController::read);
@@ -147,7 +150,38 @@ public final class NotificationController {
         out.put("categories", cats);
         out.put("settings", p);
         out.put("mailEnabled", vn.metamindcrew.service.MailService.enabled());
+        out.put("telegramEnabled", vn.metamindcrew.service.TelegramService.enabled());
+        Map<String, Object> tg = Database.queryOne("SELECT telegram_chat_id IS NOT NULL AS linked FROM users WHERE id = ?", u.id());
+        out.put("telegramLinked", tg != null && Boolean.TRUE.equals(tg.get("linked")));
         return out;
+    }
+
+    static Object telegramLink(Ctx ctx) {
+        AuthUser u = ctx.requireUser();
+        if (!vn.metamindcrew.service.TelegramService.enabled()) throw ApiException.badRequest("Admin chưa bật Telegram (cần biến TELEGRAM_BOT_TOKEN trên Render)");
+        String code = vn.metamindcrew.service.TelegramService.newLinkCode(u.id());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("code", code);
+        out.put("bot", vn.metamindcrew.service.TelegramService.botName());
+        out.put("url", vn.metamindcrew.service.TelegramService.linkUrl(code));
+        return out;
+    }
+
+    static Object telegramUnlink(Ctx ctx) {
+        AuthUser u = ctx.requireUser();
+        Map<String, Object> r = Database.queryOne("SELECT telegram_chat_id FROM users WHERE id = ?", u.id());
+        if (r != null && r.get("telegramChatId") != null) vn.metamindcrew.service.TelegramService.send((String) r.get("telegramChatId"), "Tài khoản đã ngắt kết nối Telegram trên web.");
+        Database.update("UPDATE users SET telegram_chat_id = NULL, telegram_code = NULL WHERE id = ?", u.id());
+        return Map.of("ok", true);
+    }
+
+    static Object telegramTest(Ctx ctx) {
+        AuthUser u = ctx.requireUser();
+        Map<String, Object> r = Database.queryOne("SELECT telegram_chat_id FROM users WHERE id = ?", u.id());
+        if (r == null || r.get("telegramChatId") == null) throw ApiException.badRequest("Bạn chưa kết nối Telegram");
+        boolean ok = vn.metamindcrew.service.TelegramService.send((String) r.get("telegramChatId"), "<b>Thử thông báo</b>\nNếu bạn đọc được tin này, Telegram đã kết nối đúng.");
+        if (!ok) throw new ApiException(502, "Không gửi được tin Telegram, hãy thử lại sau");
+        return Map.of("ok", true, "message", "Đã gửi tin thử tới Telegram của bạn");
     }
 
     static Object putPrefs(Ctx ctx) {

@@ -310,6 +310,7 @@ public final class SystemAdminController {
 
     static Object updateSettings(Ctx ctx) {
         ctx.requireUser();
+        if (!ctx.can("CONFIG") && !ctx.can("SITE_BANNER")) throw ApiException.forbidden();
         JsonNode body = ctx.body();
         if (!body.isObject() || body.isEmpty()) throw ApiException.badRequest("Không có thay đổi nào");
         Map<String, JsonNode> clean = new LinkedHashMap<>();

@@ -2,20 +2,23 @@
 (function () {
   if (!MMC.admin) return;
   var ui = MMC.ui, esc = ui.esc, api = MMC.api, A = MMC.admin;
-  var status = 'PENDING', list = [];
+  var status = 'PENDING', list = [], flow = {};
   var LABEL = { PENDING: 'Chờ duyệt', APPROVED: 'Đã đăng', REVISION: 'Yêu cầu sửa', REJECTED: 'Từ chối', ALL: 'Tất cả' };
 
   function card(a) {
     var mentioned = (a.members || []).map(function (m) { return m.fullName; }).join(', ') || '—';
     var acts = '';
-    if (a.status !== 'APPROVED') acts += '<button type="button" data-article="' + a.id + '" data-act="approve" class="' + A.BTN_MD_PRIMARY + '">Duyệt đăng</button>';
+    var step1 = flow.twoStep && !flow.isAdmin;
+    if (a.status !== 'APPROVED') acts += step1 && a.leaderOkName ? '<span class="font-label text-label-sm text-light-on-surface-variant">Đã qua bước 1, chờ Admin duyệt cuối</span>'
+      : '<button type="button" data-article="' + a.id + '" data-act="approve" class="' + A.BTN_MD_PRIMARY + '">' + (step1 ? 'Duyệt bước 1' : 'Duyệt đăng') + '</button>';
     if (a.status === 'PENDING' || a.status === 'APPROVED') acts += '<button type="button" data-article="' + a.id + '" data-act="revision" class="' + A.BTN_MD_SECONDARY + '">Yêu cầu sửa</button>';
     if (a.status !== 'REJECTED') acts += '<button type="button" data-article="' + a.id + '" data-act="reject" class="' + A.BTN_MD_SECONDARY + '">' + (a.status === 'APPROVED' ? 'Gỡ bài' : 'Từ chối') + '</button>';
     acts += '<button type="button" data-article="' + a.id + '" data-act="edit" class="' + A.BTN_SM + '">Sửa</button>';
     if (A.can('ARTICLE_DELETE')) acts += '<button type="button" data-article="' + a.id + '" data-act="delete" class="' + A.BTN_SM_DANGER + '">Xóa</button>';
+    acts += A.historyBtn('ARTICLE', a.id);
     return '<article class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-sm">' +
       '<div class="flex flex-wrap items-center justify-between gap-gutter-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">' + esc(a.source) + '</span>' +
-      '<span class="flex items-center gap-gutter-sm">' + (status === 'ALL' ? A.badge(LABEL[a.status] || a.status, a.status === 'APPROVED' ? 'ok' : a.status === 'PENDING' ? 'warn' : 'muted') : '') +
+      '<span class="flex flex-wrap items-center gap-gutter-sm">' + (a.status === 'PENDING' ? A.stepChip(a, flow) : '') + (status === 'ALL' ? A.badge(LABEL[a.status] || a.status, a.status === 'APPROVED' ? 'ok' : a.status === 'PENDING' ? 'warn' : 'muted') : '') +
       '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">' + ui.fmtDate(a.publishedDate || a.createdAt) + '</span></span></div>' +
       '<h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">' +
       (a.url ? '<a href="' + esc(ui.safeUrl(a.url)) + '" target="_blank" rel="noopener noreferrer" class="hover:underline">' + esc(a.title) + '</a>' : esc(a.title)) + '</h3>' +
@@ -28,7 +31,7 @@
 
   function load() {
     return api.get('/api/admin/articles?status=' + status).then(function (d) {
-      list = d.articles;
+      list = d.articles; flow = { twoStep: d.twoStep, isAdmin: d.isAdmin };
       var counts = {};
       (d.counts || []).forEach(function (c) { counts[c.status] = c.count; });
       document.getElementById('pending-count').textContent = (counts.PENDING || 0) + ' chờ duyệt';
@@ -63,7 +66,7 @@
     if (!ab) return;
     var id = ab.getAttribute('data-article'), act = ab.getAttribute('data-act');
     var a = list.filter(function (x) { return String(x.id) === id; })[0];
-    if (act === 'approve') { A.action(ab, api.post('/api/admin/articles/' + id + '/approve'), 'Đã duyệt đăng bài báo').then(load); return; }
+    if (act === 'approve') { A.action(ab, api.post('/api/admin/articles/' + id + '/approve'), function (r) { return r.message || 'Đã duyệt đăng bài báo'; }).then(load); return; }
     if (act === 'edit') { editModal(a); return; }
     if (act === 'delete') {
       ui.confirm('Xóa bài báo "' + a.title + '"?', 'Có thể khôi phục ở Sao lưu & lịch sử › Lịch sử thay đổi.', 'Xóa').then(function (ok) {

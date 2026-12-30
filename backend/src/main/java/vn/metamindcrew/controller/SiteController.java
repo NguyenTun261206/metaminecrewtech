@@ -65,6 +65,8 @@ public final class SiteController {
         p.put("milestones", tasks.stream().filter(t -> Boolean.TRUE.equals(t.get("isMilestone"))).toList());
         p.put("taskCount", Map.of("total", tasks.size(), "done", done));
         if (ctx.user != null) p.put("myRequest", Database.queryOne("SELECT status, created_at FROM project_join_requests WHERE project_id = ? AND user_id = ? ORDER BY id DESC LIMIT 1", id, ctx.user.id()));
+        p.put("followers", Database.count("SELECT COUNT(*) FROM follows WHERE target_type = 'PROJECT' AND target_id = ?", id));
+        p.put("iFollow", ctx.user != null && Database.count("SELECT COUNT(*) FROM follows WHERE user_id = ? AND target_type = 'PROJECT' AND target_id = ?", ctx.user.id(), id) > 0);
         p.put("related", Database.query("SELECT id, slug, title, image_url, year FROM projects WHERE is_published AND id <> ? AND category = ? ORDER BY sort_order, id LIMIT 3", id, p.get("category")));
         return Map.of("project", p);
     }
@@ -148,10 +150,12 @@ public final class SiteController {
 
     static Object updateTask(Ctx ctx) {
         AuthUser u = ctx.requireUser();
-        Map<String, Object> t = Database.queryOne("SELECT project_id FROM project_tasks WHERE id = ?", ctx.idParam());
+        Map<String, Object> t = Database.queryOne("SELECT project_id, status, title, is_milestone FROM project_tasks WHERE id = ?", ctx.idParam());
         if (t == null) throw ApiException.notFound("việc");
         requireProjectManager(u, ((Number) t.get("projectId")).longValue());
         String st = ctx.str("status");
+        if ("DONE".equals(st) && !"DONE".equals(t.get("status")) && Boolean.TRUE.equals(t.get("isMilestone")))
+            GrowthController.notifyProjectFollowers(((Number) t.get("projectId")).longValue(), "hoàn thành mốc " + t.get("title"), null, u.id());
         if (st != null && !st.matches("TODO|DOING|DONE")) throw ApiException.badRequest("Trạng thái không hợp lệ");
         String title = ctx.str("title");
         if (title != null && (title.isBlank() || title.length() > 200)) throw ApiException.badRequest("Tên việc 1–200 ký tự");

@@ -76,6 +76,10 @@ public final class CommunityController {
             me = ctx.requireUser();
             where.append(" AND p.author_id = ?");
             args.add(me.id());
+        } else if ("following".equals(view)) {
+            me = ctx.requireUser();
+            where.append(" AND p.status = 'PUBLISHED' AND EXISTS (SELECT 1 FROM follows f WHERE f.user_id = ? AND f.target_type = 'USER' AND f.target_id = p.author_id)");
+            args.add(me.id());
         } else if ("saved".equals(view)) {
             me = ctx.requireUser();
             where.append(" AND p.status = 'PUBLISHED' AND EXISTS (SELECT 1 FROM community_saves s WHERE s.post_id = p.id AND s.user_id = ?)");
@@ -236,6 +240,10 @@ public final class CommunityController {
         NotificationService.notifyMany(NotificationService.mentioned(title + " " + body), "MENTION", authorName + " nhắc đến bạn trong một bài viết",
                 NotificationService.snippet(title, 120), "cong-dong.html?post=" + id, authorId);
         if ("HOI_DAP".equals(tag)) AiAssist.autoAnswerAsync(id);
+        // Người theo dõi tác giả
+        List<Long> fans = new ArrayList<>();
+        for (var r : Database.query("SELECT user_id FROM follows WHERE target_type = 'USER' AND target_id = ? LIMIT 500", authorId)) fans.add(((Number) r.get("userId")).longValue());
+        NotificationService.notifyMany(fans, "FOLLOW_POST", authorName + " vừa đăng bài mới", NotificationService.snippet(title, 120), "cong-dong.html?post=" + id, authorId);
     }
 
     static Object update(Ctx ctx) {
@@ -431,7 +439,7 @@ public final class CommunityController {
     /** Trang hồ sơ cộng đồng của một thành viên. */
     static Object profile(Ctx ctx) {
         String username = ctx.pathParams.get("username").toLowerCase(Locale.ROOT);
-        Map<String, Object> u = Database.queryOne("SELECT u.id, u.username, u.full_name, u.role, u.created_at, u.last_seen_at, " +
+        Map<String, Object> u = Database.queryOne("SELECT u.id, u.username, u.full_name, u.role, u.created_at, u.last_seen_at, u.cover_url, u.bio_long, u.skills_json, u.socials, u.pinned_post_id, u.cv_public, " +
                 "COALESCE(m.school, u.school) AS school, COALESCE(m.major, u.major) AS major, m.position, m.short_bio, m.field, m.slug AS profile_slug, m.is_key_member, " +
                 CommunityService.AVATAR_SQL + " AS avatar FROM users u LEFT JOIN members m ON m.user_id = u.id WHERE u.username = ? AND u.status = 'ACTIVE' LIMIT 1", username);
         if (u == null) throw ApiException.notFound("thành viên");
@@ -448,6 +456,13 @@ public final class CommunityController {
                 "(SELECT COUNT(*) FROM community_posts p JOIN community_comments c ON c.id = p.solved_comment_id WHERE c.author_id = ?) AS solved",
                 uid, uid, uid, uid, uid));
         u.put("isMe", ctx.user != null && ctx.user.id() == uid);
+        u.put("followers", Database.count("SELECT COUNT(*) FROM follows WHERE target_type = 'USER' AND target_id = ?", uid));
+        u.put("following", Database.count("SELECT COUNT(*) FROM follows WHERE user_id = ?", uid));
+        u.put("iFollow", ctx.user != null && Database.count("SELECT COUNT(*) FROM follows WHERE user_id = ? AND target_type = 'USER' AND target_id = ?", ctx.user.id(), uid) > 0);
+        Object pin = u.remove("pinnedPostId");
+        if (pin != null) u.put("pinnedPost", Database.queryOne("SELECT id, tag, title, LEFT(body, 280) AS excerpt, created_at FROM community_posts WHERE id = ? AND author_id = ? AND status = 'PUBLISHED'", pin, uid));
+        u.put("projects", Database.query("SELECT DISTINCT p.id, p.title, p.slug FROM projects p JOIN project_members pm ON pm.project_id = p.id LEFT JOIN members m ON m.id = pm.member_id " +
+                "WHERE p.is_published AND (m.user_id = ? OR p.leader_user_id = ?) ORDER BY p.id DESC LIMIT 12", uid, uid));
         u.put("blocked", ctx.user != null && Database.count("SELECT COUNT(*) FROM user_blocks WHERE user_id = ? AND blocked_id = ?", ctx.user.id(), uid) > 0);
         if (ctx.user == null) u.remove("lastSeenAt");
         return u;

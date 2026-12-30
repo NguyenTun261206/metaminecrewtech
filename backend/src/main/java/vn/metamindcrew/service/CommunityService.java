@@ -37,6 +37,8 @@ public final class CommunityService {
                 "('thong-bao','thong-bao','Thông báo chính thức từ Admin và Leader',TRUE,FALSE,5)," +
                 "('tro-ly-ai','tro-ly-ai','Hỏi trợ lý AI về cộng đồng (chỉ bạn và trợ lý thấy câu trả lời ở kênh này)',FALSE,TRUE,6) " +
                 "ON CONFLICT (slug) DO NOTHING");
+        // Kênh nội bộ ban điều phối: chỉ Admin và Leader thấy
+        Database.update("INSERT INTO chat_channels(slug, name, description, kind, sort_order) VALUES ('ban-dieu-phoi','ban-dieu-phoi','Kênh nội bộ của Admin và Leader (thành viên không thấy)','STAFF',0) ON CONFLICT (slug) DO NOTHING");
         ensureGroupChannels();
     }
 
@@ -62,7 +64,8 @@ public final class CommunityService {
             return Database.count("SELECT COUNT(*) FROM crew_groups g WHERE g.id = ? AND (g.leader_id = ? OR EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = g.id AND gm.user_id = ?))",
                     ch.get("groupId"), u.id(), u.id()) > 0;
         }
-        if ("DM".equals(kind)) return Database.count("SELECT COUNT(*) FROM chat_channel_members WHERE channel_id = ? AND user_id = ?", cid, u.id()) > 0;
+        if ("DM".equals(kind) || "STUDY".equals(kind)) return Database.count("SELECT COUNT(*) FROM chat_channel_members WHERE channel_id = ? AND user_id = ?", cid, u.id()) > 0;
+        if ("STAFF".equals(kind)) return u.isStaff();
         return true;
     }
 
@@ -71,7 +74,8 @@ public final class CommunityService {
         String kind = String.valueOf(ch.get("kind"));
         List<Map<String, Object>> rows;
         if ("GROUP".equals(kind)) rows = Database.query("SELECT user_id FROM group_members WHERE group_id = ?", ch.get("groupId"));
-        else if ("DM".equals(kind)) rows = Database.query("SELECT user_id FROM chat_channel_members WHERE channel_id = ?", ch.get("id"));
+        else if ("DM".equals(kind) || "STUDY".equals(kind)) rows = Database.query("SELECT user_id FROM chat_channel_members WHERE channel_id = ?", ch.get("id"));
+        else if ("STAFF".equals(kind)) rows = Database.query("SELECT id AS user_id FROM users WHERE role IN ('ADMIN','LEADER') AND status = 'ACTIVE'");
         else return List.of();
         List<Long> out = new ArrayList<>();
         for (var r : rows) out.add(((Number) r.get("userId")).longValue());

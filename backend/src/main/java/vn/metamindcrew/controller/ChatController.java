@@ -56,7 +56,8 @@ public final class ChatController {
     static String accessSql() {
         return "(c.kind = 'PUBLIC' OR (c.kind = 'GROUP' AND (? OR EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = c.group_id AND gm.user_id = ?) " +
                 "OR EXISTS (SELECT 1 FROM crew_groups g WHERE g.id = c.group_id AND g.leader_id = ?))) " +
-                "OR (c.kind = 'DM' AND EXISTS (SELECT 1 FROM chat_channel_members cm WHERE cm.channel_id = c.id AND cm.user_id = ?)))";
+                "OR (c.kind IN ('DM','STUDY') AND EXISTS (SELECT 1 FROM chat_channel_members cm WHERE cm.channel_id = c.id AND cm.user_id = ?)) " +
+                "OR (c.kind = 'STAFF' AND ?))";
     }
 
     static Object channels(Ctx ctx) {
@@ -70,8 +71,8 @@ public final class ChatController {
                 "(SELECT u2.full_name FROM chat_channel_members cm JOIN users u2 ON u2.id = cm.user_id WHERE c.kind = 'DM' AND cm.channel_id = c.id AND cm.user_id <> ? LIMIT 1) AS dm_name, " +
                 "(SELECT u2.username FROM chat_channel_members cm JOIN users u2 ON u2.id = cm.user_id WHERE c.kind = 'DM' AND cm.channel_id = c.id AND cm.user_id <> ? LIMIT 1) AS dm_username " +
                 "FROM chat_channels c LEFT JOIN chat_reads r ON r.channel_id = c.id AND r.user_id = ? WHERE " + accessSql() +
-                " ORDER BY CASE c.kind WHEN 'PUBLIC' THEN 0 WHEN 'GROUP' THEN 1 ELSE 2 END, c.sort_order, last_id DESC NULLS LAST, c.id",
-                u.id(), u.id(), u.id(), u.id(), u.id(), u.isAdmin(), u.id(), u.id(), u.id());
+                " ORDER BY CASE c.kind WHEN 'PUBLIC' THEN 0 WHEN 'STAFF' THEN 1 WHEN 'GROUP' THEN 1 WHEN 'STUDY' THEN 1 ELSE 2 END, c.sort_order, last_id DESC NULLS LAST, c.id",
+                u.id(), u.id(), u.id(), u.id(), u.id(), u.isAdmin(), u.id(), u.id(), u.id(), u.isStaff());
         list.removeIf(c -> "DM".equals(c.get("kind")) && c.get("lastId") == null && !Objects.equals(c.get("slug"), ctx.q("keep")));
         for (var c : list) {
             c.put("canPost", !Boolean.TRUE.equals(c.get("staffOnlyPost")) || u.isStaff());
@@ -218,7 +219,8 @@ public final class ChatController {
         for (Long id : NotificationService.mentioned(body)) {
             Map<String, Object> target = Database.queryOne("SELECT id FROM users WHERE id = ?", id);
             if (target == null) continue;
-            if (!CommunityService.canAccess(new AuthUser(id, "", "", "MEMBER"), c) && !"PUBLIC".equals(c.get("kind"))) continue;
+            Map<String, Object> tr = Database.queryOne("SELECT role FROM users WHERE id = ?", id);
+            if (!CommunityService.canAccess(new AuthUser(id, "", "", tr == null ? "MEMBER" : String.valueOf(tr.get("role"))), c) && !"PUBLIC".equals(c.get("kind"))) continue;
             NotificationService.notify(id, "MENTION", u.fullName() + " nhắc đến bạn ở " + where, NotificationService.snippet(body, 140), link, u.id());
             notified.add(id);
         }

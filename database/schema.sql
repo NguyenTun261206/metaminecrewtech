@@ -939,3 +939,214 @@ ALTER TABLE document_files ALTER COLUMN data DROP NOT NULL;
 
 -- v10: ảnh đại diện đã được tự căn (cắt vuông theo khuôn mặt)
 ALTER TABLE media ADD COLUMN IF NOT EXISTS auto_cropped BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- =====================================================================
+--  NÂNG CẤP v10: ổn định, theo dõi, CV, vé QR, ý tưởng, duyệt nhiều bước,
+--  ngân sách, tài sản, biên bản họp, trang cá nhân, nhóm học, việc làm,
+--  khảo sát sau sự kiện, phòng họp Jitsi, Telegram
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS client_errors (
+    id              BIGSERIAL PRIMARY KEY,
+    sig             VARCHAR(64) NOT NULL UNIQUE,
+    message         VARCHAR(500) NOT NULL,
+    source          VARCHAR(300),
+    page            VARCHAR(300),
+    stack           VARCHAR(2000),
+    user_agent      VARCHAR(300),
+    user_id         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    hits            INT NOT NULL DEFAULT 1,
+    first_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS follows (
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    target_type     VARCHAR(10) NOT NULL CHECK (target_type IN ('USER','PROJECT')),
+    target_id       BIGINT NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, target_type, target_id)
+);
+CREATE INDEX IF NOT EXISTS idx_follows_target ON follows(target_type, target_id);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cv JSONB;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cv_public BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cover_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_long TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS skills_json JSONB;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS socials JSONB;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pinned_post_id BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id VARCHAR(40);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_code VARCHAR(12);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_code_at TIMESTAMPTZ;
+
+ALTER TABLE event_registrations ADD COLUMN IF NOT EXISTS ticket_code VARCHAR(16);
+ALTER TABLE event_registrations ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
+ALTER TABLE event_registrations ADD COLUMN IF NOT EXISTS checked_in_by BIGINT REFERENCES users(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_event_registrations_ticket ON event_registrations(ticket_code) WHERE ticket_code IS NOT NULL;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS is_online BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS meet_link TEXT;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS survey_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS survey_questions JSONB;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS survey_sent_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS ideas (
+    id              BIGSERIAL PRIMARY KEY,
+    author_id       BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    title           VARCHAR(160) NOT NULL,
+    body            TEXT NOT NULL,
+    kind            VARCHAR(10) NOT NULL DEFAULT 'PROJECT' CHECK (kind IN ('PROJECT','EVENT','WEB','OTHER')),
+    status          VARCHAR(10) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','PLANNED','DONE','REJECTED','CONVERTED')),
+    admin_note      VARCHAR(1000),
+    project_id      BIGINT REFERENCES projects(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS idea_votes (
+    idea_id         BIGINT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (idea_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS approval_history (
+    id              BIGSERIAL PRIMARY KEY,
+    target_type     VARCHAR(20) NOT NULL,
+    target_id       BIGINT NOT NULL,
+    step            VARCHAR(10) NOT NULL,          -- LEADER | ADMIN | AUTHOR
+    action          VARCHAR(20) NOT NULL,          -- SUBMIT | LEADER_OK | APPROVED | REVISION | REJECTED
+    note            VARCHAR(1000),
+    by_user         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_approval_history_target ON approval_history(target_type, target_id);
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS leader_ok_by BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS leader_ok_at TIMESTAMPTZ;
+ALTER TABLE profile_requests ADD COLUMN IF NOT EXISTS leader_ok_by BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE profile_requests ADD COLUMN IF NOT EXISTS leader_ok_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS budget_entries (
+    id              BIGSERIAL PRIMARY KEY,
+    kind            VARCHAR(8) NOT NULL CHECK (kind IN ('INCOME','EXPENSE')),
+    amount          BIGINT NOT NULL CHECK (amount > 0),
+    category        VARCHAR(60) NOT NULL DEFAULT 'Khác',
+    note            VARCHAR(500),
+    occurred_on     DATE NOT NULL DEFAULT CURRENT_DATE,
+    event_id        BIGINT REFERENCES events(id) ON DELETE SET NULL,
+    project_id      BIGINT REFERENCES projects(id) ON DELETE SET NULL,
+    group_id        BIGINT REFERENCES crew_groups(id) ON DELETE SET NULL,
+    receipt_url     TEXT,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_budget_entries_date ON budget_entries(occurred_on);
+
+CREATE TABLE IF NOT EXISTS assets (
+    id              BIGSERIAL PRIMARY KEY,
+    name            VARCHAR(160) NOT NULL,
+    code            VARCHAR(40),
+    category        VARCHAR(60) NOT NULL DEFAULT 'Khác',
+    status          VARCHAR(12) NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE','BORROWED','BROKEN','LOST')),
+    note            VARCHAR(500),
+    image_url       TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS asset_loans (
+    id              BIGSERIAL PRIMARY KEY,
+    asset_id        BIGINT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+    user_id         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    purpose         VARCHAR(300) NOT NULL,
+    from_date       DATE NOT NULL,
+    due_date        DATE NOT NULL,
+    status          VARCHAR(10) NOT NULL DEFAULT 'REQUESTED' CHECK (status IN ('REQUESTED','APPROVED','REJECTED','RETURNED','CANCELLED')),
+    note            VARCHAR(300),
+    handled_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    returned_at     TIMESTAMPTZ,
+    reminded_at     DATE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_asset_loans_asset ON asset_loans(asset_id);
+
+CREATE TABLE IF NOT EXISTS meeting_notes (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    meeting_date    DATE NOT NULL DEFAULT CURRENT_DATE,
+    raw_notes       TEXT,
+    summary         TEXT,
+    decisions       TEXT,
+    action_items    JSONB NOT NULL DEFAULT '[]'::jsonb,
+    meet_link       TEXT,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS study_groups (
+    id              BIGSERIAL PRIMARY KEY,
+    name            VARCHAR(120) NOT NULL,
+    topic           VARCHAR(120),
+    description     VARCHAR(1000),
+    owner_id        BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    is_open         BOOLEAN NOT NULL DEFAULT TRUE,
+    max_members     INT NOT NULL DEFAULT 20,
+    channel_id      BIGINT REFERENCES chat_channels(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS study_group_members (
+    group_id        BIGINT NOT NULL REFERENCES study_groups(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role            VARCHAR(10) NOT NULL DEFAULT 'MEMBER',
+    joined_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (group_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS study_sessions (
+    id              BIGSERIAL PRIMARY KEY,
+    group_id        BIGINT NOT NULL REFERENCES study_groups(id) ON DELETE CASCADE,
+    title           VARCHAR(200) NOT NULL,
+    start_at        TIMESTAMPTZ NOT NULL,
+    minutes         INT NOT NULL DEFAULT 60,
+    meet_link       TEXT,
+    note            VARCHAR(500),
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reminded        BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    company         VARCHAR(160) NOT NULL,
+    kind            VARCHAR(10) NOT NULL DEFAULT 'INTERN' CHECK (kind IN ('JOB','INTERN','PARTTIME','FREELANCE')),
+    location        VARCHAR(160),
+    salary          VARCHAR(100),
+    description     TEXT NOT NULL,
+    requirements    TEXT,
+    skills          VARCHAR(300),
+    apply_url       TEXT,
+    deadline        DATE,
+    status          VARCHAR(10) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','OPEN','CLOSED','REJECTED')),
+    review_note     VARCHAR(500),
+    posted_by       BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS job_applications (
+    id              BIGSERIAL PRIMARY KEY,
+    job_id          BIGINT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    message         VARCHAR(2000),
+    cv_snapshot     JSONB,
+    status          VARCHAR(10) NOT NULL DEFAULT 'SENT' CHECK (status IN ('SENT','VIEWED','INTERVIEW','ACCEPTED','DECLINED','WITHDRAWN')),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (job_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS survey_responses (
+    id              BIGSERIAL PRIMARY KEY,
+    event_id        BIGINT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    user_id         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    rating          INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    answers         JSONB NOT NULL DEFAULT '{}'::jsonb,
+    comment         VARCHAR(2000),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (event_id, user_id)
+);

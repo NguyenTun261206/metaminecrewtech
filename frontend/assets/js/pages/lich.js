@@ -9,7 +9,9 @@
     TASK: ['Hạn việc', 'task_alt', 'bg-light-secondary text-light-on-secondary'],
     ATTENDANCE: ['Điểm danh', 'how_to_reg', 'bg-light-tertiary text-light-on-tertiary'],
     APPOINTMENT: ['Lịch hẹn', 'schedule', 'bg-light-inverse-surface text-light-inverse-on-surface'],
-    MENTOR: ['Mentor 1-1', 'co_present', 'bg-light-primary-container text-light-on-primary']
+    MENTOR: ['Mentor 1-1', 'co_present', 'bg-light-primary-container text-light-on-primary'],
+    STUDY: ['Học nhóm', 'groups', 'bg-light-secondary-container text-light-on-secondary-container'],
+    LOAN: ['Hạn trả đồ', 'inventory_2', 'bg-light-surface-variant text-light-on-surface-variant']
   };
   var MONTHS = ['tháng 1', 'tháng 2', 'tháng 3', 'tháng 4', 'tháng 5', 'tháng 6', 'tháng 7', 'tháng 8', 'tháng 9', 'tháng 10', 'tháng 11', 'tháng 12'];
   var today = new Date(); today.setHours(0, 0, 0, 0);

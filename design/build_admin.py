@@ -27,6 +27,7 @@ GROUPS = [
         ("du-an.html", "Quản lý dự án", "workspaces", "CONTENT_MANAGE", "du-an"),
         ("duyet-bai-bao.html", "Duyệt bài báo", "article", "ARTICLE_REVIEW", "duyet-bai-bao"),
         ("su-kien.html", "Quản lý sự kiện", "event", "EVENT_MANAGE", "su-kien"),
+        ("quet-ve.html", "Quét vé QR tại cửa", "qr_code_scanner", "EVENT_MANAGE", "quet-ve"),
         ("thi-sinh.html", "Thí sinh tiềm năng", "school", "PROSPECT_MANAGE", "thi-sinh"),
         ("kiem-tra-du-lieu.html", "Kiểm tra dữ liệu", "rule", "DATA_CHECK", "kiem-tra-du-lieu"),
         ("nhap-lieu.html", "Nhập dữ liệu nhanh bằng AI", "upload_file", "IMPORT_DATA", "nhap-lieu"),
@@ -44,6 +45,14 @@ GROUPS = [
         ("mentor.html", "Mentor 1-1", "co_present", "COMMUNITY_MODERATE", "mentor"),
         ("thu-thach.html", "Thử thách", "emoji_events", "COMMUNITY_MODERATE", "thu-thach"),
         ("khoa-hoc.html", "Khóa học mini", "school", "COMMUNITY_MODERATE", "khoa-hoc"),
+        ("nhom-hoc.html", "Nhóm học tập", "groups", "COMMUNITY_MODERATE", "nhom-hoc"),
+        ("y-tuong.html", "Ý tưởng cộng đồng", "lightbulb", "COMMUNITY_MODERATE CONTENT_MANAGE", "y-tuong"),
+        ("viec-lam.html", "Việc làm & thực tập", "work", "JOB_MANAGE", "viec-lam"),
+    ]),
+    ("Ban điều phối", [
+        ("noi-bo.html", "Bảng tin nội bộ & họp", "shield_person", "STAFF_BOARD", "noi-bo"),
+        ("ngan-sach.html", "Ngân sách thu chi", "account_balance_wallet", "FINANCE", "ngan-sach"),
+        ("tai-san.html", "Tài sản & mượn đồ", "inventory_2", "ASSET_MANAGE", "tai-san"),
     ]),
     ("Cá nhân", [
         ("thong-bao.html", "Thông báo", "notifications", "", "thong-bao"),
@@ -343,7 +352,7 @@ def build(stitch):
     pages["thu-vien.html"] = ("Thư viện tài liệu", "", admin_main("thu-vien"), "thu-vien")
     pages["thong-bao.html"] = ("Thông báo", "", admin_main("thong-bao"), "thong-bao")
     pages["lich.html"] = ("Lịch chung", "", admin_main("lich"), "lich")
-    for k, t in (("mentor", "Mentor 1-1"), ("thu-thach", "Thử thách"), ("khoa-hoc", "Khóa học mini")):
+    for k, t in (("mentor", "Mentor 1-1"), ("thu-thach", "Thử thách"), ("khoa-hoc", "Khóa học mini"), ("nhom-hoc", "Nhóm học tập"), ("y-tuong", "Ý tưởng cộng đồng"), ("viec-lam", "Việc làm & thực tập")):
         pages[k + ".html"] = (t, "", admin_main(k), k)
     pages["ung-tuyen.html"] = ("Đơn ứng tuyển", "",
         '<div id="app-tabs" role="group" aria-label="Trạng thái đơn" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("app-list", "ul"), "ung-tuyen")
@@ -352,13 +361,22 @@ def build(stitch):
         loading("health-warn") + "\n" + '<div id="health-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md"></div>\n' +
         '<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">' + card("Dung lượng database", "Neon gói miễn phí khoảng 500MB", loading("health-db")) +
         card("Dịch vụ kết nối", "AI, email, lưu ảnh ngoài, sao lưu", loading("health-svc")) + '</div>', "trang-thai")
+    pages["ngan-sach.html"] = ("Ngân sách thu chi", button("budget-export", "download", "Xuất Excel", False) + button("budget-new", "add", "Ghi khoản thu chi"),
+        loading("ngan-sach-app", "div", "flex flex-col gap-gutter-lg"), "ngan-sach")
+    pages["tai-san.html"] = ("Tài sản & mượn đồ", button("asset-new", "add", "Thêm đồ dùng"),
+        '<div id="ts-tabs" role="group" aria-label="Xem" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("tai-san-app", "div", "flex flex-col gap-gutter-sm"), "tai-san")
+    pages["noi-bo.html"] = ("Bảng tin nội bộ & họp", button("meeting-new", "note_add", "Tạo biên bản họp"),
+        loading("noi-bo-app", "div", "flex flex-col gap-gutter-md"), "noi-bo")
+    pages["quet-ve.html"] = ("Quét vé QR tại cửa", "",
+        '<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Mở trang này trên điện thoại, bật camera và quét vé QR của người tham gia (vé ở Tài khoản › Sự kiện). Mỗi lượt quét tự điểm danh và cấp chứng nhận nếu sự kiện bật chứng nhận.</p>\n' +
+        loading("quet-ve-app", "div", "flex flex-col gap-gutter-md"), "quet-ve")
     pages["khong-gian-leader.html"] = ("Không gian Leader & nhóm", '<div id="scope-chips" class="flex flex-wrap gap-gutter-xs"></div>', leader_admin_main(), "khong-gian-leader")
 
     out = {}
     for f, title, icon, perm, script in PAGES:
         v = pages[f]
         out[f] = v if isinstance(v, str) else frame(tq, f, v[0], v[1], v[2], v[3])
-        if script in ("khong-gian-leader", "cong-dong", "chat", "thu-vien", "thong-bao", "lich", "mentor", "thu-thach", "khoa-hoc"):   # dùng chung mã với trang công khai
+        if script in ("khong-gian-leader", "cong-dong", "chat", "thu-vien", "thong-bao", "lich", "mentor", "thu-thach", "khoa-hoc", "nhom-hoc", "y-tuong", "viec-lam"):   # dùng chung mã với trang công khai
             out[f] = out[f].replace('<script src="../assets/js/admin/%s.js"></script>' % script, '<script src="../assets/js/pages/%s.js"></script>' % script)
         if script == "tong-quan":   # biểu đồ trực quan dưới trang Tổng quan
             out[f] = out[f].replace('<script src="../assets/js/admin/tong-quan.js"></script>', '<script src="../assets/js/admin/tong-quan.js"></script>\n  <script src="../assets/js/admin/bieu-do.js"></script>')

@@ -44,7 +44,11 @@ public final class Permissions {
         g("REVISION_RESTORE", "ADMIN");               // Khôi phục bản cũ từ lịch sử thay đổi
         g("AUDIT_VIEW", "ADMIN", "LEADER");           // Nhật ký (phạm vi do máy chủ quyết định)
         g("COMMUNITY_MODERATE", "ADMIN", "LEADER");   // Duyệt/ẩn bài cộng đồng, xử lý báo cáo vi phạm, ẩn tin chat
-        g("GROUP_MANAGE", "ADMIN");                   // Lập nhóm, giao Leader phụ trách (Leader quản lý thành viên, việc trong nhóm của mình)
+        g("GROUP_MANAGE", "ADMIN");
+        g("FINANCE", "ADMIN", "LEADER");              // Ngân sách thu chi (Leader chỉ sửa/xóa khoản mình ghi)
+        g("ASSET_MANAGE", "ADMIN", "LEADER");         // Tài sản, duyệt mượn đồ
+        g("STAFF_BOARD", "ADMIN", "LEADER");          // Bảng tin nội bộ ban điều phối, biên bản họp
+        g("JOB_MANAGE", "ADMIN", "LEADER");           // Duyệt tin việc làm, thực tập                   // Lập nhóm, giao Leader phụ trách (Leader quản lý thành viên, việc trong nhóm của mình)
 
         for (var e : GROUPS.entrySet()) {
             if (!e.getValue().contains("ADMIN")) throw new IllegalStateException("ADMIN phải có mọi nhóm quyền: " + e.getKey());
@@ -78,6 +82,10 @@ public final class Permissions {
         LABEL.put("IMPORT_DATA", "Nhập dữ liệu nhanh bằng AI");
         LABEL.put("AI_CHECK", "Kiểm tra trợ lý AI");
         LABEL.put("SITE_BANNER", "Thông báo đầu trang");
+        LABEL.put("FINANCE", "Ngân sách thu chi");
+        LABEL.put("ASSET_MANAGE", "Tài sản, duyệt mượn đồ");
+        LABEL.put("STAFF_BOARD", "Bảng tin nội bộ, biên bản họp");
+        LABEL.put("JOB_MANAGE", "Duyệt tin việc làm, thực tập");
         LABEL.put("AUDIT_VIEW", "Xem nhật ký");
         LABEL.put("COMMUNITY_MODERATE", "Duyệt bài cộng đồng, xử lý báo cáo, quản lý nhóm của mình");
     }

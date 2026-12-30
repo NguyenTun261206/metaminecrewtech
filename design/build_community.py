@@ -9,6 +9,10 @@ SUB_ITEMS = [("cong-dong", "cong-dong.html", "forum", "Bảng tin chia sẻ", Fa
              ("mentor", "mentor.html", "co_present", "Mentor 1-1", False),
              ("thu-thach", "thu-thach.html", "emoji_events", "Thử thách", False),
              ("khoa-hoc", "khoa-hoc.html", "school", "Khóa học mini", False),
+             ("nhom-hoc", "nhom-hoc.html", "groups", "Nhóm học tập", False),
+             ("y-tuong", "y-tuong.html", "lightbulb", "Ý tưởng", False),
+             ("viec-lam", "viec-lam.html", "work", "Việc làm", False),
+             ("muon-do", "muon-do.html", "inventory_2", "Mượn đồ", False),
              ("khong-gian-leader", "admin/khong-gian-leader.html", "shield_person", "Không gian Leader", True)]
 
 
@@ -51,7 +55,7 @@ COMMUNITY_MAIN = subnav("cong-dong") + """
                 </form>
                 <label for="view-select" class="sr-only">Hiển thị</label>
                 <select id="view-select" class="%(input)s">
-                  <option value="all">Mới nhất</option><option value="mine">Bài của tôi</option><option value="saved">Bài đã lưu</option>
+                  <option value="all">Mới nhất</option><option value="following">Người tôi theo dõi</option><option value="mine">Bài của tôi</option><option value="saved">Bài đã lưu</option>
                 </select>
               </div>
             </div>
@@ -175,7 +179,7 @@ def leader_admin_main():
 def admin_main(key):
     """Bản đặt trong khung quản trị: bỏ thanh khu cộng đồng, tiêu đề lớn đổi thành h2 (trang quản trị đã có h1)."""
     main = {"cong-dong": COMMUNITY_MAIN, "chat": CHAT_MAIN, "thu-vien": LIBRARY_MAIN, "ho-so": PROFILE_MAIN, "thong-bao": NOTI_MAIN, "lich": CALENDAR_MAIN,
-            "mentor": MENTOR_MAIN, "thu-thach": CHALLENGE_MAIN, "khoa-hoc": COURSE_MAIN}[key]
+            "mentor": MENTOR_MAIN, "thu-thach": CHALLENGE_MAIN, "khoa-hoc": COURSE_MAIN, "y-tuong": IDEA_MAIN, "nhom-hoc": STUDY_MAIN, "viec-lam": JOB_MAIN}[key]
     if "</nav>" in main.split("<section", 1)[0]:
         main = main[main.find("</nav>") + len("</nav>"):]
     main = main.replace("<h1 ", "<h2 ").replace("</h1>", "</h2>")
@@ -374,6 +378,15 @@ MENTOR_MAIN = simple_page("mentor", "Mentor 1-1", "Đặt lịch hỏi riêng an
                           '<button type="button" id="mentor-become" ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">volunteer_activism</span>Đăng ký làm mentor</button>')
 CHALLENGE_MAIN = simple_page("thu-thach", "Thử thách", "Leader ra đề, bạn nộp bài trước hạn, được chấm điểm và lên bảng xếp hạng.",
                              '<button type="button" id="challenge-new" hidden data-staff-only ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Ra thử thách mới</button>')
+IDEA_MAIN = simple_page("y-tuong", "Ý tưởng cộng đồng", "Đề xuất dự án, sự kiện hay cải tiến web. Mọi người bình chọn, Admin chọn ý tưởng tốt để làm thật.",
+                        '<button type="button" id="idea-new" ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">lightbulb</span>Gửi ý tưởng</button>')
+STUDY_MAIN = simple_page("nhom-hoc", "Nhóm học tập", "Tự lập nhóm ôn thi, luyện IELTS, học lập trình… Mỗi nhóm có kênh chat riêng và hẹn buổi học trực tuyến.",
+                         '<button type="button" id="study-new" ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">group_add</span>Tạo nhóm học</button>')
+JOB_MAIN = simple_page("viec-lam", "Việc làm & thực tập", "Cơ hội do anh chị cựu thành viên, doanh nghiệp đối tác chia sẻ. Ứng tuyển kèm CV tạo sẵn từ hồ sơ của bạn.",
+                       '<button type="button" id="job-new" ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">post_add</span>Đăng tin tuyển dụng</button>')
+LOAN_MAIN = simple_page("muon-do", "Mượn đồ của cộng đồng", "Máy chiếu, máy ảnh, loa, banner… cho sự kiện và dự án. Gửi yêu cầu, ban điều phối duyệt và nhắc bạn trước hạn trả.")
+CV_MAIN = simple_page("cv", "CV của tôi", "Tự tổng hợp từ dự án, chứng nhận, sự kiện, thử thách và kỹ năng của bạn trên Meta-mind-crew. Chọn mẫu, sửa phần giới thiệu, in hoặc lưu PDF.").replace(subnav("cv"), "", 1)
+SURVEY_MAIN = simple_page("khao-sat", "Đánh giá sự kiện", "Mất khoảng 1 phút. Góp ý của bạn giúp ban tổ chức làm lần sau tốt hơn.").replace(subnav("khao-sat"), "", 1)
 COURSE_MAIN = simple_page("khoa-hoc", "Khóa học mini", "Chuỗi bài học ngắn có câu hỏi kiểm tra. Học xong toàn bộ được cấp giấy chứng nhận.",
                           '<button type="button" id="course-new" hidden data-staff-only ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Tạo khóa học</button>')
 
@@ -407,4 +420,10 @@ PAGES = {
     "du-an-chi-tiet.html": ("Dự án — Meta-mind-crew", "du-an", DETAIL_MAIN % "project", "du-an-chi-tiet"),
     "thanh-vien-chi-tiet.html": ("Thành viên — Meta-mind-crew", "gioi-thieu", DETAIL_MAIN % "member", "thanh-vien-chi-tiet"),
     "ung-tuyen.html": ("Ứng tuyển — Meta-mind-crew", None, APPLY_MAIN, "ung-tuyen"),
+    "y-tuong.html": ("Ý tưởng cộng đồng — Meta-mind-crew", "cong-dong", IDEA_MAIN, "y-tuong"),
+    "nhom-hoc.html": ("Nhóm học tập — Meta-mind-crew", "cong-dong", STUDY_MAIN, "nhom-hoc"),
+    "viec-lam.html": ("Việc làm & thực tập — Meta-mind-crew", "cong-dong", JOB_MAIN, "viec-lam"),
+    "muon-do.html": ("Mượn đồ — Meta-mind-crew", "cong-dong", LOAN_MAIN, "muon-do"),
+    "cv.html": ("CV — Meta-mind-crew", None, CV_MAIN, "cv"),
+    "khao-sat.html": ("Đánh giá sự kiện — Meta-mind-crew", None, SURVEY_MAIN, "khao-sat"),
 }

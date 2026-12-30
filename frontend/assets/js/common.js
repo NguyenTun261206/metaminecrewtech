@@ -3,6 +3,30 @@
   var MMC = window.MMC;
   var api = MMC.api, Auth = MMC.Auth;
 
+  // ---------------- Ghi lỗi giao diện về máy chủ (Admin xem ở Sức khỏe hệ thống) ----------------
+  (function () {
+    var sent = {}, count = 0;
+    function report(msg, src, stack) {
+      try {
+        msg = String(msg || '').slice(0, 500);
+        if (!msg || count >= 8 || sent[msg]) return;
+        if (/ResizeObserver loop|Script error\.?$|extension:\/\/|chrome-extension|moz-extension/i.test(msg + ' ' + (src || ''))) return;
+        if (src && !/^https?:/.test(src)) return;
+        sent[msg] = 1; count++;
+        var t = Auth.token && Auth.token();
+        fetch(window.MMC_CONFIG.API_BASE + '/api/client-errors', { method: 'POST', keepalive: true,
+          headers: Object.assign({ 'Content-Type': 'application/json' }, t ? { Authorization: 'Bearer ' + t } : {}),
+          body: JSON.stringify({ message: msg, source: String(src || '').slice(0, 300), page: location.pathname, stack: String(stack || '').slice(0, 2000) }) }).catch(function () {});
+      } catch (e) { /* bỏ qua */ }
+    }
+    window.addEventListener('error', function (e) { if (e && e.message) report(e.message, e.filename + ':' + e.lineno, e.error && e.error.stack); });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      if (!r || (typeof r === 'object' && 'status' in r)) return;   // lỗi API đã có thông báo riêng cho người dùng
+      report('Promise: ' + (r.message || r), '', r.stack);
+    });
+  })();
+
   // ---------------- tiện ích ----------------
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -42,13 +66,14 @@
     return ((p.length > 1 ? p[p.length - 2][0] : '') + p[p.length - 1][0]).toUpperCase();
   }
   /** Ảnh lưu dạng "assets/img/..." là tương đối với thư mục frontend. */
-  function mediaUrl(u) {
-    if (u && /^\/api\/media\/\d+$/.test(u)) return window.MMC_CONFIG.API_BASE + u + '?v=2';  // ảnh tải lên nằm ở backend (?v=2: lấy bản đã tự căn, bỏ bản cũ trong bộ nhớ đệm)
+  function mediaUrl(u, w) {
+    // ảnh tải lên nằm ở backend (?v=2: bản đã tự căn; &w=: bản thu nhỏ cho ảnh đại diện, tải nhanh hơn)
+    if (u && /^\/api\/media\/\d+$/.test(u)) return window.MMC_CONFIG.API_BASE + u + '?v=2' + (w ? '&w=' + w : '');
     if (!u || /^(https?:|data:|\/)/i.test(u)) return u;
     return (/\/admin\//.test(location.pathname) ? '../' : '') + u;
   }
   function avatar(url, name, cls) {
-    url = mediaUrl(url);
+    url = mediaUrl(url, /(^|\s)(w-6|w-7|w-8|w-9|w-10|w-11|w-12|w-14)(\s|$)/.test(cls || '') ? 128 : 256);
     // Ảnh chân dung: căn khung lệch lên trên (giữ trọn đầu, tóc) thay vì cắt chính giữa
     if (url && /object-cover/.test(cls || '') && !/object-\[|object-top|object-center/.test(cls)) cls += ' object-[50%_18%]';
     if (url) return '<img src="' + esc(url) + '" alt="' + esc(name) + '" class="' + cls + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(MMC.ui.initialsEl(this.alt, this.className))">';
@@ -413,18 +438,18 @@
     TASK_DUE: 'alarm', ANNOUNCE: 'campaign', GROUP: 'groups', ATTENDANCE: 'how_to_reg', POLL: 'ballot', AI_ANSWER: 'smart_toy', AI_DIGEST: 'smart_toy',
     POST_APPROVED: 'check_circle', POST_REVISION: 'edit_note', POST_HIDDEN: 'visibility_off', PROFILE: 'badge', MESSAGE: 'forum', REPORT: 'summarize',
     DOC: 'description', MOD: 'gavel', EVENT: 'event', SYSTEM: 'settings', SECURITY: 'shield_lock' };
-  var NOTI_CAT_LABEL = { MENTION: 'Nhắc tên', COMMENT: 'Bình luận', MOD: 'Kiểm duyệt', REVIEW: 'Kết quả duyệt', TASK: 'Việc', MSG: 'Tin nhắn',
-    EVENT: 'Sự kiện', REPORT: 'Báo cáo', AI: 'AI', SYSTEM: 'Hệ thống', SECURITY: 'Bảo mật' };
+  var NOTI_CAT_LABEL = { MENTION: 'Nhắc tên', COMMENT: 'Bình luận', FOLLOW: 'Theo dõi', MOD: 'Kiểm duyệt', REVIEW: 'Kết quả duyệt', TASK: 'Việc', MSG: 'Tin nhắn',
+    EVENT: 'Sự kiện', JOB: 'Việc làm', REPORT: 'Báo cáo', AI: 'AI', SYSTEM: 'Hệ thống', SECURITY: 'Bảo mật' };
   var inAdminPage = /\/admin\//.test(location.pathname);
   // Trong trang quản trị: liên kết quản trị/cộng đồng mở ngay trong quản trị, trang công khai mở ở thẻ mới
   function notiHref(link) {
     if (!link) return '';
     if (!inAdminPage) return link;
     if (/^admin\//.test(link)) return link.slice(6);
-    if (/^(cong-dong|chat|thu-vien|ho-so|thong-bao|lich|mentor|thu-thach|khoa-hoc)\.html/.test(link)) return link;
+    if (/^(cong-dong|chat|thu-vien|ho-so|thong-bao|lich|mentor|thu-thach|khoa-hoc|y-tuong|nhom-hoc|viec-lam)\.html/.test(link)) return link;
     return '../' + link;
   }
-  function notiTarget(link) { return inAdminPage && link && !/^admin\/|^(cong-dong|chat|thu-vien|ho-so|thong-bao|lich|mentor|thu-thach|khoa-hoc)\.html/.test(link) ? ' target="_blank" rel="noopener"' : ''; }
+  function notiTarget(link) { return inAdminPage && link && !/^admin\/|^(cong-dong|chat|thu-vien|ho-so|thong-bao|lich|mentor|thu-thach|khoa-hoc|y-tuong|nhom-hoc|viec-lam)\.html/.test(link) ? ' target="_blank" rel="noopener"' : ''; }
   function notiPage() { return 'thong-bao.html'; }
   function notiItemHtml(n, compact) {
     var href = notiHref(n.link);
@@ -1023,7 +1048,7 @@
     initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
     INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, attachMention: attachMention,
-    mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, twoFactorModal: twoFactorModal, bellHtml: bellHtml, openSearch: openSearch, setTheme: setTheme, noti: { itemHtml: notiItemHtml, markRead: markRead, setCount: setBellCount, catLabel: NOTI_CAT_LABEL, ding: ding },
+    loadQrLib: loadQrLib, mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, twoFactorModal: twoFactorModal, bellHtml: bellHtml, openSearch: openSearch, setTheme: setTheme, noti: { itemHtml: notiItemHtml, markRead: markRead, setCount: setBellCount, catLabel: NOTI_CAT_LABEL, ding: ding },
     initialsHtml: function (name, cls) {
       return '<span class="' + esc(cls) + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" aria-label="' + esc(name) + '">' + esc(initials(name)) + '</span>';
     },

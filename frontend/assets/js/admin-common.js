@@ -204,6 +204,15 @@
       }).join('') + '</ul>';
     },
 
+    /** Nhãn bước duyệt (duyệt 2 bước Leader → Admin). */
+    stepChip: function (item, flow) {
+      if (!flow || !flow.twoStep || !item.leaderOkName) return '';
+      return MMC.admin.badge('Bước 1 xong: ' + item.leaderOkName + ' đã duyệt · chờ Admin', 'warn');
+    },
+    historyBtn: function (type, id) {
+      return '<button type="button" data-approval-history="' + type + ':' + id + '" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low">Lịch sử duyệt</button>';
+    },
+
     BTN_SM: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50',
     BTN_SM_DANGER: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-primary hover:bg-light-surface-variant disabled:opacity-50',
     BTN_SM_ACCENT: 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-secondary hover:bg-light-surface-container-low disabled:opacity-50',
@@ -213,4 +222,20 @@
 
   // Lỗi tải ban đầu không làm hỏng trang
   MMC.admin.ready.catch(function () {});
+
+  // Lịch sử duyệt nhiều bước (bài báo, hồ sơ, tin việc làm)
+  var ACT_LABEL = { SUBMIT: 'Gửi duyệt', LEADER_OK: 'Leader duyệt bước 1', APPROVED: 'Duyệt cuối, đã đăng', REVISION: 'Yêu cầu sửa', REJECTED: 'Từ chối / trả lại' };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-approval-history]');
+    if (!b) return;
+    var p = b.getAttribute('data-approval-history').split(':');
+    MMC.api.get('/api/admin/approvals?type=' + p[0] + '&id=' + p[1]).then(function (d) {
+      ui.modal({ title: 'Lịch sử duyệt', cancelLabel: 'Đóng',
+        html: d.history.length ? '<ol class="flex flex-col gap-gutter-sm border-l-2 border-light-outline-variant pl-gutter-md">' + d.history.map(function (h) {
+          return '<li class="flex flex-col"><span class="font-label text-label-md">' + ui.esc(ACT_LABEL[h.action] || h.action) + '</span>' +
+            '<span class="font-body text-body-sm text-light-on-surface-variant">' + ui.esc(h.byName || 'Hệ thống') + ' · ' + ui.esc(MMC.admin.fmtDateTime(h.createdAt)) + '</span>' +
+            (h.note ? '<span class="font-body text-body-sm">' + ui.esc(h.note) + '</span>' : '') + '</li>';
+        }).join('') + '</ol>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có lịch sử (mục tạo trước khi bật duyệt nhiều bước).</p>' });
+    }, function (er) { ui.toast(er.message, 'error'); });
+  });
 })();

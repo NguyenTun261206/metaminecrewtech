@@ -38,7 +38,10 @@
       '<p class="font-body text-body-lg text-light-on-surface-variant">' + esc(p.description || '') + '</p>' +
       (p.progress != null ? '<div class="flex flex-col gap-1"><div class="flex justify-between font-label text-label-md"><span>Tiến độ</span><span class="tabular-nums">' + p.progress + '% · ' + p.taskCount.done + '/' + p.taskCount.total + ' việc</span></div>' +
         '<div class="h-3 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="' + p.progress + '" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ dự án"><div class="h-full bg-light-primary" style="width:' + p.progress + '%"></div></div></div>' : '') +
-      '<div class="flex flex-wrap items-center gap-gutter-sm">' + join + links + '</div>' + shareHtml('du-an', p.slug || p.id) + '</div>' +
+      '<div class="flex flex-wrap items-center gap-gutter-sm">' + join +
+      '<button type="button" id="follow-btn" aria-pressed="' + !!p.iFollow + '" class="inline-flex items-center gap-1.5 h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md hover:bg-light-surface-container-low">' +
+      '<span class="material-symbols-outlined text-[20px]" aria-hidden="true">' + (p.iFollow ? 'notifications_active' : 'notification_add') + '</span>' + (p.iFollow ? 'Đang theo dõi' : 'Theo dõi dự án') + ' <span class="text-light-on-surface-variant">(' + (p.followers || 0) + ')</span></button>' +
+      links + '</div>' + shareHtml('du-an', p.slug || p.id) + '</div>' +
       '<div class="lg:col-span-5">' + (p.imageUrl ? '<img src="' + esc(ui.mediaUrl(p.imageUrl)) + '" alt="' + esc(p.title) + '" class="w-full aspect-[4/3] object-cover rounded-md border border-light-outline-variant">'
         : '<div class="w-full aspect-[4/3] rounded-md border border-light-outline-variant bg-light-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-[64px] text-light-outline" aria-hidden="true">workspaces</span></div>') + '</div></div></section>' +
       '<section class="py-8 md:py-12 bg-light-surface-container-low"><div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">' +
@@ -52,6 +55,11 @@
       (p.related && p.related.length ? '<div class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs"><h2 class="font-title text-title-md">Dự án cùng lĩnh vực</h2>' +
         p.related.map(function (r) { return '<a href="du-an/' + encodeURIComponent(r.slug || r.id) + '" class="font-body text-body-md text-light-secondary hover:underline">' + esc(r.title) + '</a>'; }).join('') + '</div>' : '') +
       '</aside></div></section>';
+    var fb = document.getElementById('follow-btn');
+    if (fb) fb.addEventListener('click', function () {
+      if (!MMC.Auth.token()) { ui.toast('Đăng nhập để theo dõi dự án'); setTimeout(function () { location.href = 'dang-nhap.html?next=' + encodeURIComponent(location.pathname); }, 900); return; }
+      api.post('/api/follows', { type: 'PROJECT', id: p.id }).then(function (r) { ui.toast(r.following ? 'Bạn sẽ được báo khi dự án có cập nhật' : 'Đã bỏ theo dõi'); load(); }, function (er) { ui.toast(er.message, 'error'); });
+    });
     var jb = document.getElementById('join-btn');
     if (jb) jb.addEventListener('click', function () {
       if (!MMC.Auth.token()) { ui.toast('Đăng nhập để gửi yêu cầu tham gia'); setTimeout(function () { location.href = 'dang-nhap.html?next=' + encodeURIComponent(location.pathname); }, 900); return; }

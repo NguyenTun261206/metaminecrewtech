@@ -80,6 +80,15 @@ public final class CalendarController {
             out.add(item("MENTOR", b.get("id"), (asMentor ? "Mentor cho " + b.get("menteeName") : "Hỏi mentor " + b.get("mentorName")), s.toLocalDate().toString(), hm(s),
                     hm(s.plusMinutes(((Number) b.get("minutes")).longValue())), NotificationService.snippet((String) b.get("topic"), 80), "mentor.html#lich", true));
         }
+        for (var s : Database.query("SELECT s.id, s.title, s.start_at, s.minutes, g.id AS gid, g.name FROM study_sessions s JOIN study_groups g ON g.id = s.group_id " +
+                "WHERE EXISTS (SELECT 1 FROM study_group_members m WHERE m.group_id = g.id AND m.user_id = ?) AND s.start_at::date BETWEEN ? AND ?", u.id(), from, to)) {
+            ZonedDateTime st = Instant.parse((String) s.get("startAt")).atZone(DashboardController.zone());
+            out.add(item("STUDY", s.get("id"), "Học nhóm: " + s.get("title"), st.toLocalDate().toString(), hm(st), hm(st.plusMinutes(((Number) s.get("minutes")).longValue())),
+                    (String) s.get("name"), "nhom-hoc.html?id=" + s.get("gid"), true));
+        }
+        for (var l : Database.query("SELECT l.id, l.due_date, a.name FROM asset_loans l JOIN assets a ON a.id = l.asset_id WHERE l.user_id = ? AND l.status = 'APPROVED' AND l.due_date BETWEEN ? AND ?", u.id(), from, to)) {
+            out.add(item("LOAN", l.get("id"), "Hạn trả: " + l.get("name"), l.get("dueDate"), null, null, "Mượn đồ", "muon-do.html", true));
+        }
         if (Permissions.allowed(u, "APPOINTMENT_MANAGE")) {
             for (var a : Database.query("SELECT id, title, detail, start_at FROM appointments WHERE start_at::date BETWEEN ? AND ? ORDER BY start_at", from, to)) {
                 ZonedDateTime s = Instant.parse((String) a.get("startAt")).atZone(DashboardController.zone());

@@ -11,6 +11,9 @@ import vn.metamindcrew.http.Router;
 import vn.metamindcrew.security.AuthUser;
 import vn.metamindcrew.service.AiService;
 import vn.metamindcrew.service.AuditService;
+import vn.metamindcrew.service.ApprovalHistory;
+import vn.metamindcrew.service.NotificationService;
+import vn.metamindcrew.service.SettingsService;
 import vn.metamindcrew.service.ImportService;
 import vn.metamindcrew.util.Xlsx;
 
@@ -123,10 +126,11 @@ public final class ContentAdminController {
         ctx.requirePermission("ARTICLE_REVIEW");
         String status = Optional.ofNullable(ctx.q("status")).orElse("PENDING").toUpperCase();
         List<Map<String, Object>> list = "ALL".equals(status)
-                ? Database.query("SELECT id, source, published_date, title, summary, url, status, review_note, submitted_name, created_at FROM articles ORDER BY created_at DESC LIMIT 200")
-                : Database.query("SELECT id, source, published_date, title, summary, url, status, review_note, submitted_name, created_at FROM articles WHERE status = ? ORDER BY created_at DESC", status);
+                ? Database.query("SELECT id, source, published_date, title, summary, url, status, review_note, submitted_name, created_at, leader_ok_at, (SELECT full_name FROM users x WHERE x.id = articles.leader_ok_by) AS leader_ok_name FROM articles ORDER BY created_at DESC LIMIT 200")
+                : Database.query("SELECT id, source, published_date, title, summary, url, status, review_note, submitted_name, created_at, leader_ok_at, (SELECT full_name FROM users x WHERE x.id = articles.leader_ok_by) AS leader_ok_name FROM articles WHERE status = ? ORDER BY created_at DESC", status);
         PublicController.attachArticleMembers(list);
-        return Map.of("articles", list, "counts", Database.query("SELECT status, COUNT(*) AS count FROM articles GROUP BY status"));
+        return Map.of("articles", list, "counts", Database.query("SELECT status, COUNT(*) AS count FROM articles GROUP BY status"),
+                "twoStep", SettingsService.flag("approval_two_step", true), "isAdmin", ctx.user.isAdmin());
     }
 
     /** Tạo/sửa bài báo; memberSlugs là danh sách slug thành viên được nhắc đến. */
@@ -160,13 +164,28 @@ public final class ContentAdminController {
     }
 
     static Object review(Ctx ctx, String status) {
-        ctx.requirePermission("ARTICLE_REVIEW");
+        AuthUser by = ctx.requirePermission("ARTICLE_REVIEW");
         long id = ctx.idParam();
-        Map<String, Object> a = Database.queryOne("SELECT title, status FROM articles WHERE id = ?", id);
+        Map<String, Object> a = Database.queryOne("SELECT title, status, leader_ok_by, submitted_by FROM articles WHERE id = ?", id);
         if (a == null) throw ApiException.notFound("bài báo");
         String note = ctx.maxLen("note", "Ghi chú", 1000);
         if ("REVISION".equals(status) && note == null) throw ApiException.badRequest("Hãy ghi rõ cần sửa gì để người gửi biết");
-        Database.update("UPDATE articles SET status = ?, review_note = ?, updated_at = NOW() WHERE id = ?", status, note, id);
+        // Duyệt 2 bước: Leader duyệt trước (bài vẫn chờ), Admin duyệt cuối mới đăng
+        if ("APPROVED".equals(status) && !by.isAdmin() && SettingsService.flag("approval_two_step", true)) {
+            if (a.get("leaderOkBy") != null) throw ApiException.conflict("Bài này đã qua bước Leader, đang chờ Admin duyệt cuối");
+            Database.update("UPDATE articles SET leader_ok_by = ?, leader_ok_at = NOW(), review_note = COALESCE(?, review_note), updated_at = NOW() WHERE id = ?", by.id(), note, id);
+            ApprovalHistory.add("ARTICLE", id, "LEADER", "LEADER_OK", note, by.id());
+            NotificationService.notifyMany(NotificationService.admins(), "MOD", by.fullName() + " đã duyệt bước 1 bài báo, chờ Admin duyệt cuối",
+                    NotificationService.snippet((String) a.get("title"), 140), "admin/duyet-bai-bao.html", by.id());
+            AuditService.action(ctx, "ARTICLE_LEADER_OK", "ARTICLE", id, "Leader duyệt bước 1 bài báo \"" + a.get("title") + "\"");
+            return Map.of("ok", true, "step", "LEADER_OK", "message", "Đã duyệt bước 1. Bài chờ Admin duyệt cuối.");
+        }
+        Database.update("UPDATE articles SET status = ?, review_note = ?, updated_at = NOW()" + ("APPROVED".equals(status) ? "" : ", leader_ok_by = NULL, leader_ok_at = NULL") + " WHERE id = ?", status, note, id);
+        ApprovalHistory.add("ARTICLE", id, by.isAdmin() ? "ADMIN" : "LEADER", status, note, by.id());
+        if (a.get("submittedBy") != null) {
+            String t = switch (status) { case "APPROVED" -> "Bài báo của bạn đã được đăng"; case "REVISION" -> "Bài báo của bạn cần sửa thêm"; default -> "Bài báo của bạn chưa được duyệt"; };
+            NotificationService.notify(((Number) a.get("submittedBy")).longValue(), "REVIEW", t, note != null ? note : NotificationService.snippet((String) a.get("title"), 140), "tai-khoan.html#bai-bao", by.id());
+        }
         String verb = switch (status) {
             case "APPROVED" -> "Duyệt đăng bài báo";
             case "REVISION" -> "Yêu cầu sửa bài báo";
@@ -191,8 +210,9 @@ public final class ContentAdminController {
     static Object events(Ctx ctx) {
         ctx.requirePermission("EVENT_MANAGE");
         boolean all = "all".equals(ctx.q("scope"));
-        return Map.of("events", Database.query("SELECT id, title, event_date, location, registrations, is_open, description, capacity, start_time, end_time, form_fields, certificate_enabled, " +
-                "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered FROM events " +
+        return Map.of("events", Database.query("SELECT id, title, event_date, location, registrations, is_open, description, capacity, start_time, end_time, form_fields, certificate_enabled, is_online, meet_link, survey_enabled, survey_sent_at, " +
+                "(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id) AS registered, (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id = events.id AND r.checked_in_at IS NOT NULL) AS checked_in, " +
+                "(SELECT COUNT(*) FROM survey_responses s WHERE s.event_id = events.id) AS survey_count, (SELECT ROUND(AVG(rating)::numeric, 1) FROM survey_responses s WHERE s.event_id = events.id) AS survey_avg FROM events " +
                 (all ? "" : "WHERE event_date >= CURRENT_DATE ") + "ORDER BY event_date"),
                 "upcoming", Database.count("SELECT COUNT(*) FROM events WHERE event_date >= CURRENT_DATE"));
     }
@@ -210,13 +230,23 @@ public final class ContentAdminController {
         String st = hhmm(ctx.str("startTime")), et = hhmm(ctx.str("endTime"));
         String form = ctx.body().has("formFields") ? formFields(ctx.body().path("formFields")) : null;
         Boolean cert = ctx.bool("certificateEnabled");
+        Boolean online = ctx.bool("isOnline"), survey = ctx.bool("surveyEnabled");
+        String meet = ctx.str("meetLink");
+        if (meet != null) meet = meet.trim();
+        if (Boolean.TRUE.equals(online) && (meet == null || meet.isEmpty())) meet = vn.metamindcrew.util.Meet.link(title == null ? "Su-kien" : title);
+        if (meet != null && !meet.isEmpty() && !vn.metamindcrew.util.Meet.isMeetUrl(meet)) throw ApiException.badRequest("Link phòng họp cần bắt đầu bằng https://");
+        if (meet != null && meet.isEmpty()) meet = null;
         if (id == null) {
-            long nid = Database.insert("INSERT INTO events(title, event_date, location, registrations, is_open, description, capacity, start_time, end_time, form_fields, certificate_enabled) VALUES (?,?,?,?,?,?,?,?,?,?::jsonb,?)",
-                    title, date, ctx.str("location"), reg == null ? 0 : reg, open == null || open, ctx.str("description"), cap, st, et, form, cert == null || cert);
+            long nid = Database.insert("INSERT INTO events(title, event_date, location, registrations, is_open, description, capacity, start_time, end_time, form_fields, certificate_enabled, is_online, meet_link, survey_enabled) VALUES (?,?,?,?,?,?,?,?,?,?::jsonb,?,?,?,?)",
+                    title, date, ctx.str("location"), reg == null ? 0 : reg, open == null || open, ctx.str("description"), cap, st, et, form, cert == null || cert,
+                    Boolean.TRUE.equals(online), meet, survey == null || survey);
             AuditService.action(ctx, "EVENT_CREATE", "EVENT", nid, "Tạo sự kiện \"" + title + "\"");
             ctx.status = 201;
             return Map.of("id", nid);
         }
+        if (online != null || ctx.body().has("meetLink") || survey != null)
+            Database.update("UPDATE events SET is_online = COALESCE(?, is_online), meet_link = CASE WHEN ? THEN ? ELSE meet_link END, survey_enabled = COALESCE(?, survey_enabled) WHERE id = ?",
+                    online, ctx.body().has("meetLink") || Boolean.TRUE.equals(online), meet, survey, id);
         Map<String, Object> cur = Database.queryOne("SELECT title, event_date, location, registrations, is_open FROM events WHERE id = ?", id);
         if (cur == null) throw ApiException.notFound("sự kiện");
         Database.update("UPDATE events SET title = COALESCE(?, title), event_date = COALESCE(?, event_date), location = COALESCE(?, location), " +
