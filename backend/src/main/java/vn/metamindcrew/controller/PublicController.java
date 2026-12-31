@@ -34,7 +34,8 @@ public final class PublicController {
     private PublicController() {}
 
     public static void register(Router r) {
-        r.get("/api/health", ctx -> Map.of("status", "ok", "time", new Date().toInstant().toString()));
+        // version: để biết Render đã chạy bản code mới chưa; secretFile: có đọc được Secret Files (chỉ đếm số biến, không lộ tên/giá trị)
+        r.get("/api/health", ctx -> Map.of("status", "ok", "time", new Date().toInstant().toString(), "version", "v12.5", "configFromFile", vn.metamindcrew.config.AppConfig.fileKeys().size()));
         r.get("/api/public/config", PublicController::config);
         r.get("/api/public/home", PublicController::home);
         r.get("/api/public/stats", PublicController::publicStats);
