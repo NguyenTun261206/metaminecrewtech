@@ -24,7 +24,8 @@
         h.tables.map(function (t) { return row('Bảng ' + esc(t.name), mb(t.bytes)); }).join('') + '</ul>';
       document.getElementById('health-svc').innerHTML = '<ul class="flex flex-col">' +
         row('Nơi lưu ảnh & tệp', h.storage === 'Cloudinary' ? 'Cloudinary (ngoài database)' : 'Trong database', h.storage === 'Cloudinary') +
-        row('Khóa AI đang bật', h.aiKeys + ' khóa', h.aiKeys > 0) + row('Lượt gọi AI 24 giờ', h.aiCalls24h + ' (lỗi ' + h.aiErrors24h + ')' + (h.aiPaused ? ' · đang tạm nghỉ 10 phút' : ''), h.aiErrors24h * 2 <= Math.max(1, h.aiCalls24h)) +
+        row('Khóa AI đang bật', h.aiKeys + ' khóa', h.aiKeys > 0) + (h.configFromFile && h.configFromFile.length ? '<li class="py-2 font-body text-body-sm text-light-on-surface-variant break-words">Biến đọc từ Secret File / .env: ' + h.configFromFile.map(esc).join(', ') + '</li>' : '') +
+        row('Lượt gọi AI 24 giờ', h.aiCalls24h + ' (lỗi ' + h.aiErrors24h + ')' + (h.aiPaused ? ' · đang tạm nghỉ 10 phút' : ''), h.aiErrors24h * 2 <= Math.max(1, h.aiCalls24h)) +
         (h.aiLastError ? '<li class="py-2 font-body text-body-sm text-light-primary break-words">Lỗi gần nhất của khóa AI: ' + esc(h.aiLastError) + '</li>' : '') +
         (h.aiErrorBy && h.aiErrorBy.length ? '<li class="py-2 font-body text-body-sm text-light-on-surface-variant">Lỗi nhiều ở: ' + h.aiErrorBy.map(function (x) { return esc(x.assistant) + ' (' + x.n + ')'; }).join(', ') + '</li>' : '') +
         row('Gửi email', h.mail ? 'Đã cấu hình' : 'Chưa cấu hình', h.mail) +

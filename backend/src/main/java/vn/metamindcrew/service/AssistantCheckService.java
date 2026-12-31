@@ -92,7 +92,7 @@ public final class AssistantCheckService {
                 String status, answer = null, engine = null, error = null;
                 List<String> missing = new ArrayList<>(), forbidden = new ArrayList<>();
                 try {
-                    ObjectNode a = AiService.ask((String) q.get("question"), by, true);
+                    ObjectNode a = AssistantService.ask((String) q.get("question"), null, by, true);
                     answer = a.path("answer").asText();
                     engine = a.path("engine").asText();
                     String n = AiService.norm(answer);

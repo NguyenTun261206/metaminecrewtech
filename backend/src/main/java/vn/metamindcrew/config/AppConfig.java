@@ -79,26 +79,45 @@ public final class AppConfig {
 
     private static java.util.Map<String, String> loadDotEnv() {
         java.util.Map<String, String> m = new java.util.HashMap<>();
+        // Thứ tự: .env khi chạy trên máy, rồi các "Secret Files" của Render (/etc/secrets/<tên tệp>, bất kể tên tệp).
+        // Biến môi trường thật (Render › Environment Variables) luôn được ưu tiên hơn các tệp này.
+        java.util.List<java.nio.file.Path> files = new java.util.ArrayList<>();
         for (String name : new String[]{".env", "backend/.env"}) {
             java.nio.file.Path p = java.nio.file.Path.of(name);
-            if (!java.nio.file.Files.isRegularFile(p)) continue;
+            if (java.nio.file.Files.isRegularFile(p)) { files.add(p); break; }
+        }
+        String extra = System.getenv("SECRETS_DIR");
+        java.nio.file.Path sec = java.nio.file.Path.of(extra == null || extra.isBlank() ? "/etc/secrets" : extra);
+        if (java.nio.file.Files.isDirectory(sec)) {
+            try (var st = java.nio.file.Files.list(sec)) {
+                st.filter(java.nio.file.Files::isRegularFile).sorted().forEach(files::add);
+            } catch (java.io.IOException ignored) {}
+        }
+        for (java.nio.file.Path p : files) {
             try {
                 for (String line : java.nio.file.Files.readAllLines(p, StandardCharsets.UTF_8)) {
                     String l = line.trim();
+                    if (l.startsWith("export ")) l = l.substring(7).trim();
                     if (l.isEmpty() || l.startsWith("#") || !l.contains("=")) continue;
                     int i = l.indexOf('=');
+                    if (!l.substring(0, i).trim().matches("[A-Za-z_][A-Za-z0-9_]*")) continue;
                     String v = l.substring(i + 1).trim();
                     if (v.length() >= 2 && (v.startsWith("\"") && v.endsWith("\"") || v.startsWith("'") && v.endsWith("'"))) {
                         v = v.substring(1, v.length() - 1);
                     }
-                    m.putIfAbsent(l.substring(0, i).trim(), v);
+                    if (!v.isEmpty()) m.putIfAbsent(l.substring(0, i).trim(), v);
                 }
                 System.out.println("[MMC] Đã đọc cấu hình từ " + p.toAbsolutePath());
-            } catch (java.io.IOException ignored) {}
-            break;
+            } catch (Exception ignored) {}
         }
         return m;
     }
+
+    /** Đọc cấu hình: biến môi trường → .env / Secret Files của Render → -Dkey. Trả null nếu không có. */
+    public static String env(String key) { return env(key, null); }
+
+    /** Các khóa đang lấy từ tệp (để trang Sức khỏe hệ thống báo nguồn cấu hình). */
+    public static java.util.Set<String> fileKeys() { return java.util.Collections.unmodifiableSet(DOTENV.keySet()); }
 
     private static String env(String key, String def) {
         String v = System.getenv(key);

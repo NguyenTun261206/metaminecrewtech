@@ -70,7 +70,7 @@ public final class BackupService {
         String caption = "Bản sao lưu Meta-mind-crew " + b.get("fileName") + " (" + (gz.length / 1024) + " KB). Giữ tệp này ở nơi an toàn.";
         int sent = 0;
         java.util.Set<String> chats = new java.util.LinkedHashSet<>();
-        String extra = System.getenv("TELEGRAM_ADMIN_CHAT_ID");
+        String extra = vn.metamindcrew.config.AppConfig.env("TELEGRAM_ADMIN_CHAT_ID");
         if (extra != null && !extra.isBlank()) chats.add(extra.trim());
         for (var r : Database.query("SELECT telegram_chat_id FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE' AND telegram_chat_id IS NOT NULL")) chats.add((String) r.get("telegramChatId"));
         if (gz.length < 45L * 1024 * 1024) for (String c : chats) if (TelegramService.sendDocument(c, name, gz, caption)) sent++;

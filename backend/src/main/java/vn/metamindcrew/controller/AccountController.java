@@ -66,7 +66,7 @@ public final class AccountController {
     static final RateLimiter VERIFY_LIMIT = new RateLimiter(30, 10 * 60_000L);
 
     public static String googleClientId() {
-        String id = System.getenv("GOOGLE_CLIENT_ID");
+        String id = vn.metamindcrew.config.AppConfig.env("GOOGLE_CLIENT_ID");
         return id == null || id.isBlank() || !SettingsService.flag("google_login", true) ? null : id.trim();
     }
 

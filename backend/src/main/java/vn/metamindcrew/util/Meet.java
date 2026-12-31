@@ -18,7 +18,7 @@ public final class Meet {
         String abc = "abcdefghijkmnpqrstuvwxyz23456789";
         StringBuilder r = new StringBuilder();
         for (int i = 0; i < 8; i++) r.append(abc.charAt(RNG.nextInt(abc.length())));
-        String base = System.getenv("JITSI_BASE");
+        String base = vn.metamindcrew.config.AppConfig.env("JITSI_BASE");
         if (base == null || base.isBlank()) base = "https://meet.jit.si";
         return base.replaceAll("/+$", "") + "/MMC-" + s + "-" + r;
     }

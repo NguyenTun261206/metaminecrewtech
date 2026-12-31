@@ -25,12 +25,12 @@ public final class StorageService {
     record Conf(String key, String secret, String cloud, String base) {}
 
     static Conf conf() {
-        String u = System.getenv("CLOUDINARY_URL");
+        String u = vn.metamindcrew.config.AppConfig.env("CLOUDINARY_URL");
         if (u == null || u.isBlank()) return null;
         try {
             URI x = URI.create(u.trim());
             String[] kv = x.getUserInfo().split(":", 2);
-            String base = Optional.ofNullable(System.getenv("CLOUDINARY_API_BASE")).filter(s -> !s.isBlank()).orElse("https://api.cloudinary.com");
+            String base = Optional.ofNullable(vn.metamindcrew.config.AppConfig.env("CLOUDINARY_API_BASE")).filter(s -> !s.isBlank()).orElse("https://api.cloudinary.com");
             return new Conf(kv[0], kv[1], x.getHost(), base.replaceAll("/$", ""));
         } catch (Exception e) {
             System.err.println("[STORAGE] CLOUDINARY_URL không hợp lệ, dùng database");

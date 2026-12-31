@@ -320,7 +320,12 @@ def build(stitch):
         card("Lượt dùng AI 14 ngày", "Số lượt gọi, lỗi và độ trễ theo ngày, theo mô hình", loading("ai-usage")),
         "quan-ly-ai")
     cfg = full_width(section_by_heading(ht, "Cấu hình AI")).replace("justify-between gap-gutter-md", "gap-gutter-md", 1)
-    pages["cau-hinh-ai.html"] = ("Cấu hình AI", "", cfg, "cau-hinh-ai")
+    pages["cau-hinh-ai.html"] = ("Cấu hình AI", "", cfg + "\n" +
+        '<div class="grid grid-cols-1 xl:grid-cols-2 gap-gutter-lg">' +
+        card("Câu hỏi thường gặp của trợ lý", "Câu trả lời chuẩn do ban điều phối soạn. Trợ lý ưu tiên dùng khi câu hỏi khớp, kể cả lúc AI đang lỗi.", loading("faq-list", "ul"),
+             button("faq-new", "add", "Thêm câu hỏi")) +
+        card("Phản hồi của người dùng", "Câu trả lời bị bấm 👎 trong 30 ngày. Thêm câu trả lời đúng thành câu hỏi thường gặp để trợ lý trả lời tốt hơn.", loading("fb-list", "ul")) +
+        '</div>', "cau-hinh-ai")
     pages["kiem-tra-ai.html"] = (
         "Kiểm tra trợ lý AI", button("ai-check-run", "play_arrow", "Kiểm tra phản hồi trợ lý AI ngay"),
         '<div id="ai-check-status" role="status" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface">Đang tải…</div>\n' +

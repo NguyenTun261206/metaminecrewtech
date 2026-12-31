@@ -257,7 +257,7 @@ public final class PublicController {
     static Object ask(Ctx ctx) {
         SettingsService.checkMaintenance(ctx);
         ASK_LIMIT.check("ask:" + ctx.clientIp(), "Bạn hỏi quá nhanh, vui lòng đợi một chút");
-        return AiService.ask(ctx.str("question"), ctx.user, false);
+        return vn.metamindcrew.service.AssistantService.ask(ctx.str("question"), ctx.body().get("history"), ctx.user, false);
     }
 
     static Object sendMessage(Ctx ctx) {

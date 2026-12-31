@@ -408,7 +408,7 @@ public final class SmartController {
         String url = Objects.toString(ctx.str("url"), "").trim();
         Matcher m = SHEET.matcher(url);
         if (!m.find()) throw ApiException.badRequest("Hãy dán đường liên kết Google Sheets (docs.google.com/spreadsheets/d/…)");
-        String base = System.getenv("SHEETS_EXPORT_BASE");
+        String base = vn.metamindcrew.config.AppConfig.env("SHEETS_EXPORT_BASE");
         String exp = (base == null || base.isBlank() ? "https://docs.google.com" : base.replaceAll("/+$", "")) + "/spreadsheets/d/" + m.group(1) + "/export?format=csv" + (m.group(2) != null ? "&gid=" + m.group(2) : "");
         try {
             HttpResponse<byte[]> res = HTTP.send(HttpRequest.newBuilder(URI.create(exp)).timeout(Duration.ofSeconds(20)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());

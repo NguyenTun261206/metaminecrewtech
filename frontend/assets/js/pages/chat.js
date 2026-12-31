@@ -135,7 +135,7 @@
       (m.authorBadge ? ' <span class="text-light-secondary">' + esc(m.authorBadge) + '</span>' : '') + ' · ' + esc(ui.fmtTime(m.createdAt)) + '</span>' + quote +
       (m.poll ? pollHtml(m.poll) : '<div class="px-gutter-md py-2 rounded-md border font-body text-body-md whitespace-pre-line break-words ' +
         (mine ? 'bg-light-primary text-light-on-primary border-light-primary [&_a]:text-light-on-primary' : m.isBot ? 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface' : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface') + '">' +
-        ui.richText(m.body) + '</div>') +
+        (m.isBot ? ui.md(m.body) : ui.richText(m.body)) + '</div>') +
       reactionsHtml(m) + tools + '</div></div>';
   }
 

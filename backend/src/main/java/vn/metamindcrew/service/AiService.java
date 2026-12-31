@@ -121,6 +121,14 @@ public final class AiService {
     }
 
     /** Gọi chat completion với cơ chế chuyển khóa / mô hình dự phòng. */
+    /** Các lượt hội thoại trước (role user|assistant, nội dung) chèn vào trước câu hỏi hiện tại. */
+    static final ThreadLocal<List<String[]>> TURNS = new ThreadLocal<>();
+
+    public static Result chatWithHistory(String system, List<String[]> history, String user, double temperature, int maxTokens, boolean json) {
+        TURNS.set(history);
+        try { return chat(system, user, temperature, maxTokens, json); } finally { TURNS.remove(); }
+    }
+
     public static Result chat(String system, String user, double temperature, int maxTokens, boolean json) {
         if (!SettingsService.flag("ai_enabled", true)) throw new ApiException(503, "AI đang tắt trong Điều khiển hệ thống");
         List<AiKeyService.Key> keys = AiKeyService.active();
@@ -183,6 +191,8 @@ public final class AiService {
         if (json && extras && !"CUSTOM".equals(k.provider()) && !"ANTHROPIC".equals(k.provider())) req.putObject("response_format").put("type", "json_object");
         ArrayNode msgs = req.putArray("messages");
         msgs.addObject().put("role", "system").put("content", system);
+        List<String[]> turns = TURNS.get();
+        if (turns != null) for (String[] t : turns) msgs.addObject().put("role", "assistant".equals(t[0]) ? "assistant" : "user").put("content", t[1]);
         msgs.addObject().put("role", "user").put("content", user);
         try {
             HttpRequest r = HttpRequest.newBuilder(URI.create(k.baseUrl() + "/chat/completions"))

@@ -277,8 +277,9 @@ Kiểm tra: `python3 tests/api_v11.py`.
 | Thành viên tự đăng dự án | Tài khoản của tôi › Dự án của tôi; nút "Đăng dự án của bạn" ở trang Dự án | Chờ Admin/Leader duyệt (quyền `PROJECT_REVIEW`, ở Admin › Quản lý dự án); người đăng là trưởng dự án, tự quản lý bảng việc và nhận người tham gia; sửa dự án đã đăng thành bản nháp chờ duyệt |
 
 | Leader tự lên trang Giới thiệu | Menu tài khoản › Hồ sơ trên trang Giới thiệu (cả trong trang quản trị) | Được phân quyền Leader là tự có hồ sơ cơ bản (trigger `mmc_leader_profile`), Leader/Admin sửa là hiện ngay; hạ quyền thì ẩn; công tắc "Leader tự đăng hồ sơ Giới thiệu" |
+| Trợ lý AI nâng cấp | Nút "Hỏi trợ lý", kênh #tro-ly-ai; Admin › Cấu hình AI (câu hỏi thường gặp, phản hồi 👎) | `AssistantService`: tìm đúng dữ liệu liên quan (11 nguồn) kèm đường dẫn, nhớ 6 lượt trước, sổ tay cách dùng web, biết người đang hỏi; không có AI vẫn trả lời từ sổ tay/dữ liệu |
 
-Kiểm tra: `python3 tests/api_v12.py` (cần máy chủ chạy với email giả lập, xem đầu file), `python3 tests/api_v12b.py`.
+Kiểm tra: `python3 tests/api_v12.py` (cần máy chủ chạy với email giả lập, xem đầu file), `python3 tests/api_v12b.py`, `python3 tests/api_v12c.py`.
 
 ## 8. Sửa giao diện
 

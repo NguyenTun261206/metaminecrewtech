@@ -52,8 +52,57 @@
       fillAiConfig();
     });
   }
+
+  // ---- Câu hỏi thường gặp + phản hồi 👍/👎 của trợ lý ----
+  var faqs = [], fbs = [];
+  function loadFaq() {
+    return api.get('/api/admin/assistant/faq').then(function (d) {
+      faqs = d.items;
+      ui.renderInto('faq-list', faqs.length ? faqs.map(function (f) {
+        return '<li class="py-gutter-sm border-b border-light-outline-variant flex flex-col gap-1"><div class="flex flex-wrap items-center justify-between gap-gutter-xs"><span class="font-title text-title-md">' + esc(f.question) + '</span>' +
+          '<span class="flex gap-1">' + A.badge(f.enabled ? 'Đang dùng' : 'Tắt', f.enabled ? 'ok' : 'muted') + A.badge('Dùng ' + f.hits + ' lần') + '</span></div>' +
+          '<p class="font-body text-body-sm text-light-on-surface-variant line-clamp-3">' + esc(f.answer) + '</p>' +
+          '<span class="flex gap-gutter-xs"><button type="button" data-faq="' + f.id + '" class="' + A.BTN_SM + '">Sửa</button><button type="button" data-faq-del="' + f.id + '" class="' + A.BTN_SM_DANGER + '">Xóa</button></span></li>';
+      }).join('') : '<li class="font-body text-body-sm text-light-on-surface-variant">Chưa có. Ví dụ: "Tham gia có mất phí không?", "Sinh hoạt ở đâu?", "Cần kỹ năng gì để vào nhóm?"</li>');
+    });
+  }
+  function loadFb() {
+    if (!A.can('AI_CHECK')) { ui.renderInto('fb-list', ''); return Promise.resolve(); }
+    return api.get('/api/admin/assistant/feedback').then(function (d) {
+      fbs = d.items.filter(function (x) { return !x.helpful; });
+      var st = d.stats || {};
+      ui.renderInto('fb-list', '<li class="font-label text-label-sm text-light-on-surface-variant pb-gutter-xs">30 ngày: 👍 ' + (st.up || 0) + ' · 👎 ' + (st.down || 0) + '</li>' + (fbs.length ? fbs.map(function (f) {
+        return '<li class="py-gutter-sm border-b border-light-outline-variant flex flex-col gap-1"><span class="font-label text-label-md">' + esc(f.question) + '</span>' +
+          (f.answer ? '<details><summary class="cursor-pointer font-label text-label-sm text-light-on-surface-variant">Trợ lý đã trả lời</summary><p class="font-body text-body-sm whitespace-pre-line pt-1">' + esc(f.answer) + '</p></details>' : '') +
+          '<span class="font-label text-label-sm text-light-outline">' + esc(f.userName || 'Khách') + ' · ' + esc(A.fmtDateTime(f.createdAt)) + (f.engine === 'rules' ? ' · trả lời không dùng AI' : '') + '</span>' +
+          '<span class="flex gap-gutter-xs"><button type="button" data-fb-faq="' + f.id + '" class="' + A.BTN_SM_ACCENT + '">Soạn câu trả lời đúng</button><button type="button" data-fb-ok="' + f.id + '" class="' + A.BTN_SM + '">Bỏ qua</button></span></li>';
+      }).join('') : '<li class="font-body text-body-sm text-light-on-surface-variant">Không có phản hồi chưa tốt nào cần xử lý.</li>'));
+    });
+  }
+  function faqForm(f, fromFb) {
+    f = f || {};
+    ui.modal({ title: f.id ? 'Sửa câu hỏi thường gặp' : 'Thêm câu hỏi thường gặp', submitLabel: 'Lưu',
+      description: 'Trợ lý dùng câu trả lời này khi câu hỏi khớp với câu hỏi hoặc từ khóa. Viết đường dẫn trang dạng [tên trang](su-kien.html).',
+      fields: [{ name: 'question', label: 'Câu hỏi', required: true, value: f.question || '' }, { name: 'answer', label: 'Câu trả lời', type: 'textarea', rows: 5, required: true, value: f.answer || '' },
+        { name: 'keywords', label: 'Từ khóa (cách nhau dấu phẩy, để khớp nhiều cách hỏi)', value: f.keywords || '', placeholder: 'phí, học phí, mất tiền' },
+        { name: 'link', label: 'Trang liên quan (không bắt buộc)', value: f.link || '', placeholder: 'su-kien.html' }, { name: 'enabled', label: 'Đang dùng', type: 'checkbox', value: f.enabled !== false }],
+      onSubmit: function (v) { if (fromFb) v.fromFeedback = fromFb; return (f.id ? api.put('/api/admin/assistant/faq/' + f.id, v) : api.post('/api/admin/assistant/faq', v)).then(function () { ui.toast('Đã lưu'); loadFaq(); loadFb(); }); } });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#faq-new')) return faqForm(null);
+    var b = e.target.closest('[data-faq]');
+    if (b) return faqForm(faqs.filter(function (x) { return String(x.id) === b.getAttribute('data-faq'); })[0]);
+    var d = e.target.closest('[data-faq-del]');
+    if (d) return ui.confirm('Xóa câu hỏi thường gặp này?', '', 'Xóa').then(function (ok) { if (ok) api.del('/api/admin/assistant/faq/' + d.getAttribute('data-faq-del')).then(loadFaq); });
+    var ff = e.target.closest('[data-fb-faq]');
+    if (ff) { var x = fbs.filter(function (y) { return String(y.id) === ff.getAttribute('data-fb-faq'); })[0]; return faqForm({ question: x.question }, x.id); }
+    var ok = e.target.closest('[data-fb-ok]');
+    if (ok) api.post('/api/admin/assistant/feedback/' + ok.getAttribute('data-fb-ok') + '/handled', {}).then(loadFb);
+  });
   A.ready.then(function () {
     if (A.denied) return;
+    ui.load('faq-list', loadFaq);
+    loadFb().catch(function () {});
     loadSettings().catch(function (e) { ui.toast(e.message, 'error'); });
   });
 })();

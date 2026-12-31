@@ -28,7 +28,7 @@ public final class Database {
         hc.setJdbcUrl(cfg.jdbcUrl);
         if (cfg.dbUser != null) hc.setUsername(cfg.dbUser);
         if (cfg.dbPassword != null) hc.setPassword(cfg.dbPassword);
-        hc.setMaximumPoolSize(Integer.parseInt(Optional.ofNullable(System.getenv("DB_POOL_SIZE")).orElse("5")));
+        hc.setMaximumPoolSize(Integer.parseInt(Optional.ofNullable(vn.metamindcrew.config.AppConfig.env("DB_POOL_SIZE")).orElse("5")));
         hc.addDataSourceProperty("ApplicationName", "metamindcrew-backend");
         hc.setMinimumIdle(0);
         hc.setIdleTimeout(60_000);

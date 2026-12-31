@@ -858,6 +858,35 @@
       });
   }
 
+  /** Markdown gọn cho câu trả lời của trợ lý: **đậm**, [chữ](liên kết), gạch đầu dòng, xuống dòng. Liên kết nội bộ tính từ gốc web. */
+  function siteRoot() {
+    var s = document.querySelector('script[src*="assets/js/common.js"]');
+    return s ? s.src.replace(/assets\/js\/common\.js.*$/, '') : location.origin + '/';
+  }
+  function md(text) {
+    var root = siteRoot();
+    var link = function (label, url) {
+      url = String(url).trim();
+      if (/^javascript:/i.test(url)) return esc(label);
+      var ext = /^https?:\/\//i.test(url);
+      var href = ext ? url : /^mailto:/i.test(url) ? url : root + url.replace(/^\/+/, '');
+      return '<a href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener noreferrer nofollow"' : '') + ' class="underline font-medium">' + label + '</a>';
+    };
+    var lines = String(text || '').replace(/\r/g, '').split('\n'), out = '', inList = false;
+    lines.forEach(function (raw) {
+      var line = esc(raw)
+        .replace(/\[([^\]]{1,160})\]\(([^)\s]{1,400})\)/g, function (m, l, u) { return link(l, u.replace(/&amp;/g, '&')); })
+        .replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<.,;:!?)])/g, function (m, pre, u) { return pre + link(u, u.replace(/&amp;/g, '&')); })
+        .replace(/\*\*([^*]{1,200})\*\*/g, '<b>$1</b>');
+      var li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+      if (li) { if (!inList) { out += '<ul class="list-disc pl-5 flex flex-col gap-0.5 my-1">'; inList = true; } out += '<li>' + li[1] + '</li>'; return; }
+      if (inList) { out += '</ul>'; inList = false; }
+      out += line.trim() === '' ? '<div class="h-2"></div>' : '<p>' + line + '</p>';
+    });
+    if (inList) out += '</ul>';
+    return out;
+  }
+
   /** Gợi ý tên khi gõ @ trong ô nhập (textarea/input). */
   function attachMention(input) {
     if (!input || input._mention || !Auth.token()) return;
@@ -1338,7 +1367,7 @@
     esc: esc, safeUrl: safeUrl, fmtDate: fmtDate, fmtTime: fmtTime, fmtNumber: fmtNumber, fmtRelative: fmtRelative,
     initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
-    INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, attachMention: attachMention,
+    INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, md: md, siteRoot: siteRoot, attachMention: attachMention,
     loadQrLib: loadQrLib, loadGis: loadGis, verifyEmailModal: verifyEmailModal, introProfileModal: introProfileModal, googleModal: googleModal, attachSchoolPicker: attachSchoolPicker, mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, twoFactorModal: twoFactorModal, bellHtml: bellHtml, openSearch: openSearch, setTheme: setTheme, noti: { itemHtml: notiItemHtml, markRead: markRead, setCount: setBellCount, catLabel: NOTI_CAT_LABEL, ding: ding },
     initialsHtml: function (name, cls) {
       return '<span class="' + esc(cls) + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" aria-label="' + esc(name) + '">' + esc(initials(name)) + '</span>';

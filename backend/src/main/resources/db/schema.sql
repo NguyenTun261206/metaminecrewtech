@@ -1380,3 +1380,29 @@ BEGIN
 END $$;
 DROP TRIGGER IF EXISTS trg_leader_profile ON users;
 CREATE TRIGGER trg_leader_profile AFTER INSERT OR UPDATE OF role ON users FOR EACH ROW EXECUTE FUNCTION mmc_leader_profile_trg();
+
+-- v12.3: trợ lý AI nâng cấp — câu hỏi thường gặp do Admin soạn, phản hồi 👍/👎 của người dùng
+CREATE TABLE IF NOT EXISTS assistant_faq (
+    id              BIGSERIAL PRIMARY KEY,
+    question        VARCHAR(300) NOT NULL,
+    answer          TEXT NOT NULL,
+    keywords        VARCHAR(300),
+    link            VARCHAR(300),
+    enabled         BOOLEAN NOT NULL DEFAULT TRUE,
+    hits            INT NOT NULL DEFAULT 0,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS assistant_feedback (
+    id              BIGSERIAL PRIMARY KEY,
+    question        VARCHAR(1000) NOT NULL,
+    answer          TEXT,
+    helpful         BOOLEAN NOT NULL,
+    note            VARCHAR(500),
+    engine          VARCHAR(20),
+    user_id         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    handled         BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_assistant_feedback_open ON assistant_feedback(helpful, handled, created_at DESC);

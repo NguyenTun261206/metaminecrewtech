@@ -19,12 +19,12 @@ public final class MailService {
     private MailService() {}
 
     public static boolean enabled() {
-        String k = System.getenv("RESEND_API_KEY");
+        String k = vn.metamindcrew.config.AppConfig.env("RESEND_API_KEY");
         return k != null && !k.isBlank();
     }
 
     public static String siteUrl() {
-        String s = System.getenv("SITE_URL");
+        String s = vn.metamindcrew.config.AppConfig.env("SITE_URL");
         if (s == null || s.isBlank()) s = "https://duannguyentuan.id.vn";
         return s.replaceAll("/+$", "");
     }
@@ -42,7 +42,7 @@ public final class MailService {
     public static boolean send(String to, String subject, String html, String fileName, byte[] file) {
         if (!enabled() || to == null || to.isBlank()) return false;
         try {
-            String from = System.getenv("MAIL_FROM");
+            String from = vn.metamindcrew.config.AppConfig.env("MAIL_FROM");
             if (from == null || from.isBlank()) from = "Meta-mind-crew <onboarding@resend.dev>";
             var body = Json.obj();
             body.put("from", from);
@@ -55,10 +55,10 @@ public final class MailService {
             }
             body.put("html", "<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1F1B17\">" + html +
                     "<hr style=\"border:0;border-top:1px solid #E1BFBB\"><p style=\"font-size:12px;color:#59413E\">Email tự động từ Meta-mind-crew. Vui lòng không trả lời thư này.</p></div>");
-            String base = System.getenv("RESEND_API_BASE");   // chỉ để kiểm thử
+            String base = vn.metamindcrew.config.AppConfig.env("RESEND_API_BASE");   // chỉ để kiểm thử
             HttpRequest req = HttpRequest.newBuilder(URI.create((base == null || base.isBlank() ? "https://api.resend.com" : base) + "/emails"))
                     .timeout(Duration.ofSeconds(15))
-                    .header("Authorization", "Bearer " + System.getenv("RESEND_API_KEY"))
+                    .header("Authorization", "Bearer " + vn.metamindcrew.config.AppConfig.env("RESEND_API_KEY"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
             HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());

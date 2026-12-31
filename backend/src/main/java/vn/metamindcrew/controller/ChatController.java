@@ -166,9 +166,19 @@ public final class ChatController {
         return Database.queryOne("SELECT " + MSG_COLS + " FROM chat_messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id = ?", id);
     }
 
-    static String askBot(String question, AuthUser u) {
+    static String askBot(String question, AuthUser u) { return askBot(question, u, null); }
+
+    /** Kênh #tro-ly-ai: gửi kèm vài lượt hỏi đáp trước của chính người này để trợ lý hiểu câu hỏi nối tiếp. */
+    static String askBot(String question, AuthUser u, Long channelId) {
         try {
-            ObjectNode r = AiService.ask(question, u, false);
+            com.fasterxml.jackson.databind.node.ArrayNode hist = vn.metamindcrew.http.Json.M.createArrayNode();
+            if (channelId != null) {
+                List<Map<String, Object>> prev = Database.query("SELECT body, is_bot FROM chat_messages WHERE channel_id = ? AND (user_id = ? OR for_user_id = ?) ORDER BY id DESC LIMIT 7", channelId, u.id(), u.id());
+                Collections.reverse(prev);
+                if (!prev.isEmpty()) prev.remove(prev.size() - 1);   // bỏ chính câu vừa hỏi
+                for (var m : prev) hist.addObject().put("role", Boolean.TRUE.equals(m.get("isBot")) ? "assistant" : "user").put("text", String.valueOf(m.get("body")));
+            }
+            ObjectNode r = vn.metamindcrew.service.AssistantService.ask(question, hist, u, false);
             return r.path("answer").asText("Trợ lý chưa trả lời được câu này.");
         } catch (ApiException e) {
             return "Trợ lý chưa trả lời được: " + e.getMessage();
@@ -212,7 +222,7 @@ public final class ChatController {
         CommunityService.touch(u);
         long myId = ((Number) created.get(0).get("id")).longValue();
         if (botChannel) {
-            created.add(insert(cid, null, askBot(body, u), true, u.id(), myId, null));
+            created.add(insert(cid, null, askBot(body, u, cid), true, u.id(), myId, null));
             return Map.of("messages", shape(created, u));
         }
         // Thông báo: người được @nhắc, người bị trả lời, người nhận tin riêng

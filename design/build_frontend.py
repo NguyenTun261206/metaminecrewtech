@@ -570,6 +570,12 @@ def optimize():
         t = t.replace('assets/img/logo-mmc.webp" alt="" width="44" height="44"', 'assets/img/logo-mmc-96.webp" alt="" width="44" height="44"')
         t = t.replace('<img src="assets/img/hero-students.jpg"', '<img src="assets/img/hero-students-1024.webp" srcset="assets/img/hero-students-640.webp 640w, assets/img/hero-students-1024.webp 1024w" '
                       'sizes="(min-width: 1024px) 50vw, 100vw" width="1024" height="768" fetchpriority="high"')
+        # Màn 1024–1279px: ẩn chữ "Meta-mind-crew" cạnh logo (logo vẫn còn) để menu không tràn ngang
+        t = t.replace('<span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface whitespace-nowrap">Meta-mind-crew</span>\n          </a>',
+                      '<span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface whitespace-nowrap lg:sr-only xl:not-sr-only">Meta-mind-crew</span>\n          </a>', 1)
+        # Đầu trang 1024–1440px: nút đăng nhập/đăng ký chữ ngắn để không tràn ngang (thêm nút tìm, ngôn ngữ, chế độ tối)
+        t = t.replace('<span data-design-text-token="label-md">Đăng nhập hệ thống</span>', '<span data-design-text-token="label-md"><span class="2xl:hidden">Đăng nhập</span><span class="hidden 2xl:inline">Đăng nhập hệ thống</span></span>')
+        t = t.replace('<span data-design-text-token="label-md">Đăng ký vào cộng đồng</span>\n            </a>\n          </div>', '<span data-design-text-token="label-md"><span class="2xl:hidden">Đăng ký</span><span class="hidden 2xl:inline">Đăng ký vào cộng đồng</span></span>\n            </a>\n          </div>')
         # Khung chờ (skeleton) thay chữ "Đang tải dữ liệu…"; vẫn giữ chữ cho trình đọc màn hình
         t = re.sub(r'<p( data-loading)? class="([^"]*?)font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p>',
                    lambda m: '<div%s role="status" class="%smmc-skel"><span class="sr-only">Đang tải dữ liệu…</span><i></i><i></i><i></i><i></i></div>' % (m.group(1) or "", m.group(2)), t)

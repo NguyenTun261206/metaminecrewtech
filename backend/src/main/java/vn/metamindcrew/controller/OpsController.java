@@ -189,6 +189,7 @@ public final class OpsController {
         out.put("aiLastError", ke == null ? null : ke.get("provider") + ": " + ke.get("lastError"));
         out.put("aiErrorBy", Database.query("SELECT assistant, COUNT(*) AS n FROM ai_usage WHERE NOT success AND created_at > NOW() - INTERVAL '1 day' GROUP BY assistant ORDER BY n DESC LIMIT 5"));
         out.put("aiPaused", AiAssist.paused());
+        out.put("configFromFile", new java.util.TreeSet<>(vn.metamindcrew.config.AppConfig.fileKeys()));   // chỉ tên biến, không bao giờ trả giá trị
         out.put("lastBackup", Database.queryOne("SELECT file_name, created_at FROM backups ORDER BY created_at DESC LIMIT 1"));
         Runtime rt = Runtime.getRuntime();
         out.put("memoryUsedMb", (rt.totalMemory() - rt.freeMemory()) / 1024 / 1024);

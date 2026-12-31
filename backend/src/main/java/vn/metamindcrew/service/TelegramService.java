@@ -30,14 +30,14 @@ public final class TelegramService {
     private static volatile boolean polling;
 
     public static String token() {
-        String t = System.getenv("TELEGRAM_BOT_TOKEN");
+        String t = vn.metamindcrew.config.AppConfig.env("TELEGRAM_BOT_TOKEN");
         return t == null || t.isBlank() ? null : t.trim();
     }
 
     public static boolean enabled() { return token() != null; }
 
     static String api() {
-        String base = System.getenv("TELEGRAM_API_BASE");
+        String base = vn.metamindcrew.config.AppConfig.env("TELEGRAM_API_BASE");
         return (base == null || base.isBlank() ? "https://api.telegram.org" : base.replaceAll("/+$", "")) + "/bot" + token() + "/";
     }
 
