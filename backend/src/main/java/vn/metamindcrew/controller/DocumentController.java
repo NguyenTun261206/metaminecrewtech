@@ -43,7 +43,7 @@ public final class DocumentController {
 
     public static void register(Router r) {
         r.get("/api/documents", DocumentController::list);
-        r.post("/api/documents", DocumentController::create);
+        r.post("/api/documents", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "chia sẻ tài liệu"); return create(ctx); });
         r.get("/api/documents/{id}/download", DocumentController::download);
         r.delete("/api/documents/{id}", DocumentController::delete);
         r.post("/api/documents/{id}/hide", DocumentController::hide);

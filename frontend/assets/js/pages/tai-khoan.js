@@ -6,7 +6,7 @@
   var CARD = 'p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md';
   var BTN_SM = 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50';
   var TABS = [['tong-quan', 'Tổng quan', 'home'], ['thong-tin', 'Thông tin tài khoản', 'person'], ['ho-so', 'Hồ sơ công khai', 'badge'],
-    ['bai-bao', 'Bài báo của tôi', 'article'], ['su-kien', 'Sự kiện của tôi', 'event'], ['viec', 'Việc & điểm danh', 'task_alt'], ['hoat-dong', 'Hoạt động của tôi', 'timeline'], ['chung-nhan', 'Chứng nhận', 'workspace_premium'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
+    ['bai-bao', 'Bài báo của tôi', 'article'], ['du-an', 'Dự án của tôi', 'workspaces'], ['su-kien', 'Sự kiện của tôi', 'event'], ['viec', 'Việc & điểm danh', 'task_alt'], ['hoat-dong', 'Hoạt động của tôi', 'timeline'], ['chung-nhan', 'Chứng nhận', 'workspace_premium'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
   var ART = { PENDING: ['Chờ duyệt', 'text-light-on-surface-variant'], APPROVED: ['Đã đăng', 'text-light-secondary'], REVISION: ['Cần sửa', 'text-light-primary'], REJECTED: ['Không duyệt', 'text-light-outline'] };
   var me = null, ov = null, tab = (location.hash || '#tong-quan').slice(1);
 
@@ -101,12 +101,12 @@
 
   // ---------------- Hồ sơ công khai ----------------
   function showProfile() {
-    var r = ov.request, p = ov.profile;
+    var r = ov.request, p = ov.profile, staff = me.role === 'ADMIN' || me.role === 'LEADER';
     var src = r && r.status === 'PENDING' ? r.data : p ? p : { fullName: me.fullName, school: me.school, major: me.major, email: me.email, avatarUrl: me.avatarUrl };
     var list = function (x) { return Array.isArray(x) ? x.join('\n') : (x || ''); };
     var state = r && r.status === 'PENDING' ? badge('Đang chờ duyệt', 'text-light-on-surface-variant')
       : r && r.status === 'REJECTED' ? badge('Bị trả lại', 'text-light-primary') : p ? badge(p.isKeyMember ? 'Đang hiện trên trang Giới thiệu' : 'Đã duyệt', 'text-light-secondary') : badge('Chưa có hồ sơ');
-    panel(card('Hồ sơ công khai', 'Thông tin hiện trên trang Giới thiệu. Bản sửa được Admin/Leader duyệt rồi mới hiện.',
+    panel(card('Hồ sơ công khai', staff ? 'Thông tin hiện trên trang Giới thiệu. Bạn là ' + (me.role === 'ADMIN' ? 'Admin' : 'Leader') + ' nên bấm lưu là hồ sơ hiện ngay, không cần chờ duyệt.' : 'Thông tin hiện trên trang Giới thiệu. Bản sửa được Admin/Leader duyệt rồi mới hiện.',
       (r && r.status === 'REJECTED' && r.reviewNote ? '<p class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm">Góp ý của người duyệt: ' + esc(r.reviewNote) + '</p>' : '') +
       '<form id="profile-form" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" novalidate>' +
       '<div class="sm:col-span-2">' + ui.imageField('avatarUrl', 'Ảnh hồ sơ (nên dùng ảnh chân dung)', src.avatarUrl, 'PROFILE') + '</div>' +
@@ -118,7 +118,8 @@
       area('experiences', 'Kinh nghiệm', list(src.experiences), 'Mỗi dòng một ý, tối đa 10 dòng') +
       area('achievements', 'Thành tích', list(src.achievements), 'Mỗi dòng một ý') + area('certificates', 'Chứng chỉ', list(src.certificates), 'Mỗi dòng một ý') +
       '<div class="sm:col-span-2 flex flex-wrap justify-end gap-gutter-sm">' + (r && r.status === 'PENDING' ? '<button type="button" id="cancel-request" class="' + ui.BTN_SECONDARY + '">Rút lại bản đang chờ</button>' : '') +
-      '<button type="submit" class="' + ui.BTN_PRIMARY + '">' + (r && r.status === 'PENDING' ? 'Cập nhật bản chờ duyệt' : 'Gửi để duyệt') + '</button></div></form>', state));
+      (staff && p && p.slug ? '<a href="thanh-vien/' + encodeURIComponent(p.slug) + '" class="' + ui.BTN_SECONDARY + '">Xem hồ sơ của tôi</a>' : '') +
+      '<button type="submit" class="' + ui.BTN_PRIMARY + '">' + (staff ? 'Lưu & hiện trên trang Giới thiệu' : r && r.status === 'PENDING' ? 'Cập nhật bản chờ duyệt' : 'Gửi để duyệt') + '</button></div></form>', state));
     var f = document.getElementById('profile-form');
     ui.bindImageFields(f);
     f.addEventListener('submit', function (e) {
@@ -347,7 +348,147 @@
     });
   }
 
-  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'su-kien': showEvents, 'viec': showTasks, 'hoat-dong': showActivity, 'chung-nhan': showCertificates, 'tin-nhan': showMessages, 'bao-mat': showSecurity };
+
+  // ---------------- Dự án của tôi: tự đăng dự án (chờ duyệt), sửa, bảng việc, duyệt người xin tham gia ----------------
+  var myProj = null;
+  var PST = { PLANNING: 'Đang lên kế hoạch', DOING: 'Đang thực hiện', DONE: 'Đã hoàn thành' };
+  function projState(p) {
+    if (p.reviewStatus === 'REJECTED') return badge('Cần sửa', 'text-light-primary');
+    if (p.reviewStatus === 'PENDING' && p.isPublished) return badge('Đã đăng · bản sửa chờ duyệt', 'text-light-on-surface-variant');
+    if (p.reviewStatus === 'PENDING') return badge('Chờ duyệt', 'text-light-on-surface-variant');
+    return p.isPublished ? badge('Đã đăng', 'text-light-secondary') : badge('Đang ẩn', 'text-light-outline');
+  }
+  function showProjects() {
+    return api.get('/api/me/projects').then(function (d) {
+      myProj = d;
+      var own = d.own.length ? '<ul class="flex flex-col gap-gutter-md">' + d.own.map(function (p) {
+        return '<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex gap-gutter-md flex-col sm:flex-row">' +
+          (p.imageUrl ? '<img src="' + esc(ui.mediaUrl(p.imageUrl, 320)) + '" alt="" loading="lazy" class="w-full sm:w-40 h-28 rounded object-cover shrink-0">' : '') +
+          '<div class="flex flex-col gap-gutter-xs min-w-0 flex-1"><div class="flex flex-wrap items-center gap-gutter-xs"><span class="font-title text-title-md text-light-on-surface">' + esc(p.title) + '</span>' + projState(p) + '</div>' +
+          '<span class="font-label text-label-sm text-light-on-surface-variant">' + esc((d.categories[p.category] || p.category) + (p.year ? ' · ' + p.year : '') + ' · ' + (PST[p.status] || '') + (p.progress != null ? ' · tiến độ ' + p.progress + '%' : '') + ' · ' + (p.members || []).length + ' người') + '</span>' +
+          (p.reviewNote && p.reviewStatus !== 'APPROVED' ? '<p class="font-body text-body-sm text-light-primary">Góp ý: ' + esc(p.reviewNote) + '</p>' : '') +
+          '<p class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">' + esc(p.description || '') + '</p>' +
+          '<div class="flex flex-wrap gap-gutter-xs pt-1"><button type="button" data-prj-edit="' + p.id + '" class="' + BTN_SM + '">Sửa</button>' +
+          '<button type="button" data-prj-tasks="' + p.id + '" class="' + BTN_SM + '">Bảng việc</button>' +
+          '<button type="button" data-prj-join="' + p.id + '" class="' + BTN_SM + '">Người xin tham gia' + (p.joinPending ? ' (' + p.joinPending + ')' : '') + '</button>' +
+          (p.isPublished && p.slug ? '<a href="du-an/' + encodeURIComponent(p.slug) + '" class="' + BTN_SM + '">Xem trang dự án</a>' : '') +
+          (!p.isPublished ? '<button type="button" data-prj-del="' + p.id + '" class="' + BTN_SM + '">Rút dự án</button>' : p.hasDraft ? '<button type="button" data-prj-del="' + p.id + '" class="' + BTN_SM + '">Hủy bản sửa</button>' : '') +
+          '</div></div></li>';
+      }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Bạn chưa đăng dự án nào. Bấm "Đăng dự án mới" để giới thiệu dự án của bạn và tìm đồng đội.</p>';
+      var joined = d.joined.length ? '<ul class="flex flex-col gap-gutter-xs">' + d.joined.map(function (p) {
+        return '<li class="flex flex-wrap justify-between gap-gutter-sm font-body text-body-sm"><a class="text-light-secondary hover:underline" href="du-an/' + encodeURIComponent(p.slug || '') + '">' + esc(p.title) + '</a><span class="text-light-on-surface-variant">' + esc(p.responsibility || 'Thành viên') + '</span></li>';
+      }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa tham gia dự án nào. Xem <a class="text-light-secondary hover:underline" href="du-an.html">trang Dự án</a> và bấm "Muốn tham gia".</p>';
+      var RQ = { PENDING: 'Chờ trưởng dự án duyệt', ACCEPTED: 'Đã nhận', DECLINED: 'Không nhận' };
+      var reqs = d.requests.length ? '<ul class="flex flex-col gap-gutter-xs">' + d.requests.map(function (r) {
+        return '<li class="flex flex-wrap justify-between gap-gutter-sm font-body text-body-sm"><span>' + esc(r.title) + '</span><span class="text-light-on-surface-variant">' + esc(RQ[r.status] || r.status) + ' · ' + esc(ui.fmtRelative(r.createdAt)) + '</span></li>';
+      }).join('') + '</ul>' : '';
+      panel(card('Dự án tôi đăng', 'Dự án mới hiện ở trang Dự án sau khi Admin/Leader duyệt. Bạn là trưởng dự án: tự quản lý bảng việc và nhận người tham gia.', own,
+        '<button type="button" id="prj-new" class="' + ui.BTN_PRIMARY + '"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Đăng dự án mới</button>') +
+        '<div class="h-gutter-lg"></div>' + card('Dự án tôi tham gia', '', joined + (reqs ? '<h3 class="font-title text-title-md pt-gutter-sm">Yêu cầu tham gia đã gửi</h3>' + reqs : '')));
+    });
+  }
+  function projectForm(p) {
+    var cats = (myProj && myProj.categories) || {};
+    var draft = p && p.draft ? p.draft : null, src = draft || p || {};
+    var mem = (draft ? draft.members : p && p.members) || [];
+    var links = src.links || [];
+    ui.modal({
+      title: p ? 'Sửa dự án' : 'Đăng dự án mới', submitLabel: p ? 'Gửi bản sửa' : 'Gửi duyệt', wide: true,
+      description: p && p.isPublished ? 'Dự án đang hiện công khai: bản sửa được duyệt xong mới thay bản cũ.' : 'Dự án hiện ở trang Dự án sau khi Admin/Leader duyệt. Bạn tự động là trưởng dự án.',
+      fields: [
+        { name: 'title', label: 'Tên dự án', required: true, value: src.title || '' },
+        { name: 'category', label: 'Lĩnh vực', type: 'select', required: true, value: src.category || Object.keys(cats)[0], options: Object.keys(cats).map(function (k) { return { value: k, label: cats[k] }; }) },
+        { name: 'year', label: 'Năm', type: 'number', min: 2000, max: 2100, value: src.year || new Date().getFullYear() },
+        { name: 'status', label: 'Tình trạng', type: 'select', value: src.status || 'DOING', options: Object.keys(PST).map(function (k) { return { value: k, label: PST[k] }; }) },
+        { name: 'imageUrl', label: 'Ảnh đại diện dự án', type: 'image', value: src.imageUrl || '', purpose: 'PROJECT' },
+        { name: 'description', label: 'Mô tả ngắn (hiện ở danh sách, 20–600 ký tự)', type: 'textarea', rows: 3, required: true, value: src.description || '' },
+        { name: 'content', label: 'Mô tả chi tiết (mục tiêu, cách làm, kết quả)', type: 'textarea', rows: 6, value: src.content || '' },
+        { name: 'links', label: 'Liên kết sản phẩm, mỗi dòng "Tên | https://…"', type: 'textarea', rows: 2, value: links.map(function (l) { return (l.label || '') + ' | ' + l.url; }).join('\n'), placeholder: 'GitHub | https://github.com/…' },
+        { name: 'members', label: 'Người tham gia, mỗi dòng "Họ tên | vai trò" (bạn được thêm tự động)', type: 'textarea', rows: 4,
+          value: mem.map(function (m) { return m.memberName + (m.responsibility ? ' | ' + m.responsibility : ''); }).join('\n'), placeholder: 'Nguyễn Văn A | Lập trình backend' },
+        { name: 'recruiting', label: 'Đang tìm thêm người tham gia', type: 'checkbox', value: src.recruiting !== false }
+      ],
+      onSubmit: function (v) {
+        var body = { title: v.title, category: v.category, year: v.year, status: v.status, imageUrl: v.imageUrl || '', description: v.description, content: v.content, recruiting: v.recruiting,
+          links: v.links.split('\n').map(function (l) { var i = l.lastIndexOf('|'); var url = (i >= 0 ? l.slice(i + 1) : l).trim(); return url ? { label: i >= 0 ? l.slice(0, i).trim() : '', url: url } : null; }).filter(Boolean),
+          members: v.members.split('\n').map(function (l) { var i = l.indexOf('|'); var n = (i >= 0 ? l.slice(0, i) : l).trim(); return n ? { memberName: n, responsibility: i >= 0 ? l.slice(i + 1).trim() : '' } : null; }).filter(Boolean) };
+        return (p ? api.put('/api/me/projects/' + p.id, body) : api.post('/api/me/projects', body)).then(function (r) { ui.toast(r.message); showProjects(); });
+      }
+    });
+  }
+  var TST = { TODO: 'Cần làm', DOING: 'Đang làm', DONE: 'Xong' };
+  function tasksModal(pid) {
+    var p = myProj.own.filter(function (x) { return String(x.id) === String(pid); })[0];
+    function load() {
+      return api.get('/api/admin/projects/' + pid + '/tasks').then(function (d) {
+        var box = document.getElementById('prj-task-list');
+        if (!box) return;
+        box.innerHTML = d.tasks.length ? d.tasks.map(function (t) {
+          return '<li class="flex flex-wrap items-center justify-between gap-gutter-sm py-1.5 border-b border-light-outline-variant"><span class="font-body text-body-sm">' + (t.isMilestone ? '★ ' : '') + esc(t.title) +
+            (t.assigneeName ? ' <span class="text-light-on-surface-variant">· ' + esc(t.assigneeName) + '</span>' : '') + (t.dueDate ? ' <span class="text-light-on-surface-variant">· hạn ' + esc(ui.fmtDate(t.dueDate)) + '</span>' : '') + '</span>' +
+            '<span class="flex gap-1"><select data-task-st="' + t.id + '" class="h-8 px-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm">' +
+            Object.keys(TST).map(function (k) { return '<option value="' + k + '"' + (k === t.status ? ' selected' : '') + '>' + TST[k] + '</option>'; }).join('') + '</select>' +
+            '<button type="button" data-task-del="' + t.id + '" class="' + BTN_SM + '" aria-label="Xóa việc">Xóa</button></span></li>';
+        }).join('') : '<li class="font-body text-body-sm text-light-on-surface-variant">Chưa có việc nào.</li>';
+      });
+    }
+    ui.modal({ title: 'Bảng việc: ' + p.title, cancelLabel: 'Đóng', description: 'Tiến độ dự án (% việc xong) và các mốc ★ hiện ở trang dự án công khai.',
+      html: '<ul id="prj-task-list" class="flex flex-col max-h-80 overflow-auto"></ul>' +
+        '<div class="flex flex-col sm:flex-row gap-gutter-xs"><input id="prj-task-title" placeholder="Việc mới…" class="' + ui.INPUT_CLS + '"><input id="prj-task-who" placeholder="Người làm" class="' + ui.INPUT_CLS + ' sm:max-w-[10rem]">' +
+        '<input id="prj-task-due" type="date" class="' + ui.INPUT_CLS + ' sm:max-w-[10rem]" aria-label="Hạn"></div><label class="flex items-center gap-gutter-xs font-body text-body-sm"><input id="prj-task-ms" type="checkbox"> Là mốc quan trọng</label>' +
+        '<button type="button" id="prj-task-add" class="' + ui.BTN_SECONDARY + ' self-start">Thêm việc</button>' });
+    load();
+    var ov = document.querySelector('.mmc-overlay');
+    ov.addEventListener('click', function (e) {
+      if (e.target.id === 'prj-task-add') {
+        var title = document.getElementById('prj-task-title').value.trim();
+        if (!title) return ui.toast('Nhập tên việc', 'error');
+        api.post('/api/admin/projects/' + pid + '/tasks', { title: title, assigneeName: document.getElementById('prj-task-who').value.trim(), dueDate: document.getElementById('prj-task-due').value || null, isMilestone: document.getElementById('prj-task-ms').checked })
+          .then(function () { document.getElementById('prj-task-title').value = ''; load(); }, function (er) { ui.toast(er.message, 'error'); });
+      }
+      var del = e.target.closest('[data-task-del]');
+      if (del) api.del('/api/admin/project-tasks/' + del.getAttribute('data-task-del')).then(load);
+    });
+    ov.addEventListener('change', function (e) {
+      var st = e.target.closest('[data-task-st]');
+      if (st) api.put('/api/admin/project-tasks/' + st.getAttribute('data-task-st'), { status: st.value }).then(load, function (er) { ui.toast(er.message, 'error'); load(); });
+    });
+  }
+  function joinModal(pid) {
+    var p = myProj.own.filter(function (x) { return String(x.id) === String(pid); })[0];
+    api.get('/api/admin/projects/' + pid + '/join-requests').then(function (d) {
+      var RQ = { PENDING: 'Chờ duyệt', ACCEPTED: 'Đã nhận', DECLINED: 'Không nhận' };
+      ui.modal({ title: 'Người xin tham gia: ' + p.title, cancelLabel: 'Đóng',
+        html: d.requests.length ? '<ul class="flex flex-col gap-gutter-sm">' + d.requests.map(function (r) {
+          return '<li class="p-gutter-sm rounded border border-light-outline-variant flex flex-col gap-1"><span class="font-label text-label-md">' + esc(r.fullName) + ' <span class="text-light-on-surface-variant">· ' + esc(RQ[r.status] || r.status) + '</span></span>' +
+            (r.message ? '<span class="font-body text-body-sm">' + esc(r.message) + '</span>' : '') +
+            (r.status === 'PENDING' ? '<span class="flex gap-gutter-xs"><button type="button" data-jr="' + r.id + '" data-ok="1" class="' + BTN_SM + '">Nhận vào dự án</button><button type="button" data-jr="' + r.id + '" data-ok="0" class="' + BTN_SM + '">Không nhận</button></span>' : '') + '</li>';
+        }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có ai xin tham gia.</p>' });
+      document.querySelector('.mmc-overlay').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-jr]');
+        if (!b) return;
+        var ok = b.getAttribute('data-ok') === '1';
+        var go = function (resp) { api.post('/api/admin/join-requests/' + b.getAttribute('data-jr'), { accept: ok, responsibility: resp || '' }).then(function () { ui.toast(ok ? 'Đã nhận vào dự án' : 'Đã từ chối'); var c = document.querySelector('.mmc-overlay [data-close]'); if (c) c.click(); showProjects(); }, function (er) { ui.toast(er.message, 'error'); }); };
+        if (ok) { var resp = prompt('Vai trò của bạn ấy trong dự án (có thể để trống):', ''); if (resp !== null) go(resp); } else go('');
+      });
+    }, function (e) { ui.toast(e.message, 'error'); });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#prj-new')) return projectForm(null);
+    var f = function (attr) { var b = e.target.closest('[' + attr + ']'); return b && b.getAttribute(attr); };
+    var id;
+    if ((id = f('data-prj-edit'))) return projectForm(myProj.own.filter(function (x) { return String(x.id) === id; })[0]);
+    if ((id = f('data-prj-tasks'))) return tasksModal(id);
+    if ((id = f('data-prj-join'))) return joinModal(id);
+    if ((id = f('data-prj-del'))) {
+      var p = myProj.own.filter(function (x) { return String(x.id) === id; })[0];
+      ui.confirm(p.isPublished ? 'Hủy bản sửa đang chờ duyệt?' : 'Rút dự án "' + p.title + '"?', p.isPublished ? 'Trang dự án giữ nguyên bản đang hiện.' : 'Dự án chưa đăng sẽ bị xóa.', p.isPublished ? 'Hủy bản sửa' : 'Rút dự án').then(function (ok) {
+        if (ok) api.del('/api/me/projects/' + id).then(function (r) { ui.toast(r.message); showProjects(); }, function (er) { ui.toast(er.message, 'error'); });
+      });
+    }
+  });
+
+  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'du-an': showProjects, 'su-kien': showEvents, 'viec': showTasks, 'hoat-dong': showActivity, 'chung-nhan': showCertificates, 'tin-nhan': showMessages, 'bao-mat': showSecurity };
 
   function show() {
     if (!SHOW[tab]) tab = 'tong-quan';
@@ -377,6 +518,11 @@
     });
   });
 
+  // Đăng ký bằng Google lần đầu: mời bổ sung trường, ngành
+  if (/[?&]hoan-thien=1/.test(location.search)) {
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* bỏ qua */ }
+    setTimeout(function () { ui.profileModal(); }, 400);
+  }
   ui.load('acc-panel', function () {
     return reload().catch(function (e) {
       if (e.status === 401) { location.replace('dang-nhap.html?next=' + encodeURIComponent('/tai-khoan.html')); }

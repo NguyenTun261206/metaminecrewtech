@@ -37,7 +37,7 @@ public final class SocialController {
         r.post("/api/jobs", ctx -> saveJob(ctx, null));
         r.put("/api/jobs/{id}", ctx -> saveJob(ctx, ctx.idParam()));
         r.delete("/api/jobs/{id}", SocialController::deleteJob);
-        r.post("/api/jobs/{id}/apply", SocialController::apply);
+        r.post("/api/jobs/{id}/apply", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "ứng tuyển"); return apply(ctx); });
         r.get("/api/jobs/{id}/applications", SocialController::applications);
         r.post("/api/job-applications/{id}/status", SocialController::applicationStatus);
         r.post("/api/admin/jobs/{id}/review", SocialController::reviewJob);

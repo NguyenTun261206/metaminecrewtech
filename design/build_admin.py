@@ -21,15 +21,17 @@ GROUPS = [
         ("leader.html", "Quản lý Leader", "verified_user", "STAFF_VIEW", "leader"),
         ("duyet-leader.html", "Duyệt Leader", "how_to_reg", "STAFF_VIEW", "duyet-leader"),
         ("ung-tuyen.html", "Đơn ứng tuyển", "assignment_ind", "STAFF_MANAGEMENT", "ung-tuyen"),
+        ("gui-email.html", "Gửi email thành viên", "forward_to_inbox", "STAFF_MANAGEMENT", "gui-email"),
     ]),
     ("Nội dung & dữ liệu", [
         ("ho-so-cong-khai.html", "Hồ sơ công khai", "badge", "CONTENT_MANAGE PROFILE_REVIEW", "ho-so-cong-khai"),
-        ("du-an.html", "Quản lý dự án", "workspaces", "CONTENT_MANAGE", "du-an"),
+        ("du-an.html", "Quản lý dự án", "workspaces", "CONTENT_MANAGE PROJECT_REVIEW", "du-an"),
         ("duyet-bai-bao.html", "Duyệt bài báo", "article", "ARTICLE_REVIEW", "duyet-bai-bao"),
         ("su-kien.html", "Quản lý sự kiện", "event", "EVENT_MANAGE", "su-kien"),
         ("quet-ve.html", "Quét vé QR tại cửa", "qr_code_scanner", "EVENT_MANAGE", "quet-ve"),
         ("thi-sinh.html", "Thí sinh tiềm năng", "school", "PROSPECT_MANAGE", "thi-sinh"),
         ("kiem-tra-du-lieu.html", "Kiểm tra dữ liệu", "rule", "DATA_CHECK", "kiem-tra-du-lieu"),
+        ("truong-hoc.html", "Danh mục trường", "account_balance", "DATA_CHECK", "truong-hoc"),
         ("nhap-lieu.html", "Nhập dữ liệu nhanh bằng AI", "upload_file", "IMPORT_DATA", "nhap-lieu"),
     ]),
     ("Trí tuệ nhân tạo", [
@@ -294,7 +296,7 @@ def build(stitch):
         "ho-so-cong-khai")
     pages["du-an.html"] = (
         "Quản lý dự án", button("add-project-btn", "add", "Thêm dự án"),
-        card("Dự án", "Dự án hiện ở trang Dự án công khai: ảnh, lĩnh vực, năm, Leader phụ trách và người tham gia", loading("projects-list", "ul"),
+        '<div id="cho-duyet" class="flex flex-col gap-gutter-sm"></div>\n' + card("Dự án", "Dự án hiện ở trang Dự án công khai: ảnh, lĩnh vực, năm, Leader phụ trách và người tham gia", loading("projects-list", "ul"),
              '<div id="project-tabs" role="group" aria-label="Lọc" class="flex flex-wrap gap-gutter-xs"></div>'),
         "du-an")
 
@@ -360,6 +362,18 @@ def build(stitch):
         pages[k + ".html"] = (t, "", admin_main(k), k)
     pages["doi-qua.html"] = ("Điểm thưởng & đổi quà", button("points-adjust", "tune", "Cộng / trừ điểm", False) + button("reward-new", "add", "Thêm quà"),
         '<div id="dq-tabs" role="group" aria-label="Xem" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("doi-qua-app", "div", "flex flex-col gap-gutter-sm"), "doi-qua")
+    pages["truong-hoc.html"] = ("Danh mục trường", button("school-normalize", "auto_fix_high", "Chuẩn hóa dữ liệu cũ", False) + button("school-new", "add", "Thêm trường"),
+        loading("school-dups", "div", "flex flex-col gap-gutter-sm") + "\n" +
+        card("Danh mục trường đại học, học viện, cao đẳng", "Tên gõ khác dấu, viết tắt (ĐH, CĐ, TP.HCM), mã trường (BKA) hay tên viết tắt (HUST, NEU) đều tự đưa về một tên. Tên lạ vào mục Chờ duyệt để bạn duyệt hoặc gộp.",
+             '<div class="flex flex-wrap gap-gutter-sm items-end"><label class="flex flex-col gap-1 grow min-w-[200px]"><span class="font-label text-label-sm">Tìm</span>'
+             '<input id="school-q" type="search" placeholder="Tên, mã, viết tắt…" class="h-10 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md"></label>'
+             '<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Tỉnh/thành</span><select id="school-province" class="h-10 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md"><option value="">Tất cả</option></select></label></div>'
+             '<div id="school-tabs" role="group" aria-label="Trạng thái" class="flex flex-wrap gap-gutter-xs"></div>' + loading("school-list", "ul", "flex flex-col divide-y divide-light-outline-variant") +
+             '<div id="school-pager" class="flex justify-between items-center gap-gutter-sm"></div>'), "truong-hoc")
+    pages["gui-email.html"] = ("Gửi email thành viên", "",
+        '<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">' +
+        card("Soạn email", "Chỉ gửi tới email đã xác thực và người chưa tắt \"Email chung từ ban điều phối\". Mỗi người cũng nhận thông báo trên web.", loading("email-compose"), extra=" lg:col-span-2") +
+        card("Lịch sử gửi", "30 đợt gần nhất", loading("email-history", "ul", "flex flex-col gap-gutter-sm")) + '</div>', "gui-email")
     pages["kiem-tra-trang.html"] = ("Kiểm tra trợ năng & SEO", "", loading("kiem-tra-app", "div", "flex flex-col gap-gutter-md"), "kiem-tra-trang")
     pages["ung-tuyen.html"] = ("Đơn ứng tuyển", "",
         '<div id="app-tabs" role="group" aria-label="Trạng thái đơn" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("app-list", "ul"), "ung-tuyen")

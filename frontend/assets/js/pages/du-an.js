@@ -4,6 +4,18 @@
   var all = [];
   var current = 'all';
 
+  // Nút "Đăng dự án của bạn": thành viên tự đăng, chờ Admin/Leader duyệt
+  (function () {
+    var h1 = document.querySelector('main h1');
+    var p = h1 && h1.parentElement && h1.parentElement.querySelector('p');
+    if (!p) return;
+    var a = document.createElement('a');
+    a.href = MMC.Auth.token() ? 'tai-khoan.html#du-an' : 'dang-nhap.html?next=' + encodeURIComponent('/tai-khoan.html#du-an');
+    a.className = 'self-start inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90';
+    a.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Đăng dự án của bạn';
+    p.insertAdjacentElement('afterend', a);
+  })();
+
   var ACTIVE = ['border-light-primary', 'bg-light-primary', 'text-light-on-primary'];
   var IDLE = ['border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface-variant'];
 

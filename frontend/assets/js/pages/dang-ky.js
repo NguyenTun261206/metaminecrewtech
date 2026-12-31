@@ -34,6 +34,8 @@
       email: form.elements['email'].value.trim(),
       password: form.elements['password'].value,
       confirmPassword: form.elements['confirm_password'].value,
+      school: form.elements['school'] ? form.elements['school'].value.trim() : '',
+      major: form.elements['major'] ? form.elements['major'].value.trim() : '',
       agree: document.getElementById('reg-terms').checked
     };
     if (!v.fullName || !v.username || !v.email || !v.password) return show('Vui lòng điền đầy đủ họ tên, tên đăng nhập, email và mật khẩu.', true);
@@ -46,7 +48,9 @@
     btn.disabled = true;
     MMC.api.post('/api/auth/register', v, { auth: false }).then(function (session) {
       MMC.Auth.save(session, true);
-      show('Đăng ký thành công! Chào mừng ' + session.user.fullName + ' đến với Meta-mind-crew. Đang chuyển tới trang tài khoản của bạn…', false);
+      var cfg = MMC.siteConfig || {};
+      show('Đăng ký thành công! Chào mừng ' + session.user.fullName + ' đến với Meta-mind-crew.' +
+        (cfg.mailEnabled ? ' Mã xác thực đã được gửi tới ' + v.email + ' (xem cả Thư rác).' : '') + ' Đang chuyển tới trang tài khoản của bạn…', false);
       setTimeout(function () { location.href = 'tai-khoan.html'; }, 1500);
     }, function (err) {
       show(err.message, true);
@@ -54,12 +58,25 @@
     });
   });
 
-  // Đăng ký nhanh bằng Google / GitHub: chưa kích hoạt
-  form.parentElement.querySelectorAll('button[type=button][data-component-variant="secondary"]').forEach(function (b) {
-    if (b.hasAttribute('data-toggle-password')) return;
-    b.addEventListener('click', function () {
-      ui.toast('Đăng ký nhanh bằng Google/GitHub sẽ được mở trong phiên bản tiếp theo.');
-    });
+  // Đăng ký nhanh bằng Google (hiện khi Admin đặt GOOGLE_CLIENT_ID): tài khoản mới có email đã xác thực sẵn
+  document.addEventListener('mmc:config', function (ev) {
+    var cfg = ev.detail || {}, off = document.getElementById('google-off'), wrap = document.getElementById('google-register');
+    if (!cfg.googleClientId) { if (wrap && wrap.parentElement) wrap.parentElement.style.display = "none"; return; }   // chưa bật thì ẩn cả mục "Hoặc đăng ký nhanh bằng"
+    ui.loadGis().then(function () {
+      google.accounts.id.initialize({
+        client_id: cfg.googleClientId,
+        callback: function (resp) {
+          if (!document.getElementById('reg-terms').checked) return show('Bạn cần đánh dấu đồng ý với Điều khoản tham gia trước khi đăng ký bằng Google.', true);
+          MMC.api.post('/api/auth/google', { credential: resp.credential }, { auth: false }).then(function (r) {
+            if (r.need2fa) { location.href = 'dang-nhap.html'; return; }
+            MMC.Auth.save(r, true);
+            show(r.isNew ? 'Đã tạo tài khoản bằng Google. Bổ sung trường và ngành của bạn nhé…' : 'Email này đã có tài khoản, đang đăng nhập…', false);
+            setTimeout(function () { location.href = r.needsProfile && r.user.role === 'MEMBER' ? 'tai-khoan.html?hoan-thien=1' : 'tai-khoan.html'; }, 900);
+          }, function (err) { show(err.message, true); });
+        }
+      });
+      google.accounts.id.renderButton(document.getElementById('google-btn'), { theme: 'outline', size: 'large', text: 'signup_with', locale: 'vi', width: Math.min(320, (wrap && wrap.clientWidth) || 300) });
+    }, function (e) { if (off) { off.textContent = e.message; off.hidden = false; } });
   });
 
   document.querySelectorAll('[data-terms]').forEach(function (a) {

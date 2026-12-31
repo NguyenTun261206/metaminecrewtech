@@ -31,13 +31,13 @@ public final class ChatController {
     public static void register(Router r) {
         r.get("/api/chat/channels", ChatController::channels);
         r.get("/api/chat/channels/{slug}/messages", ChatController::messages);
-        r.post("/api/chat/channels/{slug}/messages", ChatController::send);
+        r.post("/api/chat/channels/{slug}/messages", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "nhắn tin trong chat"); return send(ctx); });
         r.post("/api/chat/channels/{slug}/summary", ChatController::summary);
         r.post("/api/chat/channels/{slug}/polls", ChatController::createPoll);
         r.post("/api/chat/polls/{id}/vote", ChatController::vote);
         r.delete("/api/chat/messages/{id}", ChatController::delete);
         r.post("/api/chat/messages/{id}/react", ChatController::react);
-        r.post("/api/chat/dm", ChatController::openDm);
+        r.post("/api/chat/dm", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "nhắn tin riêng"); return openDm(ctx); });
         r.post("/api/chat/block", ChatController::block);
         r.get("/api/chat/online", ChatController::online);
     }

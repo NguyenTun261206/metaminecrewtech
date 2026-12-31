@@ -17,7 +17,7 @@
 
   function destination(user) {
     var next = new URLSearchParams(location.search).get('next');
-    if (next && /^\/[\w\-\/.]*$/.test(next) && next.indexOf('//') < 0) {
+    if (next && /^\/[\w\-\/.]*(#[\w-]*)?$/.test(next) && next.indexOf('//') < 0) {
       if (next.indexOf('/admin/') >= 0 && !(user.role === 'ADMIN' || user.role === 'LEADER')) return 'index.html';
       return next;
     }
@@ -64,10 +64,13 @@
       google.accounts.id.initialize({
         client_id: cfg.googleClientId,
         callback: function (resp) {
-          MMC.api.post('/api/auth/google', { credential: resp.credential }, { auth: false }).then(function (r) { return r.need2fa ? ask2fa(r.ticket) : r; }).then(function (session) {
+          var needsProfile = false;
+          MMC.api.post('/api/auth/google', { credential: resp.credential }, { auth: false }).then(function (r) { needsProfile = !!r.needsProfile; return r.need2fa ? ask2fa(r.ticket) : r; }).then(function (session) {
             MMC.Auth.save(session, true);
             show('Đăng nhập Google thành công. Đang chuyển trang…', false);
-            setTimeout(function () { location.href = destination(session.user); }, 600);
+            var to = destination(session.user);
+            if (needsProfile && session.user.role === 'MEMBER') to = 'tai-khoan.html?hoan-thien=1';
+            setTimeout(function () { location.href = to; }, 600);
           }, function (err) { show(err.message, true); });
         }
       });

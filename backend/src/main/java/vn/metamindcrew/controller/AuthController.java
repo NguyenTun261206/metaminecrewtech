@@ -7,6 +7,8 @@ import vn.metamindcrew.http.Router;
 import vn.metamindcrew.security.*;
 import vn.metamindcrew.service.AuditService;
 import vn.metamindcrew.service.SettingsService;
+import vn.metamindcrew.service.MailService;
+import vn.metamindcrew.service.EmailVerifyService;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -23,7 +25,8 @@ public final class AuthController {
     private static final String DUMMY_HASH = PasswordHasher.hash("mmc-dummy-password-1");
 
     static final String USER_FIELDS = "id, full_name, username, email, role, status, school, major, title, permissions, avatar_url, lang, " +
-            "must_change_pw, last_login_at, password_changed_at, locked_until, created_at";
+            "must_change_pw, last_login_at, password_changed_at, locked_until, created_at, " +
+            "email_verified_at IS NOT NULL AS email_verified, password_random, google_sub IS NOT NULL AS google_linked";
 
     private AuthController() {}
 
@@ -72,6 +75,7 @@ public final class AuthController {
                         "VALUES (?,?,?,?, 'MEMBER', 'ACTIVE', ?, ?, NOW())",
                 fullName, username, email, PasswordHasher.hash(password), ctx.maxLen("school", "Tên trường", 160), ctx.maxLen("major", "Ngành", 160));
         AuditService.security(id, fullName, "USER_REGISTER", "Đăng ký tài khoản thành viên mới @" + username, ctx.clientIp(), null);
+        if (MailService.enabled()) EmailVerifyService.sendQuietly(id, ctx.clientIp());
         ctx.status = 201;
         return session(id, ctx);
     }
@@ -153,27 +157,41 @@ public final class AuthController {
         if (email != null && !email.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) throw ApiException.badRequest("Email không hợp lệ");
         String av = ctx.str("avatarUrl");
         if (av != null && !av.matches("^(/api/media/\\d+|https://\\S+)$")) throw ApiException.badRequest("Ảnh đại diện không hợp lệ");
+        boolean emailChanged = false;
+        if (email != null) {
+            email = email.trim().toLowerCase();
+            if (email.length() > 160) throw ApiException.badRequest("Email quá dài");
+            if (Database.count("SELECT COUNT(*) FROM users WHERE email = ? AND id <> ?", email, u.id()) > 0) throw ApiException.conflict("Email này đã được tài khoản khác dùng");
+            emailChanged = Database.count("SELECT COUNT(*) FROM users WHERE id = ? AND email IS DISTINCT FROM ?", u.id(), email) > 0;
+        }
         Database.update("UPDATE users SET full_name = COALESCE(?, full_name), email = COALESCE(?, email), " +
                         "school = COALESCE(?, school), major = COALESCE(?, major), avatar_url = COALESCE(?, avatar_url), updated_at = NOW() WHERE id = ?",
                 fullName, email == null ? null : email.toLowerCase(), ctx.maxLen("school", "Tên trường", 160),
                 ctx.maxLen("major", "Ngành", 160), ctx.maxLen("avatarUrl", "Đường dẫn ảnh", 1000), u.id());
+        if (emailChanged) {
+            Database.update("UPDATE users SET email_verified_at = NULL WHERE id = ?", u.id());
+            AuditService.security(u.id(), u.fullName(), "EMAIL_CHANGE", "Đổi email tài khoản, cần xác thực lại", ctx.clientIp(), null);
+            if (MailService.enabled()) EmailVerifyService.sendQuietly(u.id(), ctx.clientIp());
+        }
         return me(ctx);
     }
 
     /** Tự đổi mật khẩu (cần mật khẩu hiện tại); các thiết bị khác bị đăng xuất, giữ phiên đang dùng. */
     static Object changePassword(Ctx ctx) {
         AuthUser u = ctx.requireUser();
-        String current = ctx.required("currentPassword", "mật khẩu hiện tại");
+        // Tài khoản tạo bằng Google chưa có mật khẩu tự đặt: đặt mật khẩu lần đầu không cần mật khẩu cũ
+        boolean firstSet = Database.count("SELECT COUNT(*) FROM users WHERE id = ? AND password_random", u.id()) > 0;
+        String current = firstSet ? "" : ctx.required("currentPassword", "mật khẩu hiện tại");
         String next = ctx.required("newPassword", "mật khẩu mới");
         String err = PasswordHasher.validate(next);
         if (err != null) throw ApiException.badRequest(err);
         if (next.toLowerCase().contains(u.username())) throw ApiException.badRequest("Mật khẩu không được chứa tên đăng nhập");
         if (next.equals(current)) throw ApiException.badRequest("Mật khẩu mới phải khác mật khẩu hiện tại");
         Map<String, Object> row = Database.queryOne("SELECT password_hash FROM users WHERE id = ?", u.id());
-        if (row == null || !PasswordHasher.verify(current, (String) row.get("passwordHash"))) {
+        if (row == null || (!firstSet && !PasswordHasher.verify(current, (String) row.get("passwordHash")))) {
             throw ApiException.badRequest("Mật khẩu hiện tại không đúng");
         }
-        Database.update("UPDATE users SET password_hash = ?, must_change_pw = FALSE, password_changed_at = NOW(), updated_at = NOW() WHERE id = ?",
+        Database.update("UPDATE users SET password_hash = ?, must_change_pw = FALSE, password_random = FALSE, password_changed_at = NOW(), updated_at = NOW() WHERE id = ?",
                 PasswordHasher.hash(next), u.id());
         int others = SessionService.removeAllForUser(u.id(), ctx.token);
         AuditService.action(ctx, "PASSWORD_CHANGE", "USER", u.id(), Map.of("otherSessions", others), "Tự đổi mật khẩu tài khoản @" + u.username());

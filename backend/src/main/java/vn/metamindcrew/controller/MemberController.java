@@ -43,7 +43,7 @@ public final class MemberController {
         r.get("/api/me/messages", MemberController::myMessages);
 
         r.get("/api/public/events/{id}", MemberController::eventDetail);
-        r.post("/api/events/{id}/register", MemberController::registerEvent);
+        r.post("/api/events/{id}/register", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "đăng ký sự kiện"); return registerEvent(ctx); });
         r.delete("/api/events/{id}/register", MemberController::cancelEvent);
 
         r.get("/api/admin/profile-requests", MemberController::profileRequests);
@@ -118,6 +118,17 @@ public final class MemberController {
         }
         Map<String, Object> member = Database.queryOne("SELECT id FROM members WHERE user_id = ? ORDER BY id LIMIT 1", u.id());
         Object memberId = member == null ? null : member.get("id");
+        // Leader và Admin tự đăng thẳng lên trang Giới thiệu, không cần chờ duyệt
+        if (u.isStaff() && vn.metamindcrew.service.SettingsService.flag("leader_profile_direct", true)) {
+            Object mid = Database.tx(() -> {
+                Database.update("DELETE FROM profile_requests WHERE user_id = ? AND status = 'PENDING'", u.id());
+                return publishProfile(u.id(), memberId, data, Boolean.TRUE);
+            });
+            vn.metamindcrew.http.PublicCache.clear();
+            AuditService.action(ctx, "PROFILE_SELF_PUBLISH", "PROFILE", ((Number) mid).longValue(), u.fullName() + " tự cập nhật hồ sơ trên trang Giới thiệu");
+            Map<String, Object> m = Database.queryOne("SELECT slug FROM members WHERE id = ?", mid);
+            return Map.of("ok", true, "published", true, "slug", m.get("slug"), "message", "Đã cập nhật. Hồ sơ của bạn đã hiện trên trang Giới thiệu.");
+        }
         Map<String, Object> pending = Database.queryOne("SELECT id FROM profile_requests WHERE user_id = ? AND status = 'PENDING'", u.id());
         long id;
         if (pending != null) {
@@ -332,28 +343,8 @@ public final class MemberController {
             if (p == null) throw ApiException.notFound("hồ sơ chờ duyệt");
             if (!"PENDING".equals(p.get("status"))) throw ApiException.conflict("Hồ sơ này đã được xử lý");
             JsonNode d = (JsonNode) p.get("data");
-            Object memberId = p.get("memberId");
             String t = d.path("fullName").asText();
-            Object[] vals = new Object[PROFILE_TEXT.length];
-            for (int i = 0; i < PROFILE_TEXT.length; i++) vals[i] = d.hasNonNull(PROFILE_TEXT[i]) ? d.get(PROFILE_TEXT[i]).asText() : null;
-            if (memberId == null) {
-                String slug = ContentAdminController.slugify(t);
-                if (slug.isEmpty()) slug = "thanh-vien";
-                String base = slug;
-                int n = 1;
-                while (Database.count("SELECT COUNT(*) FROM members WHERE slug = ?", slug) > 0) slug = base + "-" + (++n);
-                memberId = Database.insert("INSERT INTO members(user_id, slug, full_name, position, short_bio, field, major, school, year_label, email, contact_extra, avatar_url, " +
-                                "experiences, achievements, certificates, is_key_member, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,?::jsonb,?, 99)",
-                        p.get("userId"), slug, vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7], vals[8], vals[9],
-                        d.path("experiences").toString(), d.path("achievements").toString(), d.path("certificates").toString(), show == null || show);
-            } else {
-                Database.update("UPDATE members SET full_name = ?, position = COALESCE(?, position), short_bio = ?, field = ?, major = ?, school = ?, year_label = ?, email = ?, " +
-                                "contact_extra = ?, avatar_url = COALESCE(?, avatar_url), experiences = ?::jsonb, achievements = ?::jsonb, certificates = ?::jsonb, " +
-                                "is_key_member = COALESCE(?, is_key_member), updated_at = NOW() WHERE id = ?",
-                        vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7], vals[8], vals[9],
-                        d.path("experiences").toString(), d.path("achievements").toString(), d.path("certificates").toString(), show, memberId);
-            }
-            if (d.hasNonNull("avatarUrl")) Database.update("UPDATE users SET avatar_url = ? WHERE id = ?", d.get("avatarUrl").asText(), p.get("userId"));
+            Object memberId = publishProfile(((Number) p.get("userId")).longValue(), p.get("memberId"), d, show);
             Database.update("UPDATE profile_requests SET status = 'APPROVED', member_id = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE id = ?",
                     memberId, by.id(), ctx.maxLen("note", "Ghi chú", 500), id);
             AuditService.action(ctx, "PROFILE_APPROVE", "PROFILE", memberId, "Duyệt hồ sơ công khai của " + t);
@@ -361,6 +352,42 @@ public final class MemberController {
                     "Hồ sơ đã hiện trên trang Giới thiệu", "tai-khoan.html#ho-so", by.id());
             return Map.of("ok", true, "message", "Đã duyệt, hồ sơ của " + t + " đã cập nhật");
         });
+    }
+
+    /** Ghi hồ sơ lên trang Giới thiệu (tạo mới hoặc cập nhật). Trả về id hồ sơ. */
+    static Object publishProfile(long userId, Object memberId, JsonNode d, Boolean show) {
+        String t = d.path("fullName").asText();
+        Object[] vals = new Object[PROFILE_TEXT.length];
+        for (int i = 0; i < PROFILE_TEXT.length; i++) vals[i] = d.hasNonNull(PROFILE_TEXT[i]) ? d.get(PROFILE_TEXT[i]).asText() : null;
+        if (memberId == null) {
+            String slug = ContentAdminController.slugify(t);
+            if (slug.isEmpty()) slug = "thanh-vien";
+            String base = slug;
+            int n = 1;
+            while (Database.count("SELECT COUNT(*) FROM members WHERE slug = ?", slug) > 0) slug = base + "-" + (++n);
+            memberId = Database.insert("INSERT INTO members(user_id, slug, full_name, position, short_bio, field, major, school, year_label, email, contact_extra, avatar_url, " +
+                            "experiences, achievements, certificates, is_key_member, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,?::jsonb,?, 99)",
+                    userId, slug, vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7], vals[8], vals[9],
+                    d.path("experiences").toString(), d.path("achievements").toString(), d.path("certificates").toString(), show == null || show);
+        } else {
+            Database.update("UPDATE members SET full_name = ?, position = COALESCE(?, position), short_bio = ?, field = ?, major = ?, school = ?, year_label = ?, email = ?, " +
+                            "contact_extra = ?, avatar_url = COALESCE(?, avatar_url), experiences = ?::jsonb, achievements = ?::jsonb, certificates = ?::jsonb, " +
+                            "is_key_member = COALESCE(?, is_key_member), updated_at = NOW() WHERE id = ?",
+                    vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7], vals[8], vals[9],
+                    d.path("experiences").toString(), d.path("achievements").toString(), d.path("certificates").toString(), show, memberId);
+        }
+        if (d.hasNonNull("avatarUrl")) Database.update("UPDATE users SET avatar_url = ? WHERE id = ?", d.get("avatarUrl").asText(), userId);
+        return memberId;
+    }
+
+    /** Leader đang hoạt động chưa có hồ sơ: tạo hồ sơ cơ bản trên trang Giới thiệu (chạy một lần khi nâng cấp). */
+    public static void backfillLeaderProfiles() {
+        try {
+            if (vn.metamindcrew.service.SettingsService.flag("v12_leader_profiles", false)) return;
+            int n = Database.query("SELECT mmc_leader_profile(id) FROM users WHERE role = 'LEADER' AND status = 'ACTIVE' AND NOT EXISTS (SELECT 1 FROM members m WHERE m.user_id = users.id)").size();
+            vn.metamindcrew.service.SettingsService.set("v12_leader_profiles", true);
+            if (n > 0) System.out.println("[MMC] Tạo hồ sơ Giới thiệu cho " + n + " Leader.");
+        } catch (Exception e) { System.err.println("[MMC] Không tạo được hồ sơ Leader: " + e.getMessage()); }
     }
 
     static Object rejectProfile(Ctx ctx) {
@@ -387,7 +414,7 @@ public final class MemberController {
         if (m.get("senderId") == null) throw ApiException.badRequest("Người gửi không còn tài khoản để nhận trả lời");
         Database.update("UPDATE admin_messages SET reply = ?, replied_at = NOW(), replied_by = ?, reply_seen = FALSE, is_read = TRUE WHERE id = ?", text, by.id(), ctx.idParam());
         AuditService.action(ctx, "MESSAGE_REPLY", "MESSAGE", ctx.idParam(), "Trả lời tin nhắn của " + m.get("senderName"));
-        vn.metamindcrew.service.NotificationService.notify(((Number) m.get("senderId")).longValue(), "MESSAGE", "Admin đã trả lời tin nhắn của bạn", null, "tai-khoan.html#tin-nhan", ctx.user.id());
+        vn.metamindcrew.service.NotificationService.notify(((Number) m.get("senderId")).longValue(), "MESSAGE", "Admin đã trả lời tin nhắn của bạn", text, "tai-khoan.html#tin-nhan", ctx.user.id());
         return Map.of("ok", true);
     }
 }

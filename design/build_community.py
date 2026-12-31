@@ -231,6 +231,15 @@ RESET_MAIN = """
         </div>
       </section>"""
 
+VERIFY_MAIN = """
+      <section class="py-12 md:py-section bg-light-surface-container-low">
+        <div class="max-w-md mx-auto px-gutter-md flex flex-col gap-gutter-lg">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Xác thực email</h1>
+          <div id="verify-app" role="status" class="p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md">Đang xác thực…</div>
+          <a href="tai-khoan.html" class="font-label text-label-md text-light-secondary hover:underline">← Về Tài khoản của tôi</a>
+        </div>
+      </section>"""
+
 NOTI_MAIN = """
       <section class="py-8 md:py-10 border-b border-light-outline-variant">
         <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-wrap items-end justify-between gap-gutter-md">
@@ -411,6 +420,7 @@ PAGES = {
     "ho-so.html": ("Hồ sơ thành viên — Meta-mind-crew", "cong-dong", PROFILE_MAIN, "ho-so"),
     "thu-vien.html": ("Thư viện tài liệu — Meta-mind-crew", "cong-dong", LIBRARY_MAIN, "thu-vien"),
     "quen-mat-khau.html": ("Quên mật khẩu — Meta-mind-crew", None, RESET_MAIN, "quen-mat-khau"),
+    "xac-thuc-email.html": ("Xác thực email — Meta-mind-crew", None, VERIFY_MAIN, "xac-thuc-email"),
     "cong-dong.html": ("Cộng đồng — Meta-mind-crew", "cong-dong", COMMUNITY_MAIN, "cong-dong"),
     "chat.html": ("Chat tổng — Meta-mind-crew", "cong-dong", CHAT_MAIN, "chat"),
     "thong-bao.html": ("Thông báo — Meta-mind-crew", None, NOTI_MAIN, "thong-bao"),

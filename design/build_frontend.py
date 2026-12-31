@@ -298,6 +298,37 @@ def fix_register(h):
     h = h.replace('href="#auth-panel"', 'href="dang-ky.html"')
     h = h.replace('<a href="lien-he.html" class="text-light-secondary hover:underline">Điều khoản tham gia</a>',
                   '<a href="#dieu-khoan" data-terms class="text-light-secondary hover:underline">Điều khoản tham gia</a>')
+    # v12: chọn trường từ danh mục (tránh gõ khác nhau thành 2 trường) + ngành học
+    inp = ('w-full px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface '
+           'placeholder:text-light-outline font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none')
+    lab = 'font-label text-label-md text-light-on-surface'
+    i = h.find('id="reg-email"')
+    j = h.find('</div>', i) + len('</div>')
+    h = h[:j] + (
+        '\n\n                  <!-- Trường & ngành (v12) -->'
+        '\n                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">'
+        '\n                    <div class="flex flex-col gap-1.5">'
+        '\n                      <label for="reg-school" data-design-text-token="label-md" class="' + lab + '">Trường đang học</label>'
+        '\n                      <input id="reg-school" name="school" type="text" autocomplete="off" data-school-picker placeholder="Gõ tên, mã hoặc viết tắt: NEU, Bách khoa…" class="' + inp + '">'
+        '\n                    </div>'
+        '\n                    <div class="flex flex-col gap-1.5">'
+        '\n                      <label for="reg-major" data-design-text-token="label-md" class="' + lab + '">Ngành học</label>'
+        '\n                      <input id="reg-major" name="major" type="text" placeholder="Ví dụ: Khoa học máy tính" class="' + inp + '">'
+        '\n                    </div>'
+        '\n                  </div>') + h[j:]
+    # Nút Google thật (GIS) thay cho 2 nút tạm Google/GitHub
+    i = h.find('<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">', h.find('<!-- Đăng ký hình thức khác -->'))
+    if i > 0:
+        depth, k = 0, i
+        while True:
+            a = h.find('<div', k); b = h.find('</div>', k)
+            if a != -1 and a < b: depth += 1; k = a + 4
+            else:
+                depth -= 1; k = b + 6
+                if depth == 0: break
+        h = h[:i] + ('<div id="google-register" class="flex flex-col items-center gap-gutter-sm">'
+                     '<div id="google-btn" class="flex justify-center min-h-[44px]"></div>'
+                     '<p id="google-off" hidden class="font-body text-body-sm text-light-on-surface-variant text-center">Đăng ký bằng Google chưa được bật.</p></div>') + h[k:]
     return h
 
 

@@ -29,12 +29,12 @@ public final class CommunityController {
     public static void register(Router r) {
         r.get("/api/community/posts", CommunityController::list);
         r.get("/api/community/posts/{id}", CommunityController::detail);
-        r.post("/api/community/posts", CommunityController::create);
+        r.post("/api/community/posts", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "đăng bài"); return create(ctx); });
         r.put("/api/community/posts/{id}", CommunityController::update);
         r.delete("/api/community/posts/{id}", CommunityController::delete);
         r.post("/api/community/posts/{id}/like", CommunityController::like);
         r.post("/api/community/posts/{id}/save", CommunityController::save);
-        r.post("/api/community/posts/{id}/comments", CommunityController::comment);
+        r.post("/api/community/posts/{id}/comments", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "bình luận"); return comment(ctx); });
         r.delete("/api/community/comments/{id}", CommunityController::deleteComment);
         r.post("/api/community/report", CommunityController::report);
         r.get("/api/community/sidebar", CommunityController::sidebar);

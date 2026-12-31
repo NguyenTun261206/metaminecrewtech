@@ -36,6 +36,7 @@ public final class NotificationService {
         cat("JOB", "Việc làm và thực tập", "Tin tuyển dụng hợp kỹ năng, đơn ứng tuyển", 1, 0, 0, 0);
         cat("REPORT", "Báo cáo", "Báo cáo tuần của các nhóm", 1, 0, 0, 0);
         cat("AI", "Trợ lý AI", "AI gợi ý lời giải, bản tin sáng", 1, 0, 0, 0);
+        cat("NEWS", "Email chung từ ban điều phối", "Thư Admin gửi cho cả cộng đồng, nhóm hoặc người tham gia sự kiện", 1, 1, 0, 0);
         cat("SYSTEM", "Hệ thống", "Sao lưu, thông báo chung của Admin", 1, 0, 0, 0);
     }
     /** Luôn bật, không tắt được. */
@@ -43,12 +44,13 @@ public final class NotificationService {
 
     static final Map<String, String> TYPE_CAT = new HashMap<>();
     static {
+        map("NEWS", "NEWS");
         map("MENTION", "MENTION", "REPLY");
         map("COMMENT", "COMMENT", "LIKE", "SOLVED");
         map("FOLLOW", "FOLLOW", "FOLLOW_POST", "FOLLOW_PROJECT", "IDEA");
         map("JOB", "JOB", "JOB_APPLY");
         map("MOD", "MOD", "APPLICATION", "JOIN_REQUEST");
-        map("REVIEW", "GRADE", "POST_APPROVED", "POST_REVISION", "POST_HIDDEN", "PROFILE", "DOC");
+        map("REVIEW", "PROJECT", "GRADE", "POST_APPROVED", "POST_REVISION", "POST_HIDDEN", "PROFILE", "DOC");
         map("TASK", "TASK", "TASK_DUE", "GROUP", "LOAN");
         map("MSG", "DM", "MESSAGE", "MENTOR");
         map("EVENT", "EVENT", "ATTENDANCE", "POLL", "ANNOUNCE", "TICKET", "SURVEY", "STUDY");
@@ -158,8 +160,24 @@ public final class NotificationService {
         }
     }
 
+    /** Thông báo chỉ hiện trên web (email đã gửi riêng, đầy đủ hơn). */
+    public static void webOnly(long userId, String type, String title, String body, String link, Long actorId) {
+        try {
+            String cat = categoryOf(type);
+            if (!prefs(userId).path("prefs").path(cat).path(0).asBoolean(true)) return;
+            Database.update("INSERT INTO notifications(user_id, type, category, title, body, link, actor_id) VALUES (?,?,?,?,?,?,?)",
+                    userId, type, cat, cut(title, 200), body == null ? null : cut(body, 400), link, actorId);
+            LiveBus.noti(userId, Map.of("category", cat, "title", cut(title, 200)));
+        } catch (Exception ignored) { }
+    }
+
+    public static boolean wantsEmail(long userId, String type) {
+        return prefs(userId).path("prefs").path(categoryOf(type)).path(1).asBoolean(false);
+    }
+
     static void sendOne(long userId, String title, String body, String link) {
-        Map<String, Object> u = Database.queryOne("SELECT email, full_name FROM users WHERE id = ? AND status = 'ACTIVE'", userId);
+        // Chỉ gửi tới email đã xác thực (tránh gửi nhầm vào hộp thư người khác khi gõ sai email)
+        Map<String, Object> u = Database.queryOne("SELECT email, full_name FROM users WHERE id = ? AND status = 'ACTIVE' AND email_verified_at IS NOT NULL", userId);
         if (u == null || u.get("email") == null) return;
         MailService.sendAsync((String) u.get("email"), title,
                 "<p>Chào " + MailService.esc((String) u.get("fullName")) + ",</p><p><b>" + MailService.esc(title) + "</b></p>" +
@@ -280,7 +298,7 @@ public final class NotificationService {
             if (!due) continue;
             List<Map<String, Object>> items = Database.query("SELECT id, title, body, link FROM notifications WHERE user_id = ? AND email_state = 'PENDING' ORDER BY id LIMIT 40", uid);
             if (items.isEmpty()) continue;
-            Map<String, Object> u = Database.queryOne("SELECT email, full_name FROM users WHERE id = ? AND status = 'ACTIVE'", uid);
+            Map<String, Object> u = Database.queryOne("SELECT email, full_name FROM users WHERE id = ? AND status = 'ACTIVE' AND email_verified_at IS NOT NULL", uid);
             if (u != null && u.get("email") != null) {
                 StringBuilder html = new StringBuilder("<p>Chào " + MailService.esc((String) u.get("fullName")) + ", bạn có " + items.size() + " thông báo mới:</p><ul>");
                 for (var it : items) html.append("<li><b>").append(MailService.esc((String) it.get("title"))).append("</b>")

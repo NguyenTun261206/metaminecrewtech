@@ -68,7 +68,10 @@
         msg = String(msg || '').slice(0, 500);
         if (!msg || count >= 8 || sent[msg]) return;
         if (/ResizeObserver loop|Script error\.?$|extension:\/\/|chrome-extension|moz-extension/i.test(msg + ' ' + (src || ''))) return;
-        if (src && !/^https?:/.test(src)) return;
+        // Lỗi do trình duyệt trong app (Zalo, Facebook, WeChat…) tự chèn mã: không phải lỗi của web
+        if (/zaloJSV2|ZaloJavaScriptInterface|WeixinJSBridge|__gCrWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|FB_IAB|ToutiaoJSBridge/i.test(msg + ' ' + (stack || ''))) return;
+        // Chỉ ghi lỗi phát sinh từ mã của web (assets/js); mã lạ chèn vào trang thì bỏ qua
+        if (!/\/assets\/js\//.test((src || '') + ' ' + (stack || ''))) return;
         sent[msg] = 1; count++;
         var t = Auth.token && Auth.token();
         fetch(window.MMC_CONFIG.API_BASE + '/api/client-errors', { method: 'POST', keepalive: true,
@@ -177,6 +180,8 @@
       }).join('') + '</select>';
     } else if (f.type === 'image') {
       return imageField(f.name, f.label, f.value, f.purpose);
+    } else if (f.type === 'school') {
+      input = '<input id="' + id + '" name="' + f.name + '" type="text" autocomplete="off" data-school-picker value="' + esc(val) + '" class="' + INPUT_CLS + '" placeholder="' + esc(f.placeholder || 'Gõ tên, mã hoặc viết tắt: NEU, Bách khoa…') + '">';
     } else if (f.type === 'checkbox') {
       return '<label class="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface"><input id="' + id + '" name="' + f.name + '" type="checkbox" class="w-4 h-4 rounded-sm border-light-outline text-light-primary focus:ring-light-primary"' + (val ? ' checked' : '') + '> ' + esc(f.label) + '</label>';
     } else {
@@ -345,7 +350,10 @@
         '<span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">' + icon + '</span><span class="flex-1">' + label + '</span>' + (extra || '') +
         '</' + (attrs.indexOf('href=') === 0 ? 'a' : 'button') + '></li>';
     };
-    var items = item('data-acc="profile"', 'manage_accounts', 'Thông tin tài khoản') + item('data-acc="password"', 'key', 'Đổi mật khẩu') + item('data-acc="2fa"', 'shield_lock', 'Xác thực 2 lớp') +
+    var items = (u.emailVerified === false ? item('data-acc="verify"', 'mark_email_unread', 'Xác thực email', '<span class="w-2 h-2 rounded-full bg-light-primary" aria-label="chưa xác thực"></span>') : '') +
+      item('data-acc="profile"', 'manage_accounts', 'Thông tin tài khoản') + item('data-acc="password"', 'key', u.passwordRandom ? 'Đặt mật khẩu' : 'Đổi mật khẩu') + item('data-acc="2fa"', 'shield_lock', 'Xác thực 2 lớp') +
+      item('data-acc="google"', 'account_circle', u.googleLinked ? 'Tài khoản Google (đã gắn)' : 'Gắn tài khoản Google') +
+      (staff ? item('data-acc="intro"', 'badge', 'Hồ sơ trên trang Giới thiệu') : '') +
       item('href="' + (admin ? '' : prefix) + 'thong-bao.html"', 'notifications', 'Thông báo') + item('href="' + (admin ? '' : prefix) + 'lich.html"', 'calendar_month', 'Lịch chung') + item('href="' + (admin ? '' : prefix) + 'thong-bao.html#cai-dat"', 'tune', 'Cài đặt thông báo');
     items += item('href="' + (admin ? '' : prefix) + 'thong-ke.html"', 'monitoring', 'Thống kê của tôi') + item('href="' + (admin ? '' : prefix) + 'diem-thuong.html"', 'redeem', 'Điểm thưởng & đổi quà');
     if (!isStandalone()) items += item('data-install-app', 'install_mobile', 'Cài ứng dụng lên máy');
@@ -371,12 +379,12 @@
       var u = d.user;
       modal({
         title: 'Thông tin tài khoản', submitLabel: 'Lưu thay đổi',
-        description: 'Tên đăng nhập: @' + u.username + ' (không đổi được). Thông tin này hiện ở thanh tài khoản, bình luận, chat.',
+        description: 'Tên đăng nhập: @' + u.username + ' (không đổi được). Thông tin này hiện ở thanh tài khoản, bình luận, chat.' + (u.emailVerified === false ? ' Email chưa xác thực.' : '') + ' Đổi email thì cần xác thực lại.',
         fields: [
           { name: 'avatarUrl', label: 'Ảnh đại diện', type: 'image', value: u.avatarUrl || '', purpose: 'AVATAR' },
           { name: 'fullName', label: 'Họ và tên', value: u.fullName, required: true },
           { name: 'email', label: 'Email', type: 'email', value: u.email || '' },
-          { name: 'school', label: 'Trường', value: u.school || '' },
+          { name: 'school', label: 'Trường', type: 'school', value: u.school || '' },
           { name: 'major', label: 'Ngành học', value: u.major || '' }
         ],
         onSubmit: function (v) {
@@ -392,17 +400,21 @@
   }
 
   function passwordModal() {
+    var first = !!(Auth.user() && Auth.user().passwordRandom);
     modal({
-      title: 'Đổi mật khẩu', submitLabel: 'Đổi mật khẩu',
-      description: 'Ít nhất 8 ký tự, có cả chữ và số. Các thiết bị khác đang đăng nhập sẽ bị đăng xuất.',
-      fields: [
-        { name: 'currentPassword', label: 'Mật khẩu hiện tại', type: 'password', required: true },
+      title: first ? 'Đặt mật khẩu' : 'Đổi mật khẩu', submitLabel: first ? 'Đặt mật khẩu' : 'Đổi mật khẩu',
+      description: (first ? 'Tài khoản của bạn tạo bằng Google. Đặt mật khẩu để đăng nhập được cả bằng tên đăng nhập @' + Auth.user().username + '. ' : '') +
+        'Ít nhất 8 ký tự, có cả chữ và số. Các thiết bị khác đang đăng nhập sẽ bị đăng xuất.',
+      fields: (first ? [] : [{ name: 'currentPassword', label: 'Mật khẩu hiện tại', type: 'password', required: true }]).concat([
         { name: 'newPassword', label: 'Mật khẩu mới', type: 'password', required: true },
         { name: 'confirm', label: 'Nhập lại mật khẩu mới', type: 'password', required: true }
-      ],
+      ]),
       onSubmit: function (v) {
         if (v.newPassword !== v.confirm) return Promise.reject(new Error('Hai mật khẩu mới chưa khớp'));
-        return api.post('/api/auth/change-password', { currentPassword: v.currentPassword, newPassword: v.newPassword }).then(function () { toast('Đã đổi mật khẩu'); });
+        return api.post('/api/auth/change-password', { currentPassword: v.currentPassword || '', newPassword: v.newPassword }).then(function () {
+          toast(first ? 'Đã đặt mật khẩu' : 'Đã đổi mật khẩu');
+          if (first) api.get('/api/auth/me').then(function (d) { Auth.updateUser(d.user); });
+        });
       }
     });
   }
@@ -472,7 +484,7 @@
     var a = e.target.closest('[data-acc]');
     if (a) {
       document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; });
-      var k = a.getAttribute('data-acc'); if (k === 'profile') profileModal(); else if (k === '2fa') twoFactorModal(); else passwordModal();
+      var k = a.getAttribute('data-acc'); if (k === 'profile') profileModal(); else if (k === '2fa') twoFactorModal(); else if (k === 'verify') verifyEmailModal(); else if (k === 'google') googleModal(); else if (k === 'intro') introProfileModal(); else passwordModal();
       return;
     }
     if (!e.target.closest('[data-acc-panel]')) document.querySelectorAll('[data-acc-panel]').forEach(function (p) { p.hidden = true; });
@@ -1111,13 +1123,223 @@
     });
   }
 
+
+  // ---------------- Chọn trường từ danh mục (gõ khác dấu, viết tắt, mã trường đều ra đúng một trường) ----------------
+  var schoolCache = {};
+  function schoolSearch(q) {
+    var k = q.trim().toLowerCase();
+    if (schoolCache[k]) return Promise.resolve(schoolCache[k]);
+    return api.get('/api/schools?limit=8&q=' + encodeURIComponent(q), { auth: false }).then(function (d) { schoolCache[k] = d.items; return d.items; });
+  }
+  var KIND_LABEL = { DH: 'Đại học', HV: 'Học viện', CD: 'Cao đẳng', KHAC: '' };
+  function attachSchoolPicker(input) {
+    if (input.__school) return;
+    input.__school = true;
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    var listId = 'sp-' + Math.random().toString(36).slice(2, 8);
+    input.setAttribute('aria-controls', listId);
+    var box = document.createElement('ul');
+    box.id = listId; box.setAttribute('role', 'listbox'); box.hidden = true;
+    box.className = 'fixed z-[1000] max-h-72 overflow-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg py-1';
+    document.body.appendChild(box);
+    var hint = document.createElement('p');
+    hint.className = 'font-body text-body-sm text-light-on-surface-variant';
+    hint.hidden = true;
+    input.insertAdjacentElement('afterend', hint);
+    var items = [], active = -1, timer = null, chosen = input.value.trim();
+    function place() {
+      var r = input.getBoundingClientRect();
+      box.style.left = r.left + 'px'; box.style.top = (r.bottom + 4) + 'px'; box.style.width = Math.max(r.width, 260) + 'px';
+    }
+    function close() { box.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; }
+    function render() {
+      if (!items.length) { box.innerHTML = '<li class="px-gutter-md py-2 font-body text-body-sm text-light-on-surface-variant">Không thấy trường phù hợp. Gõ tên đầy đủ, Admin sẽ thêm vào danh mục.</li>'; }
+      else box.innerHTML = items.map(function (s, i) {
+        var meta = [KIND_LABEL[s.kind], s.province, s.code, s.shortNames].filter(Boolean).join(' · ');
+        return '<li role="option" id="' + listId + '-' + i + '" data-i="' + i + '" aria-selected="' + (i === active) + '" class="px-gutter-md py-2 cursor-pointer ' + (i === active ? 'bg-light-surface-container-high' : 'hover:bg-light-surface-container-low') + '">' +
+          '<span class="block font-label text-label-md text-light-on-surface" data-no-i18n>' + esc(s.name) + '</span><span class="block font-label text-label-sm text-light-on-surface-variant">' + esc(meta) + '</span></li>';
+      }).join('');
+      if (active >= 0) input.setAttribute('aria-activedescendant', listId + '-' + active); else input.removeAttribute('aria-activedescendant');
+      place(); box.hidden = false; input.setAttribute('aria-expanded', 'true');
+    }
+    function pick(s) {
+      input.value = s.name; chosen = s.name; close();
+      hint.hidden = true;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function query() {
+      var q = input.value.trim();
+      if (q.length < 2) { close(); return; }
+      schoolSearch(q).then(function (list) { if (input.value.trim() !== q) return; items = list; active = list.length ? 0 : -1; if (document.activeElement === input) render(); }).catch(function () {});
+    }
+    input.addEventListener('input', function () { chosen = ''; clearTimeout(timer); timer = setTimeout(query, 160); });
+    input.addEventListener('focus', function () { if (input.value.trim().length >= 2 && !chosen) query(); });
+    input.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(items.length - 1, active + 1); render(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); render(); }
+      else if (e.key === 'Enter' && active >= 0 && items[active]) { e.preventDefault(); e.stopPropagation(); pick(items[active]); }
+      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    });
+    box.addEventListener('mousedown', function (e) {
+      var li = e.target.closest('[data-i]');
+      if (li) { e.preventDefault(); pick(items[+li.getAttribute('data-i')]); }
+    });
+    input.addEventListener('blur', function () {
+      setTimeout(close, 150);
+      var v = input.value.trim();
+      if (!v || v === chosen) return;
+      // Gõ tay không bấm gợi ý: hỏi máy chủ tên chuẩn
+      api.get('/api/schools/resolve?name=' + encodeURIComponent(v), { auth: false }).then(function (r) {
+        if (input.value.trim() !== v) return;
+        if (r.match && !r.pending) {
+          if (r.match !== v) { input.value = r.match; hint.innerHTML = 'Đã đổi thành tên chuẩn: <b data-no-i18n>' + esc(r.match) + '</b>'; hint.hidden = false; }
+          chosen = r.match; return;
+        }
+        var sug = r.suggestions || [];
+        hint.innerHTML = 'Trường này chưa có trong danh sách' + (sug.length ? '. Có phải bạn muốn: ' + sug.map(function (s, i) { return '<button type="button" data-sug="' + i + '" class="underline text-light-secondary" data-no-i18n>' + esc(s.name) + '</button>'; }).join(', ') + '?' : '') +
+          ' Nếu không, tên bạn gõ sẽ được gửi Admin duyệt.';
+        hint.hidden = false;
+        hint.querySelectorAll('[data-sug]').forEach(function (b) { b.addEventListener('click', function () { pick(sug[+b.getAttribute('data-sug')]); }); });
+      }).catch(function () {});
+    });
+    window.addEventListener('scroll', function () { if (!box.hidden) place(); }, true);
+    window.addEventListener('resize', function () { if (!box.hidden) place(); });
+    // Ô nằm trong hộp thoại: hộp thoại đóng thì bỏ danh sách
+    new MutationObserver(function () { if (!document.body.contains(input)) { box.remove(); } }).observe(document.body, { childList: true });
+  }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'INPUT' && (t.hasAttribute('data-school-picker') || t.name === 'school' || t.name === 'nomineeSchool')) attachSchoolPicker(t);
+  });
+
+  // ---------------- Xác thực email ----------------
+  function publicConfig() { return api.cached('/api/public/config', 120000, { auth: false }); }
+  function verifyEmailModal() {
+    var u = Auth.user();
+    if (!u) return;
+    publicConfig().then(function (cfg) {
+      if (!cfg.mailEnabled) { toast('Web chưa bật gửi email nên chưa xác thực được. Bạn vẫn dùng web bình thường.'); return; }
+      modal({
+        title: 'Xác thực email', submitLabel: 'Xác nhận',
+        description: 'Bấm "Gửi mã" để nhận mã 6 số tới ' + (u.email || 'email của bạn') + '. Sai email? Sửa ở Thông tin tài khoản trước.',
+        fields: [{ name: 'code', label: 'Mã 6 số', placeholder: '123456', required: true }],
+        html: '<div class="flex items-center gap-gutter-sm"><button type="button" data-send-code class="' + BTN_SECONDARY + '">Gửi mã</button><span data-send-msg class="font-body text-body-sm text-light-on-surface-variant"></span></div>',
+        onSubmit: function (v) {
+          return api.post('/api/auth/verify-email', { code: v.code.replace(/\s/g, '') }).then(function (r) {
+            toast(r.message);
+            return api.get('/api/auth/me').then(function (d) { Auth.updateUser(d.user); refreshAccountUi(d.user); var b = document.getElementById('mmc-verify-bar'); if (b) b.remove(); });
+          });
+        }
+      });
+      var btn = document.querySelector('[data-send-code]'), msg = document.querySelector('[data-send-msg]');
+      var inp = document.getElementById('mf-code'); if (inp) { inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('autocomplete', 'one-time-code'); inp.maxLength = 6; }
+      if (btn) btn.addEventListener('click', function () {
+        btn.disabled = true;
+        api.post('/api/auth/verify-email/send', {}).then(function (r) { msg.textContent = r.message; setTimeout(function () { btn.disabled = false; btn.textContent = 'Gửi lại mã'; }, 60000); },
+          function (e) { msg.textContent = e.message; btn.disabled = false; });
+      });
+    });
+  }
+  function verifyBanner() {
+    var u = Auth.user();
+    if (!u || u.emailVerified !== false || document.getElementById('mmc-verify-bar')) return;
+    try { if (sessionStorage.getItem('mmc_verify_hide')) return; } catch (e) { /* bỏ qua */ }
+    publicConfig().then(function (cfg) {
+      if (!cfg.mailEnabled || document.getElementById('mmc-verify-bar')) return;
+      var bar = document.createElement('div');
+      bar.id = 'mmc-verify-bar';
+      bar.className = 'relative px-gutter-md py-gutter-sm pr-10 bg-light-secondary-container text-light-on-secondary-container font-label text-label-md text-center border-b border-light-outline-variant';
+      bar.innerHTML = 'Email của bạn chưa được xác thực' + (cfg.emailVerifyRequired ? ', cần xác thực trước khi đăng bài, chat hay đăng ký sự kiện' : '') +
+        '. <button type="button" data-verify-now class="underline font-semibold">Xác thực ngay</button>' +
+        '<button type="button" data-verify-hide class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:opacity-70" aria-label="Ẩn"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button>';
+      bar.querySelector('[data-verify-now]').addEventListener('click', verifyEmailModal);
+      bar.querySelector('[data-verify-hide]').addEventListener('click', function () { bar.remove(); try { sessionStorage.setItem('mmc_verify_hide', '1'); } catch (e) { /* bỏ qua */ } });
+      document.body.insertBefore(bar, document.body.firstChild);
+    }).catch(function () {});
+  }
+  document.addEventListener('mmc:need-verify', function () { if (!document.querySelector('.mmc-overlay')) verifyEmailModal(); });
+
+  // ---------------- Leader/Admin tự sửa hồ sơ trên trang Giới thiệu (hiện ngay, không chờ duyệt) ----------------
+  function introProfileModal() {
+    api.get('/api/me/overview').then(function (ov) {
+      var u = Auth.user() || {}, p = ov.profile, r = ov.request;
+      var src = r && r.status === 'PENDING' ? r.data : p || { fullName: u.fullName, school: u.school, major: u.major, avatarUrl: u.avatarUrl, position: u.role === 'LEADER' ? 'Leader' : '' };
+      var list = function (x) { return Array.isArray(x) ? x.join('\n') : (x || ''); };
+      var base = /\/admin\//.test(location.pathname) ? '../' : '';
+      modal({
+        title: 'Hồ sơ trên trang Giới thiệu', submitLabel: 'Lưu & hiện ngay', wide: true,
+        description: 'Bạn là ' + (u.role === 'ADMIN' ? 'Admin' : 'Leader') + ' nên hồ sơ hiện ngay ở trang Giới thiệu, không cần chờ duyệt.' + (p && p.slug ? '' : ' Bạn chưa có hồ sơ, lưu lần đầu là tạo.'),
+        html: p && p.slug ? '<a href="' + base + 'thanh-vien/' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener" class="font-label text-label-md text-light-secondary hover:underline">Xem hồ sơ đang hiện ↗</a>' : '',
+        fields: [
+          { name: 'avatarUrl', label: 'Ảnh chân dung', type: 'image', value: src.avatarUrl || '', purpose: 'PROFILE' },
+          { name: 'fullName', label: 'Họ tên hiển thị', required: true, value: src.fullName || '' },
+          { name: 'position', label: 'Vai trò trong cộng đồng', value: src.position || '', placeholder: 'vd: Leader nhóm Dữ liệu' },
+          { name: 'school', label: 'Trường', type: 'school', value: src.school || '' },
+          { name: 'major', label: 'Chuyên ngành', value: src.major || '' },
+          { name: 'yearLabel', label: 'Năm học', value: src.yearLabel || '', placeholder: 'vd: Năm 3' },
+          { name: 'field', label: 'Lĩnh vực', value: src.field || '', placeholder: 'vd: Công nghệ & Hệ thống' },
+          { name: 'email', label: 'Email liên hệ công khai', type: 'email', value: src.email || '' },
+          { name: 'contactExtra', label: 'Liên hệ khác (web, Facebook…)', value: src.contactExtra || '' },
+          { name: 'shortBio', label: 'Giới thiệu ngắn', type: 'textarea', rows: 2, value: src.shortBio || '' },
+          { name: 'experiences', label: 'Kinh nghiệm (mỗi dòng một ý)', type: 'textarea', rows: 4, value: list(src.experiences) },
+          { name: 'achievements', label: 'Thành tích (mỗi dòng một ý)', type: 'textarea', rows: 3, value: list(src.achievements) },
+          { name: 'certificates', label: 'Chứng chỉ (mỗi dòng một ý)', type: 'textarea', rows: 3, value: list(src.certificates) }
+        ],
+        onSubmit: function (v) { return api.post('/api/me/profile-request', v).then(function (res) { toast(res.message); }); }
+      });
+    }, function (e) { toast(e.message, 'error'); });
+  }
+
+  // ---------------- Gắn / gỡ tài khoản Google ----------------
+  function loadGis() {
+    if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = res; s.onerror = function () { rej(new Error('Không tải được nút Google (mạng chặn accounts.google.com?)')); };
+      document.head.appendChild(s);
+    });
+  }
+  function googleModal() {
+    var u = Auth.user();
+    if (!u) return;
+    publicConfig().then(function (cfg) {
+      if (!cfg.googleClientId) { toast('Đăng nhập Google chưa được bật (Admin cần đặt GOOGLE_CLIENT_ID).'); return; }
+      if (u.googleLinked) {
+        modal({ title: 'Tài khoản Google', submitLabel: 'Gỡ Google', cancelLabel: 'Đóng',
+          description: 'Tài khoản @' + u.username + ' đang gắn với một tài khoản Google, bạn đăng nhập được bằng nút "Đăng nhập với Google".' + (u.passwordRandom ? ' Bạn chưa đặt mật khẩu: hãy "Đặt mật khẩu" trước khi gỡ Google.' : ''),
+          onSubmit: function () { return api.post('/api/auth/google/unlink', {}).then(function (r) { toast(r.message); return api.get('/api/auth/me').then(function (d) { Auth.updateUser(d.user); refreshAccountUi(d.user); }); }); } });
+        return;
+      }
+      modal({ title: 'Gắn tài khoản Google', cancelLabel: 'Đóng',
+        description: 'Sau khi gắn, bạn đăng nhập bằng một chạm với Google. Email Google trùng email tài khoản thì email được xác thực luôn.',
+        html: '<div id="google-link-btn" class="flex justify-center min-h-[44px]"></div><p data-g-msg class="font-body text-body-sm text-light-on-surface-variant text-center"></p>' });
+      loadGis().then(function () {
+        google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: function (resp) {
+          var msg = document.querySelector('[data-g-msg]');
+          api.post('/api/auth/google/link', { credential: resp.credential }).then(function (r) {
+            toast(r.message);
+            var ov = document.querySelector('.mmc-overlay [data-close]'); if (ov) ov.click();
+            return api.get('/api/auth/me').then(function (d) { Auth.updateUser(d.user); refreshAccountUi(d.user); });
+          }, function (e) { if (msg) msg.textContent = e.message; });
+        } });
+        var el = document.getElementById('google-link-btn');
+        if (el) google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'continue_with', locale: 'vi', width: 280 });
+      }, function (e) { var msg = document.querySelector('[data-g-msg]'); if (msg) msg.textContent = e.message; });
+    });
+  }
+
   MMC.ui = {
     uploadImage: uploadImage, imageField: imageField, bindImageFields: bindImageFields,
     esc: esc, safeUrl: safeUrl, fmtDate: fmtDate, fmtTime: fmtTime, fmtNumber: fmtNumber, fmtRelative: fmtRelative,
     initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
     INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, attachMention: attachMention,
-    loadQrLib: loadQrLib, mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, twoFactorModal: twoFactorModal, bellHtml: bellHtml, openSearch: openSearch, setTheme: setTheme, noti: { itemHtml: notiItemHtml, markRead: markRead, setCount: setBellCount, catLabel: NOTI_CAT_LABEL, ding: ding },
+    loadQrLib: loadQrLib, loadGis: loadGis, verifyEmailModal: verifyEmailModal, introProfileModal: introProfileModal, googleModal: googleModal, attachSchoolPicker: attachSchoolPicker, mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, twoFactorModal: twoFactorModal, bellHtml: bellHtml, openSearch: openSearch, setTheme: setTheme, noti: { itemHtml: notiItemHtml, markRead: markRead, setCount: setBellCount, catLabel: NOTI_CAT_LABEL, ding: ding },
     initialsHtml: function (name, cls) {
       return '<span class="' + esc(cls) + ' inline-flex items-center justify-center bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" aria-label="' + esc(name) + '">' + esc(initials(name)) + '</span>';
     },
@@ -1140,4 +1362,5 @@
   document.querySelectorAll('[data-staff-only]').forEach(function (el) { el.hidden = !MMC.Auth.isStaff(); });
   trackVisit();
   maintenanceBanner();
+  verifyBanner();
 })();

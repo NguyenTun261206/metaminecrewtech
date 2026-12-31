@@ -33,7 +33,7 @@ public final class GrowthController {
         r.get("/api/admin/tickets/{code}", GrowthController::ticketInfo);
         r.post("/api/admin/tickets/checkin", GrowthController::checkIn);
         r.get("/api/ideas", GrowthController::ideas);
-        r.post("/api/ideas", GrowthController::createIdea);
+        r.post("/api/ideas", ctx -> { vn.metamindcrew.service.EmailVerifyService.require(ctx.requireUser(), "gửi ý tưởng"); return createIdea(ctx); });
         r.post("/api/ideas/{id}/vote", GrowthController::vote);
         r.delete("/api/ideas/{id}", GrowthController::deleteIdea);
         r.post("/api/admin/ideas/{id}/status", GrowthController::ideaStatus);

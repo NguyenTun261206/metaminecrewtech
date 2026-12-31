@@ -48,6 +48,7 @@
           (k.lastUsedAt ? ' • dùng ' + esc(ui.fmtRelative(k.lastUsedAt)) : ' • chưa dùng') + (k.readable ? '' : ' • <b class="text-light-primary">không giải mã được (APP_SECRET đã đổi?) – hãy nhập lại</b>') + '</span>' +
           (k.lastError ? '<span class="font-body text-body-sm text-light-primary">Lỗi gần nhất (' + esc(ui.fmtRelative(k.lastErrorAt)) + '): ' + esc(k.lastError) + '</span>' : '') +
           '<div class="flex flex-wrap gap-1 pt-1"><button type="button" data-key-act="test" data-key="' + k.id + '" class="' + A.BTN_SM + '">Thử khóa</button>' +
+          '<button type="button" data-key-act="models" data-key="' + k.id + '" class="' + A.BTN_SM + '">Chọn mô hình</button>' +
           '<button type="button" data-key-act="toggle" data-key="' + k.id + '" class="' + A.BTN_SM + '">' + (k.enabled ? 'Tắt' : 'Bật') + '</button>' +
           '<button type="button" data-key-act="edit" data-key="' + k.id + '" class="' + A.BTN_SM + '">Sửa</button>' +
           '<button type="button" data-key-act="delete" data-key="' + k.id + '" class="' + A.BTN_SM_DANGER + '">Xóa</button></div></li>';
@@ -59,12 +60,12 @@
     var opts = Object.keys(providers).map(function (k) { return { value: k, label: providers[k] }; });
     ui.modal({
       title: 'Thêm khóa API', submitLabel: 'Thêm & thử khóa',
-      description: 'Khóa được mã hóa trước khi lưu. Gemini (AIza…), Groq (gsk_…), OpenAI (sk-…) được nhận ra tự động.',
+      description: 'Khóa được mã hóa trước khi lưu. Tự nhận ra Gemini (AIza…), Groq (gsk_…), Claude (sk-ant-…), OpenRouter (sk-or-…), xAI (xai-…), OpenAI (sk-…). Khóa DeepSeek, Mistral hãy chọn đúng nhà cung cấp. Để trống mô hình: máy chủ dùng mô hình mặc định và tự chuyển sang mô hình còn hoạt động nếu nhà cung cấp ngừng mô hình cũ.',
       fields: [
         { name: 'apiKey', label: 'Khóa API', type: 'password', required: true },
         { name: 'provider', label: 'Nhà cung cấp', type: 'select', options: [{ value: 'AUTO', label: 'Tự nhận ra' }].concat(opts), value: 'AUTO' },
         { name: 'label', label: 'Tên gợi nhớ', placeholder: 'vd: Gemini tài khoản nhóm' },
-        { name: 'model', label: 'Mô hình (để trống = mặc định)', placeholder: 'vd: gemini-2.5-flash' },
+        { name: 'model', label: 'Mô hình (để trống = mặc định)', placeholder: 'vd: gemini-3.8-flash' },
         { name: 'baseUrl', label: 'Địa chỉ API (chỉ cho "Dịch vụ khác")', placeholder: 'https://…/v1' },
         { name: 'priority', label: 'Thứ tự ưu tiên (số nhỏ dùng trước)', type: 'number', min: 0, max: 999, value: 10 }
       ],
@@ -84,6 +85,15 @@
     var id = b.getAttribute('data-key'), act = b.getAttribute('data-key-act');
     var k = keys.filter(function (x) { return String(x.id) === id; })[0];
     var reload = function () { loadKeys(); loadStatus(); };
+    if (act === 'models') return A.action(b, api.get('/api/admin/ai/keys/' + id + '/models')).then(function (r) {
+      ui.modal({
+        title: 'Chọn mô hình cho ' + (k.label || k.providerLabel), submitLabel: 'Dùng mô hình này',
+        description: 'Danh sách lấy trực tiếp từ nhà cung cấp, xếp theo mức phù hợp (nhanh, rẻ, dùng cho văn bản). Gợi ý: ' + r.suggested + '. Chọn "Tự động" để máy chủ tự chọn và tự chuyển khi mô hình bị ngừng.',
+        fields: [{ name: 'model', label: 'Mô hình', type: 'select', value: k.model || '',
+          options: [{ value: '', label: 'Tự động (khuyên dùng)' }].concat(r.models.map(function (m) { return { value: m, label: m }; })) }],
+        onSubmit: function (v) { return api.put('/api/admin/ai/keys/' + id, { model: v.model || '' }).then(function () { ui.toast('Đã đổi mô hình. Bấm "Thử khóa" để kiểm tra.'); reload(); }); }
+      });
+    });
     if (act === 'test') A.action(b, api.post('/api/admin/ai/keys/' + id + '/test')).then(function (r) { ui.toast(r.message, r.ok ? undefined : 'error'); reload(); });
     else if (act === 'toggle') A.action(b, api.put('/api/admin/ai/keys/' + id, { enabled: !k.enabled }), k.enabled ? 'Đã tắt khóa' : 'Đã bật khóa').then(reload);
     else if (act === 'delete') ui.confirm('Xóa khóa ' + k.keyHint + '?', 'Khóa bị xóa khỏi hệ thống, không khôi phục được.', 'Xóa khóa').then(function (ok) { if (ok) A.action(b, api.del('/api/admin/ai/keys/' + id), 'Đã xóa khóa').then(reload); });

@@ -264,6 +264,22 @@ Thứ tự dựng giao diện: `python3 design/build_frontend.py` → build Tail
 
 Kiểm tra: `python3 tests/api_v11.py`.
 
+## 7f. Nâng cấp v12
+
+| Chức năng | Ở đâu | Ghi chú |
+|---|---|---|
+| Danh mục trường (≈540 trường ĐH, học viện, CĐ) | Ô "Trường" ở mọi biểu mẫu; Admin › Danh mục trường | Trigger CSDL `mmc_school_canon` đưa mọi cách gõ (khác dấu, ĐH/CĐ, mã BKA, viết tắt HUST) về một tên; tên lạ vào "Chờ duyệt" để gộp |
+| Xác thực email | Đăng ký tự gửi mã 6 số + liên kết `xac-thuc-email.html` | Chỉ bắt buộc khi đã đặt `RESEND_API_KEY` và bật "Bắt buộc xác thực email"; tài khoản có sẵn được coi là đã xác thực |
+| Gửi email thành viên | Admin › Gửi email thành viên | Tất cả / thành viên / Leader / một nhóm / người đăng ký sự kiện / một người; AI soạn giúp; chỉ gửi email đã xác thực |
+| Google | Nút Google ở Đăng nhập và Đăng ký; menu tài khoản › Gắn tài khoản Google | Tài khoản Google mới: email đã xác thực, lấy ảnh đại diện, mời bổ sung trường/ngành; đặt mật khẩu không cần mật khẩu cũ |
+| AI nhiều nhà cung cấp | Admin › Quản lý AI | Gemini (mặc định `gemini-3.8-flash`), Claude, OpenAI, Groq, OpenRouter, DeepSeek, Mistral, xAI, dịch vụ chuẩn OpenAI; mô hình bị ngừng thì tự hỏi `/models` và chuyển; nút "Chọn mô hình" |
+
+| Thành viên tự đăng dự án | Tài khoản của tôi › Dự án của tôi; nút "Đăng dự án của bạn" ở trang Dự án | Chờ Admin/Leader duyệt (quyền `PROJECT_REVIEW`, ở Admin › Quản lý dự án); người đăng là trưởng dự án, tự quản lý bảng việc và nhận người tham gia; sửa dự án đã đăng thành bản nháp chờ duyệt |
+
+| Leader tự lên trang Giới thiệu | Menu tài khoản › Hồ sơ trên trang Giới thiệu (cả trong trang quản trị) | Được phân quyền Leader là tự có hồ sơ cơ bản (trigger `mmc_leader_profile`), Leader/Admin sửa là hiện ngay; hạ quyền thì ẩn; công tắc "Leader tự đăng hồ sơ Giới thiệu" |
+
+Kiểm tra: `python3 tests/api_v12.py` (cần máy chủ chạy với email giả lập, xem đầu file), `python3 tests/api_v12b.py`.
+
 ## 8. Sửa giao diện
 
 - Sửa trực tiếp các file `.html` trong `frontend/`. Nếu thêm class Tailwind mới, build lại CSS:

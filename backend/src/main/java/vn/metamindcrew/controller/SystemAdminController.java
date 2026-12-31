@@ -89,6 +89,15 @@ public final class SystemAdminController {
         r.post("/api/admin/ai/keys", SystemAdminController::addKey);
         r.put("/api/admin/ai/keys/{id}", SystemAdminController::updateKey);
         r.delete("/api/admin/ai/keys/{id}", SystemAdminController::deleteKey);
+        r.get("/api/admin/ai/keys/{id}/models", ctx -> {
+            ctx.requirePermission("AI_CONFIG");
+            long id = ctx.idParam();
+            var k = AiKeyService.active().stream().filter(x -> Long.valueOf(id).equals(x.id())).findFirst()
+                    .orElseThrow(() -> ApiException.badRequest("Khóa này đang tắt hoặc không giải mã được"));
+            List<String> models = AiService.ranked(k);
+            if (models.isEmpty()) throw new ApiException(502, "Không lấy được danh sách mô hình từ " + AiKeyService.LABEL.get(k.provider()) + " (khóa sai, hết hạn hoặc nhà cung cấp không hỗ trợ /models)");
+            return Map.of("models", models.subList(0, Math.min(40, models.size())), "suggested", models.get(0));
+        });
         r.post("/api/admin/ai/keys/{id}/test", ctx -> {
             ctx.requirePermission("AI_CONFIG");
             List<Map<String, Object>> res = AiService.test(ctx.idParam());

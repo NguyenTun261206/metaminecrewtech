@@ -41,6 +41,8 @@ public class Main {
         vn.metamindcrew.controller.OrgController.register(router);
         vn.metamindcrew.controller.SocialController.register(router);
         vn.metamindcrew.controller.SmartController.register(router);
+        vn.metamindcrew.controller.SchoolController.register(router);
+        vn.metamindcrew.controller.ProjectController.register(router);
         vn.metamindcrew.controller.TwoFactorController.register(router);
         AuthController.register(router);
         DashboardController.register(router);
@@ -62,6 +64,11 @@ public class Main {
         vn.metamindcrew.service.NotificationService.startScheduler(cfg.timezone);
         vn.metamindcrew.controller.MediaController.recropOldAvatars();
         vn.metamindcrew.service.TelegramService.startPolling();
+        vn.metamindcrew.controller.OpsController.cleanInAppErrors();
+        vn.metamindcrew.service.AiKeyService.migrateRetiredModels();
+        vn.metamindcrew.service.EmailVerifyService.backfill();
+        vn.metamindcrew.service.SchoolService.seed();
+        vn.metamindcrew.controller.MemberController.backfillLeaderProfiles();
     }
 
     /** Sao lưu tự động lúc 02:00 mỗi ngày (giờ Việt Nam). */

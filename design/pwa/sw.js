@@ -2,7 +2,7 @@
 var V = '__VERSION__';
 var STATIC = 'mmc-static-' + V, PAGES = 'mmc-pages-' + V, DATA = 'mmc-data-v1', FONTS = 'mmc-fonts-v1';
 var PRECACHE = ['/offline.html', '/assets/img/logo-mmc-96.webp', '/assets/img/icon-192.png', '/manifest.webmanifest'];
-var PRIVATE = /\/(admin\/|tai-khoan\.html|chat\.html|thong-bao\.html|cv\.html|thong-ke\.html|diem-thuong\.html)/;
+var PRIVATE = /\/(admin\/|tai-khoan\.html|xac-thuc-email\.html|quen-mat-khau\.html|chat\.html|thong-bao\.html|cv\.html|thong-ke\.html|diem-thuong\.html)/;
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(STATIC).then(function (c) { return c.addAll(PRECACHE); }).then(function () { return self.skipWaiting(); }));

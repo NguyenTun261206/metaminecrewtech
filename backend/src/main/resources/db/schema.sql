@@ -1208,3 +1208,175 @@ CREATE TABLE IF NOT EXISTS reward_redemptions (
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_reward_redemptions_user ON reward_redemptions(user_id);
+
+-- =====================================================================
+--  NÂNG CẤP v12: danh mục trường, xác thực email, Google nâng cấp
+-- =====================================================================
+
+-- Khóa so khớp tên trường: bỏ dấu, bỏ ký tự đặc biệt, viết tắt quen dùng → dạng đầy đủ.
+-- "ĐH Bách khoa - HN", "đại học bách khoa hà nội", "Trường Đại Học Bách Khoa Hà Nội" → cùng một khóa.
+CREATE OR REPLACE FUNCTION mmc_school_key(t text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT btrim(regexp_replace(
+    regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
+      ' ' || regexp_replace(mmc_norm(t), '[^a-z0-9]+', ' ', 'g') || ' ',
+      ' truong ', ' ', 'g'),
+      ' (dh|dai hoc) ?qg ', ' dai hoc quoc gia ', 'g'),
+      ' dhqg ', ' dai hoc quoc gia ', 'g'),
+      ' dh ', ' dai hoc ', 'g'),
+      ' cd ', ' cao dang ', 'g'),
+      ' hv ', ' hoc vien ', 'g'),
+      ' (tp )?(hcm|tphcm|tp hcm|ho chi minh|thanh pho ho chi minh|sai gon) ', ' tphcm ', 'g'),
+      ' (tp )?(ha noi|hn) ', ' ha noi ', 'g'),
+      ' (va|and|&) ', ' ', 'g'),
+    '\s+', ' ', 'g'))
+$$;
+
+CREATE TABLE IF NOT EXISTS schools (
+    id              BIGSERIAL PRIMARY KEY,
+    code            VARCHAR(16),                         -- mã tuyển sinh (BKA, KHA…)
+    name            VARCHAR(160) NOT NULL,
+    short_names     VARCHAR(200),                        -- viết tắt, cách nhau dấu cách: "HUST BKHN"
+    province        VARCHAR(60),
+    kind            VARCHAR(8)   NOT NULL DEFAULT 'DH',  -- DH | CD | HV | KHAC
+    status          VARCHAR(10)  NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'PENDING', 'HIDDEN')),
+    name_key        TEXT         NOT NULL DEFAULT '',
+    alias_keys      TEXT[]       NOT NULL DEFAULT '{}',   -- viết tắt KHÔNG trùng với trường khác
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_schools_name_key ON schools(name_key);
+CREATE INDEX IF NOT EXISTS idx_schools_alias ON schools USING GIN (alias_keys);
+CREATE INDEX IF NOT EXISTS idx_schools_status ON schools(status);
+
+CREATE OR REPLACE FUNCTION mmc_school_keys() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.name := btrim(regexp_replace(NEW.name, '\s+', ' ', 'g'));
+  NEW.name_key := mmc_school_key(NEW.name);
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS trg_schools_keys ON schools;
+CREATE TRIGGER trg_schools_keys BEFORE INSERT OR UPDATE OF name ON schools FOR EACH ROW EXECUTE FUNCTION mmc_school_keys();
+
+-- Đưa tên trường người dùng nhập về đúng tên trong danh mục; tên lạ thì ghi thêm vào danh mục ở trạng thái CHỜ DUYỆT
+-- (lần sau ai gõ khác dấu/viết tắt kiểu khác vẫn khớp về cùng một tên, Admin gộp hoặc duyệt sau).
+CREATE OR REPLACE FUNCTION mmc_school_find(t text) RETURNS text LANGUAGE plpgsql STABLE AS $$
+DECLARE k text; hit text; up text;
+BEGIN
+  IF t IS NULL OR btrim(t) = '' THEN RETURN NULL; END IF;
+  k := mmc_school_key(t);
+  IF k = '' THEN RETURN NULL; END IF;
+  SELECT name INTO hit FROM schools WHERE name_key = k AND status <> 'HIDDEN' LIMIT 1;
+  IF hit IS NOT NULL THEN RETURN hit; END IF;
+  up := upper(replace(k, ' ', ''));
+  SELECT name INTO hit FROM schools WHERE status = 'ACTIVE' AND (alias_keys @> ARRAY[lower(up)] OR upper(code) = up)
+     ORDER BY (upper(code) = up) DESC LIMIT 1;
+  RETURN hit;
+END $$;
+
+-- Đưa tên trường người dùng nhập về đúng tên trong danh mục; tên lạ thì ghi thêm vào danh mục ở trạng thái CHỜ DUYỆT
+-- (lần sau ai gõ khác dấu/viết tắt kiểu khác vẫn khớp về cùng một tên; Admin duyệt hoặc gộp sau).
+CREATE OR REPLACE FUNCTION mmc_school_canon(t text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE k text; raw text; hit text;
+BEGIN
+  IF t IS NULL OR btrim(t) = '' THEN RETURN NULL; END IF;
+  raw := left(btrim(regexp_replace(t, '\s+', ' ', 'g')), 160);
+  hit := mmc_school_find(raw);
+  IF hit IS NOT NULL THEN RETURN hit; END IF;
+  k := mmc_school_key(raw);
+  IF k = '' OR length(k) < 3 THEN RETURN raw; END IF;
+  INSERT INTO schools(name, status, kind) VALUES (raw, 'PENDING',
+     CASE WHEN k LIKE '%cao dang%' THEN 'CD' WHEN k LIKE '%hoc vien%' THEN 'HV' WHEN k LIKE '%dai hoc%' THEN 'DH' ELSE 'KHAC' END)
+     ON CONFLICT (name_key) DO NOTHING;
+  SELECT name INTO hit FROM schools WHERE name_key = k LIMIT 1;
+  RETURN coalesce(hit, raw);
+END $$;
+
+CREATE OR REPLACE FUNCTION mmc_school_fix() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'leader_nominations' THEN NEW.nominee_school := mmc_school_canon(NEW.nominee_school);
+  ELSE NEW.school := mmc_school_canon(NEW.school); END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS trg_school_users ON users;
+CREATE TRIGGER trg_school_users BEFORE INSERT OR UPDATE OF school ON users FOR EACH ROW EXECUTE FUNCTION mmc_school_fix();
+DROP TRIGGER IF EXISTS trg_school_members ON members;
+CREATE TRIGGER trg_school_members BEFORE INSERT OR UPDATE OF school ON members FOR EACH ROW EXECUTE FUNCTION mmc_school_fix();
+DROP TRIGGER IF EXISTS trg_school_candidates ON candidates;
+CREATE TRIGGER trg_school_candidates BEFORE INSERT OR UPDATE OF school ON candidates FOR EACH ROW EXECUTE FUNCTION mmc_school_fix();
+DROP TRIGGER IF EXISTS trg_school_regs ON event_registrations;
+CREATE TRIGGER trg_school_regs BEFORE INSERT OR UPDATE OF school ON event_registrations FOR EACH ROW EXECUTE FUNCTION mmc_school_fix();
+DROP TRIGGER IF EXISTS trg_school_apps ON applications;
+CREATE TRIGGER trg_school_apps BEFORE INSERT OR UPDATE OF school ON applications FOR EACH ROW EXECUTE FUNCTION mmc_school_fix();
+DROP TRIGGER IF EXISTS trg_school_nom ON leader_nominations;
+CREATE TRIGGER trg_school_nom BEFORE INSERT OR UPDATE OF nominee_school ON leader_nominations FOR EACH ROW EXECUTE FUNCTION mmc_school_fix();
+
+-- Xác thực email
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_random BOOLEAN NOT NULL DEFAULT FALSE;   -- tài khoản tạo bằng Google, chưa tự đặt mật khẩu
+CREATE TABLE IF NOT EXISTS email_verifications (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email           VARCHAR(160) NOT NULL,
+    code_hash       VARCHAR(64) NOT NULL,
+    token_hash      VARCHAR(64) NOT NULL,
+    attempts        INT NOT NULL DEFAULT 0,
+    expires_at      TIMESTAMPTZ NOT NULL,
+    used_at         TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_email_verif_user ON email_verifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_verif_token ON email_verifications(token_hash);
+
+-- Email Admin gửi cho thành viên (lưu lịch sử)
+CREATE TABLE IF NOT EXISTS email_campaigns (
+    id              BIGSERIAL PRIMARY KEY,
+    subject         VARCHAR(200) NOT NULL,
+    body            TEXT NOT NULL,
+    audience        VARCHAR(200) NOT NULL,
+    recipients      INT NOT NULL DEFAULT 0,
+    sent            INT NOT NULL DEFAULT 0,
+    failed          INT NOT NULL DEFAULT 0,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    finished_at     TIMESTAMPTZ
+);
+
+-- v12.1: thành viên tự đăng dự án (chờ Admin/Leader duyệt)
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS submitted_by BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS review_status VARCHAR(12) NOT NULL DEFAULT 'APPROVED';  -- PENDING | APPROVED | REJECTED
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS review_note VARCHAR(500);
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS draft JSONB;              -- bản sửa của chủ dự án đang chờ duyệt (dự án đã đăng)
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_projects_review ON projects(review_status) WHERE review_status = 'PENDING';
+CREATE INDEX IF NOT EXISTS idx_projects_leader ON projects(leader_user_id);
+
+-- v12.2: Leader tự có hồ sơ trên trang Giới thiệu (tạo khi được phân quyền Leader, ẩn khi bị hạ quyền)
+CREATE OR REPLACE FUNCTION mmc_leader_profile(uid bigint) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE u record; s text; base text; n int := 1;
+BEGIN
+  SELECT id, full_name, email, school, major, avatar_url, title INTO u FROM users WHERE id = uid;
+  IF u.id IS NULL THEN RETURN; END IF;
+  IF EXISTS (SELECT 1 FROM members WHERE user_id = uid) THEN
+    UPDATE members SET is_key_member = TRUE, updated_at = NOW() WHERE user_id = uid;
+    RETURN;
+  END IF;
+  base := trim(both '-' from regexp_replace(mmc_norm(u.full_name), '[^a-z0-9]+', '-', 'g'));
+  IF base = '' THEN base := 'leader'; END IF;
+  s := left(base, 70);
+  WHILE EXISTS (SELECT 1 FROM members WHERE slug = s) LOOP n := n + 1; s := left(base, 70) || '-' || n; END LOOP;
+  -- Không chép email tài khoản ra trang công khai: Leader tự thêm email liên hệ nếu muốn
+  INSERT INTO members(user_id, slug, full_name, position, school, major, avatar_url, is_key_member, sort_order)
+  VALUES (uid, s, u.full_name, COALESCE(NULLIF(u.title, ''), 'Leader'), u.school, u.major, u.avatar_url, TRUE, 50);
+END $$;
+
+CREATE OR REPLACE FUNCTION mmc_leader_profile_trg() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.role = 'LEADER' AND NEW.status = 'ACTIVE' AND (TG_OP = 'INSERT' OR OLD.role IS DISTINCT FROM 'LEADER') THEN
+    PERFORM mmc_leader_profile(NEW.id);
+  ELSIF TG_OP = 'UPDATE' AND OLD.role = 'LEADER' AND NEW.role = 'MEMBER' THEN
+    UPDATE members SET is_key_member = FALSE, updated_at = NOW() WHERE user_id = NEW.id;
+  END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS trg_leader_profile ON users;
+CREATE TRIGGER trg_leader_profile AFTER INSERT OR UPDATE OF role ON users FOR EACH ROW EXECUTE FUNCTION mmc_leader_profile_trg();

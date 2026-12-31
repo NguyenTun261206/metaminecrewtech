@@ -82,7 +82,7 @@ def build(base, public_header):
         h = h[:s] + '<main class="flex-1">\n' + main + '\n    </main>' + h[e:]
         h = h.replace('data-page="gioi-thieu"', 'data-page="%s"' % key, 1)
         h = h.replace('assets/js/pages/gioi-thieu.js', 'assets/js/pages/%s.js' % key)
-        if key in ("tai-khoan", "chat", "khong-gian-leader", "quen-mat-khau"):
+        if key in ("tai-khoan", "chat", "khong-gian-leader", "quen-mat-khau", "xac-thuc-email"):
             h = h.replace("<head>", '<head>\n  <meta name="robots" content="noindex">', 1)
         out[name] = h
     return out

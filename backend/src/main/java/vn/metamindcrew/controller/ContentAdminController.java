@@ -526,7 +526,7 @@ public final class ContentAdminController {
     static Object projects(Ctx ctx) {
         ctx.requirePermission("STAFF_VIEW");
         List<Map<String, Object>> list = Database.query("SELECT p.id, p.title, p.category, p.year, p.description, p.image_url, p.sort_order, p.is_published, p.leader_user_id, u.full_name AS leader_name, " +
-                "p.slug, p.content, p.links, p.status, p.recruiting, " +
+                "p.slug, p.content, p.links, p.status, p.recruiting, p.review_status, " +
                 "(SELECT COUNT(*) FROM project_join_requests j WHERE j.project_id = p.id AND j.status = 'PENDING') AS join_pending, " +
                 "(SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE t.status = 'DONE') / NULLIF(COUNT(*), 0)) FROM project_tasks t WHERE t.project_id = p.id) AS progress " +
                 "FROM projects p LEFT JOIN users u ON u.id = p.leader_user_id ORDER BY p.sort_order, p.id");
@@ -555,21 +555,10 @@ public final class ContentAdminController {
                         ctx.body().has("imageUrl"), ctx.str("imageUrl"), id);
                 if (n == 0) throw ApiException.notFound("dự án");
             }
-            saveProjectExtras(ctx, pid);
-            JsonNode members = ctx.body().get("members");
-            if (members != null && members.isArray()) {
-                Database.update("DELETE FROM project_members WHERE project_id = ?", pid);
-                int order = 1;
-                for (JsonNode m : members) {
-                    String name = m.path("memberName").asText("").trim();
-                    if (name.isEmpty()) continue;
-                    String av = m.path("avatarUrl").asText("").trim();
-                    if (!av.isEmpty() && !av.matches("^/api/media/\\d+$") && !av.matches("^https://[^\\s\"'<>]{5,500}$")) throw ApiException.badRequest("Ảnh người tham gia không hợp lệ");
-                    Database.update("INSERT INTO project_members(project_id, member_id, member_name, responsibility, sort_order, avatar_url) " +
-                                    "VALUES (?, (SELECT id FROM members WHERE slug = ? OR full_name = ? LIMIT 1), ?, ?, ?, ?)",
-                            pid, m.path("slug").asText(""), name, name, m.path("responsibility").asText(null), order++, av.isEmpty() ? null : av);
-                }
-            }
+            saveProjectExtras(ctx.body(), pid);
+            writeMembers(pid, ctx.body().get("members"));
+            // Admin bật hiển thị một dự án đang chờ duyệt (không có bản nháp) = duyệt luôn
+            Database.update("UPDATE projects SET review_status = 'APPROVED' WHERE id = ? AND is_published AND draft IS NULL AND review_status <> 'APPROVED'", pid);
             AuditService.action(ctx, id == null ? "PROJECT_CREATE" : "PROJECT_UPDATE", "PROJECT", pid, (id == null ? "Thêm" : "Cập nhật") + " dự án \"" + (title == null ? pid : title) + "\"");
             if (id == null) ctx.status = 201;
             return Map.of("id", pid);
@@ -577,8 +566,26 @@ public final class ContentAdminController {
     }
 
     /** v9: đường dẫn đẹp, mô tả dài, liên kết sản phẩm, trạng thái, đang tuyển người. */
-    static void saveProjectExtras(Ctx ctx, long pid) {
-        JsonNode b = ctx.body();
+    /** Ghi lại danh sách người tham gia (nếu gửi lên). */
+    static void writeMembers(long pid, JsonNode members) {
+        if (members == null || !members.isArray()) return;
+        Database.update("DELETE FROM project_members WHERE project_id = ?", pid);
+        int order = 1;
+        for (JsonNode m : members) {
+            String name = m.path("memberName").asText("").trim();
+            if (name.isEmpty()) continue;
+            if (name.length() > 120) name = name.substring(0, 120);
+            if (order > 40) throw ApiException.badRequest("Tối đa 40 người tham gia");
+            String av = m.path("avatarUrl").asText("").trim();
+            if (!av.isEmpty() && !av.matches("^/api/media/\\d+$") && !av.matches("^https://[^\\s\"'<>]{5,500}$")) throw ApiException.badRequest("Ảnh người tham gia không hợp lệ");
+            String resp = m.path("responsibility").asText("").trim();
+            Database.update("INSERT INTO project_members(project_id, member_id, member_name, responsibility, sort_order, avatar_url) " +
+                            "VALUES (?, (SELECT id FROM members WHERE slug = ? OR full_name = ? LIMIT 1), ?, ?, ?, ?)",
+                    pid, m.path("slug").asText(""), name, name, resp.isEmpty() ? null : (resp.length() > 200 ? resp.substring(0, 200) : resp), order++, av.isEmpty() ? null : av);
+        }
+    }
+
+    static void saveProjectExtras(JsonNode b, long pid) {
         Map<String, Object> cur = Database.queryOne("SELECT title, slug FROM projects WHERE id = ?", pid);
         String slug = b.has("slug") ? b.path("slug").asText("").trim() : (cur.get("slug") == null ? "" : (String) cur.get("slug"));
         slug = slugify(slug.isEmpty() ? (String) cur.get("title") : slug);

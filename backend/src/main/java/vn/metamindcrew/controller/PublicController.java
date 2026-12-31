@@ -61,6 +61,7 @@ public final class PublicController {
         m.put("categories", CATEGORIES);
         m.put("googleClientId", AccountController.googleClientId());
         m.put("mailEnabled", vn.metamindcrew.service.MailService.enabled());
+        m.put("emailVerifyRequired", vn.metamindcrew.service.EmailVerifyService.required());
         m.put("communityEnabled", SettingsService.flag("community_enabled", true));
         // Thông báo trên đầu mọi trang (Điều khiển hệ thống)
         String until = SettingsService.text("site_banner_until", "");

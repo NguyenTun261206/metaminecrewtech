@@ -37,6 +37,16 @@ public final class AssistController {
                 Map<String, Object> g = Database.queryOne("SELECT name FROM crew_groups WHERE id = ?", gid);
                 yield AiAssist.draftAnnouncement(b.path("idea").asText(""), (String) g.get("name"), u);
             }
+            case "email_draft" -> {
+                ctx.requirePermission("STAFF_MANAGEMENT");
+                String idea = b.path("idea").asText("").trim();
+                if (idea.length() < 5 || idea.length() > 2000) throw ApiException.badRequest("Ghi ý chính 5–2000 ký tự");
+                var j = vn.metamindcrew.service.AiAssist.json("Bạn soạn email của ban điều phối cộng đồng sinh viên Meta-mind-crew gửi thành viên. Giọng thân thiện, rõ ràng, tiếng Việt chuẩn. " +
+                        "Không bịa thông tin (ngày giờ, địa điểm, link) ngoài ý chính. Không ghi lời chào đầu thư (hệ thống tự thêm \"Chào <tên>\"). Trả JSON {\"subject\": \"tiêu đề ≤ 80 ký tự\", \"body\": \"nội dung, các đoạn cách nhau một dòng trống, có thể dùng **in đậm**\"}.",
+                        "Ý chính: " + idea, u, "EMAIL_DRAFT", 900);
+                if (j == null || j.path("body").asText("").isBlank()) throw new ApiException(503, "AI chưa trả lời được. Kiểm tra khóa AI ở Quản lý AI hoặc tự soạn.");
+                yield Map.of("subject", j.path("subject").asText(""), "body", j.path("body").asText(""));
+            }
             default -> throw ApiException.badRequest("Tác vụ AI không hợp lệ");
         };
     }

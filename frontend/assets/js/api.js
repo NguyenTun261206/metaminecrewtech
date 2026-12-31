@@ -88,7 +88,9 @@
               location.href = '../dang-nhap.html?next=' + encodeURIComponent(location.pathname);
             }
           }
-          throw new ApiError(res.status, (data && data.error) || 'Lỗi kết nối máy chủ (' + res.status + ')');
+          var msg = (data && data.error) || 'Lỗi kết nối máy chủ (' + res.status + ')';
+          if (res.status === 403 && /xác thực email/i.test(msg)) setTimeout(function () { document.dispatchEvent(new CustomEvent('mmc:need-verify')); }, 0);
+          throw new ApiError(res.status, msg);
         }
         return data;
       });

@@ -1,0 +1,536 @@
+BKA|Đại Học Bách Khoa Hà Nội|Hà Nội|HUST
+CMC|Đại học CMC|Hà Nội|CMC
+LDA|Đại Học Công Đoàn|Hà Nội|TUU
+QHI|Đại Học Công Nghệ – Đại Học Quốc Gia Hà Nội|Hà Nội|UET
+DDA|Đại Học Công Nghệ Đông Á|Hà Nội|EAUT
+GTA|Đại học Công nghệ Giao thông vận tải|Hà Nội|UTT
+DCQ|Đại Học Công Nghệ và Quản Lý Hữu Nghị|Hà Nội|UTM
+CCM|Đại Học Công Nghiệp Dệt May Hà Nội|Hà Nội|HTU
+DCN|Đại Học Công Nghiệp Hà Nội|Hà Nội|HAUI
+VHD|Đại Học Công Nghiệp Việt Hung|Hà Nội|VIU
+DPD|Đại Học Dân Lập Phương Đông|Hà Nội|PDU
+DKH|Đại Học Dược Hà Nội|Hà Nội|HUP
+DDN|Đại Học Đại Nam|Hà Nội|DNU
+DDL|Đại Học Điện Lực|Hà Nội|EPU
+DDU|Đại Học Đông Đô|Hà Nội|HDIU
+FPT|Đại Học FPT|Hà Nội|FPT
+QHS|Đại Học Giáo Dục - Đại học Quốc Gia Hà Nội|Hà Nội|VNU - UED
+GHA|Đại Học Giao Thông Vận Tải (Cơ sở Phía Bắc)|Hà Nội|UTC
+NHF|Đại Học Hà Nội|Hà Nội|HANU
+ETU|Đại Học Hòa Bình|Hà Nội|HBU
+QHT|Đại Học Khoa Học Tự Nhiên – Đại Học Quốc Gia Hà Nội|Hà Nội|VNU-HUS
+KCN|Đại Học Khoa Học Và Công Nghệ Hà Nội|Hà Nội|USTH
+QHX|Đại Học Khoa Học Xã Hội và Nhân Văn – Đại Học Quốc Gia Hà Nội|Hà Nội|VNU-USSH
+DKS|Đại học Kiểm Sát Hà Nội|Hà Nội|HPU
+KTA|Đại Học Kiến Trúc Hà Nội|Hà Nội|HAU
+DQK|Đại Học Kinh Doanh và Công Nghệ Hà Nội|Hà Nội|HUBT
+QHE|Đại Học Kinh Tế – Đại Học Quốc Gia Hà Nội|Hà Nội|VNU - UEB
+DKK|Đại Học Kinh Tế Kỹ Thuật Công Nghiệp|Hà Nội|UNETI
+KHA|Đại Học Kinh Tế Quốc Dân|Hà Nội|NEU
+LNH|Đại Học Lâm Nghiệp ( Cơ sở 1 )|Hà Nội|VNUF
+DLX|Đại Học Lao Động – Xã Hội (Cơ sở Hà Nội)|Hà Nội|ULSA
+DLT|Đại Học Lao Động – Xã Hội (Cơ sở Sơn Tây)|Hà Nội|ULSA
+QHL|Đại Học Luật – Đại Học Quốc Gia Hà Nội|Hà Nội|VNU - UL
+LPH|Đại Học Luật Hà Nội|Hà Nội|HLU
+MDA|Đại Học Mỏ Địa Chất|Hà Nội|HUMG
+MTC|Đại Học Mỹ Thuật Công Nghiệp|Hà Nội|UIFA
+MCA|Đại Học Mỹ Thuật Công Nghiệp Á Châu|Hà Nội|AUAD
+MTH|Đại Học Mỹ Thuật Việt Nam|Hà Nội|VUFA
+QHF|Đại Học Ngoại Ngữ – Đại Học Quốc Gia Hà Nội|Hà Nội|ULIS
+NTH|Đại Học Ngoại Thương (Cơ sở phía Bắc)|Hà Nội|FTU
+NTU|Đại Học Nguyễn Trãi|Hà Nội|NTU
+DNV|Đại Học Nội Vụ|Hà Nội|HUHA
+DTA|Đại Học Phenikaa|Hà Nội|TTUH
+PCH1|Đại Học Phòng Cháy Chữa Cháy ( Hệ Dân sự Phía Bắc )|Hà Nội|PCCC
+PCS1|Đại Học Phòng Cháy Chữa Cháy (Hệ Dân sự Phía Nam)|Hà Nội|PCCC
+PCH|Đại Học Phòng Cháy Chữa Cháy (Phía Bắc)|Hà Nội|PCCC
+PCS|Đại Học Phòng Cháy Chữa Cháy (phía Nam)|Hà Nội|PCCC
+RMU|Đại Học Quốc Tế RMIT Việt Nam|Hà Nội|RMIT
+RHM|Đại Học Răng – Hàm – Mặt|Hà Nội|
+SKD|Đại Học Sân Khấu Điện Ảnh|Hà Nội|MSU
+SPH|Đại Học Sư Phạm Hà Nội|Hà Nội|HNUE
+GNT|Đại Học Sư Phạm Nghệ Thuật Trung Ương|Hà Nội|NUAE
+TDH|Đại Học Sư Phạm Thể Dục Thể Thao Hà Nội|Hà Nội|HUPES
+DFA|Đại học Tài Chính – Quản Trị Kinh Doanh|Hà Nội|UFBA
+FBU|Đại Học Tài Chính Ngân Hàng Hà Nội|Hà Nội|FBU
+DMT|Đại học Tài Nguyên và Môi Trường Hà Nội|Hà Nội|HUNRE
+DTL|Đại Học Thăng Long|Hà Nội|TLU
+TDD|Đại học Thành Đô|Hà Nội|TDU
+HNMU|Đại học Thủ Đô Hà Nội|Hà Nội|HNMU
+TMA|Đại Học Thương Mại|Hà Nội|TMU
+TLA|Đại Học Thủy Lợi (Cơ sở 1)|Hà Nội|TLU
+ZNH|Đại Học Văn Hóa – Nghệ Thuật Quân Đội|Hà Nội|MUCA
+VHH|Đại Học Văn Hóa Hà Nội|Hà Nội|HUC
+VJU|Đại học Việt Nhật - ĐH Quốc gia Hà Nội|Hà Nội|VJU
+XDA|Đại Học Xây Dựng Hà Nội|Hà Nội|NUCE HUCE
+QHY|Đại học Y Dược - Đại học Quốc Gia Hà Nội|Hà Nội|VNU - SMP
+YHB|Đại Học Y Hà Nội|Hà Nội|HMU
+YTC|Đại Học Y Tế Công Cộng|Hà Nội|HUPH
+NVH|Học Viện Âm Nhạc Quốc Gia Việt Nam|Hà Nội|VNAM
+ANH|Học Viện An Ninh Nhân Dân|Hà Nội|PSA
+HBT|Học Viện Báo Chí – Tuyên Truyền|Hà Nội|AJC
+BPH|Học Viện Biên Phòng|Hà Nội|HVBP
+CSH|Học Viện Cảnh Sát Nhân Dân|Hà Nội|PPA
+HCP|Học Viện Chính Sách và Phát Triển|Hà Nội|APD
+HCA|Học Viện Chính Trị Công An Nhân Dân|Hà Nội|HNCTCAND
+BVH|Học Viện Công Nghệ Bưu Chính Viễn Thông (Phía Bắc)|Hà Nội|PTIT
+HVD|Học viện Dân tộc|Hà Nội|VAEM
+HCH|Học Viện Hành Chính Quốc Gia (phía Bắc)|Hà Nội|NAPA
+HFH|Học Viện Hậu Cần - Hệ Dân sự|Hà Nội|MAL
+HEH|Học Viện Hậu Cần - Hệ Quân sự|Hà Nội|MAL
+DNH|Học Viện Khoa Học Quân Sự - Hệ Dân sự|Hà Nội|MSA
+NQH|Học Viện Khoa Học Quân Sự - Hệ Quân sự|Hà Nội|MSA
+DQH|Học Viện Kĩ Thuật Quân Sự - Hệ Dân sự|Hà Nội|MTA
+KQH|Học Viện Kĩ Thuật Quân Sự - Hệ Quân sự|Hà Nội|MTA
+KMA|Học Viện Kỹ Thuật Mật Mã|Hà Nội|ACT KMA
+NHH|Học Viện Ngân Hàng|Hà Nội|BA
+HQT|Học Viện Ngoại Giao|Hà Nội|DAV
+HVN|Học Viện Nông Nghiệp Việt Nam|Hà Nội|VNUA
+PKH|Học Viện Phòng Không – Không Quân|Hà Nội|ADAFA
+HPN|Học Viện Phụ Nữ Việt Nam|Hà Nội|VWA
+HVQ|Học Viện Quản Lý Giáo Dục|Hà Nội|NAEM
+DYH|Học Viện Quân Y - Hệ Dân sự|Hà Nội|VMMA
+YQH|Học Viện Quân Y - Hệ Quân sự|Hà Nội|VMMA
+AIS|Học viện Quốc tế|Hà Nội|ISEF
+HTC|Học Viện Tài Chính|Hà Nội|AOF
+HTN|Học Viện Thanh Thiếu Niên Việt Nam|Hà Nội|VYA
+LCDF|Học viện Thiết kế và Thời trang London Hà Nội|Hà Nội|
+HTA|Học viện Tòa án|Hà Nội|VCA
+HYD|Học Viện Y Dược Học Cổ Truyền Việt Nam|Hà Nội|VUTM
+QHK|Khoa các khoa học liên ngành - ĐH Quốc gia Hà Nội|Hà Nội|VNU-SIS
+QHD|Trường Quản Trị và Kinh Doanh - Đại học Quốc gia Hà Nội|Hà Nội|HSB
+QHQ|Trường Quốc Tế – Đại Học Quốc Gia Hà Nội|Hà Nội|VNU - IS
+LCH|Trường Sĩ Quan Chính Trị - Đại Học Chính Trị|Hà Nội|POC
+DCH|Trường Sĩ Quan Đặc Công|Hà Nội|OVSF
+LAH|Trường Sĩ Quan Lục Quân 1 - Đại học Trần Quốc Tuấn|Hà Nội|TQT UNI
+PBH|Trường Sĩ Quan Pháo Binh|Hà Nội|SQPB
+HGH|Trường Sĩ Quan Phòng Hóa|Hà Nội|CCE
+MHN|Viện Đại Học Mở Hà Nội|Hà Nội|HOU
+AD1|Cao Đẳng An Ninh Nhân Dân 1|Hà Nội|
+CD1|Cao Đẳng Cảnh Sát Nhân Dân 1|Hà Nội|
+CHN|Cao Đẳng Cộng Đồng Hà Nội|Hà Nội|
+D20|Cao Đẳng Cộng Đồng Hà Tây|Hà Nội|HTCC
+CDQ|Cao Đẳng Công Kỹ Nghệ Đông Á|Hà Nội|
+CNH|Cao Đẳng Công Nghệ Hà Nội|Hà Nội|
+CHK|Cao Đẳng Công Nghệ Và Kinh Tế Hà Nội|Hà Nội|HNCTE
+COT|Cao Đẳng Công Nghệ Và Kỹ Thuật Ô Tô|Hà Nội|
+CMT|Cao Đẳng Công Nghệ Và Môi Trường|Hà Nội|HTEC
+CBT|Cao Đẳng Công Nghệ và Thương Mại Hà Nội|Hà Nội|HTT
+CCI|Cao Đẳng Công Nghiệp In|Hà Nội|CPI
+CDH|Cao Đẳng Du Lịch Hà Nội|Hà Nội|HTC
+CKS|Cao Đẳng Du Lịch và Thương Mại|Hà Nội|TTC
+CEO|Cao Đẳng Đại Việt|Hà Nội|DVC
+CLH|Cao Đẳng Điện Tử - Điện Lạnh Hà Nội|Hà Nội|HCEET
+CTW|Cao Đẳng Kinh Tế - Kỹ Thuật Trung Ương|Hà Nội|NETC
+CKN|Cao Đẳng Kinh Tế – Kỹ Thuật Hà Nội|Hà Nội|HCET
+CTH|Cao Đẳng Kinh Tế – Kỹ Thuật Thương Mại|Hà Nội|CTET
+CCK|Cao Đẳng Kinh Tế Công Nghiệp Hà Nội|Hà Nội|HIEC
+CMH|Cao Đẳng Múa Việt Nam|Hà Nội|VDC
+CNT|Cao Đẳng Nghệ Thuật Hà Nội|Hà Nội|HCA
+CNP|Cao Đẳng Nông Nghiệp và Phát Triển Nông Thôn Bắc Bộ|Hà Nội|VCARD
+CPS|Cao Đẳng Phát Thanh Truyền Hình II|Hà Nội|
+C20|Cao Đẳng Sư Phạm Hà Tây|Hà Nội|
+CM1|Cao Đẳng Sư Phạm Trung Ương|Hà Nội|NCE
+CTM|Cao Đẳng Thương Mại và Du Lịch|Hà Nội|TTU
+CMD|Cao Đẳng Thương Mại Và Du Lịch Hà Nội|Hà Nội|HCCT HTTC
+CDT0131|Cao Đẳng Truyền Hình|Hà Nội|THC
+CDT|Cao Đẳng Xây Dựng Công Trình Đô Thị|Hà Nội|CUWC
+CXH|Cao Đẳng Xây Dựng Số 1|Hà Nội|CTC1
+CBM|Cao Đẳng Y Tế Bạch Mai|Hà Nội|BMMC
+CYM|Cao Đẳng Y Tế Hà Đông|Hà Nội|
+CYZ|Cao Đẳng Y Tế Hà Nội|Hà Nội|HNMC
+CSA|Cao Đẳng Y-Dược Asean|Hà Nội|AMCP
+ANS|Đại Học An Ninh Nhân Dân|TP. Hồ Chí Minh|VPSU
+BVU|Đại Học Bà Rịa – Vũng Tàu|TP. Hồ Chí Minh|BVU
+QSB|Đại Học Bách Khoa – Đại Học Quốc Gia TPHCM|TP. Hồ Chí Minh|HCMUT BKHCM VNUHCM-UT
+DBD|Đại Học Bình Dương|TP. Hồ Chí Minh|BDU
+CSS|Đại Học Cảnh Sát Nhân Dân|TP. Hồ Chí Minh|PPU
+DSG|Đại Học Công Nghệ Sài Gòn|TP. Hồ Chí Minh|STU
+QSC|Đại Học Công Nghệ Thông Tin – Đại Học Quốc Gia TPHCM|TP. Hồ Chí Minh|UIT
+DKC|Đại học Công Nghệ TPHCM|TP. Hồ Chí Minh|HUTECH
+HUI|Đại Học Công Nghiệp TPHCM|TP. Hồ Chí Minh|IUH
+DCT|Đại Học Công Thương TPHCM|TP. Hồ Chí Minh|HUIT
+DVL|Đại Học Văn Lang|TP. Hồ Chí Minh|VLU
+PVU|Đại Học Dầu Khí Việt Nam|TP. Hồ Chí Minh|PVU
+DCG|Đại Học Gia Định|TP. Hồ Chí Minh|GDU
+GSA|Đại Học Giao Thông Vận Tải (Cơ sở Phía Nam)|TP. Hồ Chí Minh|UTC2
+GTS|Đại Học Giao Thông Vận Tải TPHCM|TP. Hồ Chí Minh|UT-HCMC
+DTH|Đại Học Hoa Sen|TP. Hồ Chí Minh|HSU
+DHV|Đại học Hùng Vương - TPHCM|TP. Hồ Chí Minh|HVUH
+QST|Đại Học Khoa Học Tự Nhiên – Đại Học Quốc Gia TPHCM|TP. Hồ Chí Minh|HCMUS
+QSX|Đại Học Khoa Học Xã Hội và Nhân Văn – Đại Học Quốc Gia TPHCM|TP. Hồ Chí Minh|VNUHCM-USSH
+KTS|Đại Học Kiến Trúc TPHCM|TP. Hồ Chí Minh|UAH
+UEF|Đại Học Kinh Tế -Tài chính TPHCM|TP. Hồ Chí Minh|UEF
+QSK|Đại học Kinh Tế – Luật – Đại Học Quốc Gia TPHCM|TP. Hồ Chí Minh|UEL
+DKB|Đại Học Kinh Tế Kỹ Thuật Bình Dương|TP. Hồ Chí Minh|BETU
+KSA|Đại Học Kinh Tế TPHCM|TP. Hồ Chí Minh|UEH
+DLS|Đại Học Lao Động – Xã Hội (Cơ sở phía Nam)|TP. Hồ Chí Minh|ULSA2
+LPS|Đại Học Luật TPHCM|TP. Hồ Chí Minh|HCMUL
+MBS|Đại Học Mở TPHCM|TP. Hồ Chí Minh|OU
+MTS|Đại Học Mỹ Thuật TPHCM|TP. Hồ Chí Minh|HCMUFA
+NHS|Đại Học Ngân Hàng TPHCM|TP. Hồ Chí Minh|HUB
+DNT|Đại Học Ngoại Ngữ – Tin Học TPHCM|TP. Hồ Chí Minh|HUFLIT
+NTS|Đại Học Ngoại Thương (phía Nam)|TP. Hồ Chí Minh|FTU2
+NTT|Đại Học Nguyễn Tất Thành|TP. Hồ Chí Minh|NTTU
+NLS|Đại Học Nông Lâm TPHCM|TP. Hồ Chí Minh|NLU
+UMT|Đại học Quản lý và Công nghệ TPHCM|TP. Hồ Chí Minh|UMT
+QSQ|Đại Học Quốc Tế – Đại Học Quốc Gia TPHCM|TP. Hồ Chí Minh|HCMIU
+HIU|Đại Học Quốc Tế Hồng Bàng|TP. Hồ Chí Minh|HIU
+EIU|Đại Học Quốc Tế Miền Đông|TP. Hồ Chí Minh|EIU
+TTQ|Đại Học Quốc Tế Sài Gòn|TP. Hồ Chí Minh|SIU
+SGD|Đại Học Sài Gòn|TP. Hồ Chí Minh|SGU
+DSD|Đại Học Sân Khấu, Điện Ảnh TPHCM|TP. Hồ Chí Minh|
+SPK|Đại Học Sư Phạm Kỹ Thuật TPHCM|TP. Hồ Chí Minh|HCMUTE
+STS|Đại Học Sư Phạm Thể Dục Thể Thao TPHCM|TP. Hồ Chí Minh|UPES
+SPS|Đại Học Sư Phạm TPHCM|TP. Hồ Chí Minh|HCMUE
+DMS|Đại Học Tài Chính Marketing|TP. Hồ Chí Minh|UFM
+TBD|Đại Học Thái Bình Dương|TP. Hồ Chí Minh|TBDU
+TDS|Đại Học Thể Dục Thể Thao TPHCM|TP. Hồ Chí Minh|HCUS
+TDM|Đại học Thủ Dầu Một|TP. Hồ Chí Minh|TDMU
+TLS|Đại Học Thủy Lợi (Cơ sở 2)|TP. Hồ Chí Minh|TLU
+DTT|Đại Học Tôn Đức Thắng|TP. Hồ Chí Minh|TDTU
+DVH|Đại Học Văn Hiến|TP. Hồ Chí Minh|VHU
+VHS|Đại Học Văn Hóa TPHCM|TP. Hồ Chí Minh|HCMUC
+VGU|Đại Học Việt Đức|TP. Hồ Chí Minh|VGU
+YDS|Đại Học Y Dược TPHCM|TP. Hồ Chí Minh|UMP
+TYS|Đại Học Y Khoa Phạm Ngọc Thạch|TP. Hồ Chí Minh|PNTU
+DTM|Đại học Tài Nguyên Môi Trường TPHCM|TP. Hồ Chí Minh|HCMUNRE
+HVC|Học viện Cán bộ TPHCM|TP. Hồ Chí Minh|
+CIV|Học viện Công giáo Việt Nam|TP. Hồ Chí Minh|
+BVS|Học Viện Công Nghệ Bưu Chính Viễn Thông (phía Nam)|TP. Hồ Chí Minh|PTIT
+HHK|Học Viện Hàng Không Việt Nam|TP. Hồ Chí Minh|VAA
+HCS|Học Viện Hành Chính Quốc Gia (phía Nam)|TP. Hồ Chí Minh|NAPA
+QSH|Khoa Chính trị - Hành chính (Đại học Quốc gia TP HCM)|TP. Hồ Chí Minh|SPAS
+QSY|Khoa Y - Đại học Quốc Gia TPHCM|TP. Hồ Chí Minh|
+NVS|Nhạc Viện TPHCM|TP. Hồ Chí Minh|HCMCONS
+ZCH|Trường Sĩ Quan Công Binh - Hệ Dân sự - Đại học Ngô Quyền|TP. Hồ Chí Minh|NQU
+SNH|Trường Sĩ Quan Công Binh - Hệ Quân sự - Đại học Ngô Quyền|TP. Hồ Chí Minh|NQU
+VPH|Trường Sĩ Quan Kĩ Thuật Quân Sự - Hệ Quân sự - Đại Học Trần Đại Nghĩa|TP. Hồ Chí Minh|TDNU
+CBV|Cao Đẳng Bách Việt|TP. Hồ Chí Minh|BVC
+CBC|Cao Đẳng Bán Công Công Nghệ và Quản Trị Doanh Nghiệp|TP. Hồ Chí Minh|CTIM
+CD2|Cao đẳng Cảnh sát Nhân dân II|TP. Hồ Chí Minh|
+CDC|Cao đẳng Công Nghệ Thông Tin TPHCM|TP. Hồ Chí Minh|ITCHC
+CCO|Cao Đẳng Công Nghệ Thủ Đức|TP. Hồ Chí Minh|TDC
+CES|Cao Đẳng Công Thương TPHCM|TP. Hồ Chí Minh|HITU
+CSG|Cao Đẳng Đại Việt Sài Gòn|TP. Hồ Chí Minh|
+CDE|Cao Đẳng Điện Lực TPHCM|TP. Hồ Chí Minh|HEPC
+CGS|Cao Đẳng Giao Thông Vận Tải 3|TP. Hồ Chí Minh|
+CGT|Cao Đẳng Giao Thông Vận Tải TPHCM|TP. Hồ Chí Minh|HCMCT
+CKD|Cao Đẳng Kinh Tế Đối Ngoại|TP. Hồ Chí Minh|COER
+CKM|Cao Đẳng Kinh Tế Kỹ Thuật Miền Nam|TP. Hồ Chí Minh|
+CPL|Cao Đẳng Kinh Tế Kỹ Thuật TP HCM|TP. Hồ Chí Minh|HOTEC
+CCS|Cao Đẳng Kinh Tế Kỹ Thuật Vinatex TPHCM|TP. Hồ Chí Minh|VETC
+CEP|Cao Đẳng Kinh Tế TPHCM|TP. Hồ Chí Minh|HCE
+CET|Cao Đẳng Kinh Tế-Công Nghệ TPHCM|TP. Hồ Chí Minh|HIAST
+CKC|Cao Đẳng Kỹ Thuật Cao Thắng|TP. Hồ Chí Minh|
+CKP|Cao Đẳng Kỹ Thuật Lý Tự Trọng TPHCM|TP. Hồ Chí Minh|LTTC
+CVX|Cao Đẳng Kỹ Thuật-Công Nghệ Vạn Xuân|TP. Hồ Chí Minh|
+C52|Cao Đẳng Sư Phạm Bà Rịa – Vũng Tàu|TP. Hồ Chí Minh|
+CM3|Cao Đẳng Sư Phạm Trung Ương TPHCM|TP. Hồ Chí Minh|
+CTS|Cao Đẳng Tài Chính Hải Quan|TP. Hồ Chí Minh|
+CVN|Cao Đẳng Văn Hóa Nghệ Thuật TPHCM|TP. Hồ Chí Minh|
+CVS|Cao Đẳng Văn Hóa Nghệ Thuật và Du Lịch Sài Gòn|TP. Hồ Chí Minh|SGA
+CDV|Cao Đẳng Viễn Đông|TP. Hồ Chí Minh|
+CXS|Cao Đẳng Xây Dựng Số 2|TP. Hồ Chí Minh|CTC2
+CBY|Cao Đẳng Y Tế Bình Dương|TP. Hồ Chí Minh|BDMC
+DDK|Đại Học Bách Khoa – Đại Học Đà Nẵng|Đà Nẵng|DUT
+VKU|Đại học Công Nghệ Thông Tin và Truyền Thông Việt - Hàn – Đại Học Đà Nẵng|Đà Nẵng|VKU
+DDT|Đại Học Duy Tân|Đà Nẵng|DTU
+DAD|Đại Học Đông Á|Đà Nẵng|DAU
+KTD|Đại Học Kiến Trúc Đà Nẵng|Đà Nẵng|
+DDQ|Đại Học Kinh Tế – Đại Học Đà Nẵng|Đà Nẵng|DUE
+YDN|Đại học Kỹ thuật Y Dược Đà Nẵng|Đà Nẵng|DNUMTP
+DDF|Đại Học Ngoại Ngữ – Đại Học Đà Nẵng|Đà Nẵng|UFLS
+DPC|Đại Học Phan Châu Trinh|Đà Nẵng|PCTU
+DQU|Đại Học Quảng Nam|Đà Nẵng|QNU
+DDS|Đại Học Sư Phạm – Đại Học Đà Nẵng|Đà Nẵng|UED
+DSK|Đại học Sư phạm Kỹ thuật - Đại học Đà Nẵng|Đà Nẵng|UTE
+TTD|Đại Học Thể Dục Thể Thao Đà Nẵng|Đà Nẵng|
+DDC|Khoa Công Nghệ – Đại Học Đà Nẵng|Đà Nẵng|
+DDG|Khoa Giáo dục thể chất - Đại học Đà Nẵng|Đà Nẵng|
+DDY|Khoa Y Dược – Đại Học Đà Nẵng|Đà Nẵng|SMP
+XDN|Phân hiệu Đại học Xây dựng miền Trung tại Đà Nẵng|Đà Nẵng|
+DDV|Viện Nghiên cứu và Đào tạo Việt Anh - Đại học Đà Nẵng|Đà Nẵng|VNUK
+CKB|Cao Đẳng Bách Khoa Đà Nẵng|Đà Nẵng|
+CEM|Cao Đẳng Công Nghệ Kinh Tế Và Thủy Lợi Miền Trung|Đà Nẵng|
+CHV|Cao Đẳng Công Nghệ Thông Tin Hữu Nghị Việt Hàn|Đà Nẵng|VietHanIT
+CCZ|Cao Đẳng Công Nghệ và Kinh Doanh Việt Tiến|Đà Nẵng|VTEC
+CDD|Cao Đẳng Dân Lập Kinh Tế Kỹ Thuật Đông Du Đà Nẵng|Đà Nẵng|
+CLD|Cao Đẳng Điện Lực Miền Trung|Đà Nẵng|CEPC
+CKK|Cao Đẳng Kinh Tế – Kế Hoạch Đà Nẵng|Đà Nẵng|CEP
+CKQ|Cao Đẳng Kinh Tế – Kỹ Thuật Quảng Nam|Đà Nẵng|
+CLV|Cao Đẳng Lạc Việt|Đà Nẵng|LVC
+CLT|Cao Đẳng Lương Thực Thực Phẩm|Đà Nẵng|CFI
+CPD|Cao Đẳng Phương Đông - Quảng Nam|Đà Nẵng|
+CPN|Cao Đẳng Phương Đông – Đà Nẵng|Đà Nẵng|
+CDA|Cao Đẳng Đức Trí|Đà Nẵng|
+CYU|Cao Đẳng Y Tế Quảng Nam|Đà Nẵng|QNMC
+DTC|Đại học Công Nghệ Thông Tin và Truyền Thông – Đại Học Thái Nguyên|Thái Nguyên|ICTU
+DTZ|Đại Học Khoa Học – Đại Học Thái Nguyên|Thái Nguyên|TNUS
+DTE|Đại Học Kinh Tế và Quản Trị Kinh Doanh – Đại Học Thái Nguyên|Thái Nguyên|TUEBA
+DVB|Đại học Kinh tế - Công nghệ Thái Nguyên|Thái Nguyên|VBU
+DTK|Đại Học Kỹ Thuật Công Nghiệp – Đại Học Thái Nguyên|Thái Nguyên|TNUT
+DTN|Đại Học Nông Lâm – Đại Học Thái Nguyên|Thái Nguyên|TUAF
+DTS|Đại Học Sư Phạm – Đại Học Thái Nguyên|Thái Nguyên|TUE
+DTY|Đại Học Y Dược – Đại Học Thái Nguyên|Thái Nguyên|TUMP
+DTQ|Khoa Quốc Tế - Đại Học Thái Nguyên|Thái Nguyên|ISTNU
+DTF|Trường Ngoại Ngữ – Đại Học Thái Nguyên|Thái Nguyên|SFL
+CKL|Cao Đẳng Cơ Khí Luyện Kim|Thái Nguyên|
+C11|Cao Đẳng Cộng Đồng Bắc Kạn|Thái Nguyên|
+CXD|Cao Đẳng Công Nghệ và Kinh Tế Công Nghiệp|Thái Nguyên|IETC
+CCB|Cao Đẳng Công Nghiệp Thái Nguyên|Thái Nguyên|
+CCV|Cao Đẳng Công Nghiệp Việt Đức|Thái Nguyên|VDIC
+DTU|Cao Đẳng Kinh Tế – Kỹ Thuật – Đại Học Thái Nguyên|Thái Nguyên|TEC-TNU
+CKT|Cao Đẳng Kinh Tế – Tài Chính Thái Nguyên|Thái Nguyên|TCEF
+C12|Cao Đẳng Sư Phạm Thái Nguyên|Thái Nguyên|
+CNV|Cao Đẳng Văn Hóa Nghệ Thuật Việt Bắc|Thái Nguyên|
+CYI|Cao Đẳng Y Tế Thái Nguyên|Thái Nguyên|TNMC
+DPX|Đại Học Phú Xuân|Huế|PXU
+DHT|Đại Học Khoa Học – Đại Học Huế|Huế|HUSC
+DHK|Đại Học Kinh Tế – Đại Học Huế|Huế|HCE
+DHA|Đại học Luật - Đại Học Huế|Huế|
+DHN|Đại Học Nghệ Thuật – Đại Học Huế|Huế|
+DHF|Đại Học Ngoại Ngữ – Đại Học Huế|Huế|HUFL
+DHL|Đại Học Nông Lâm – Đại Học Huế|Huế|HUAF
+DHS|Đại Học Sư Phạm – Đại Học Huế|Huế|HUCE
+DHY|Đại Học Y Dược – Đại Học Huế|Huế|HUMP
+HVA|Học Viện Âm Nhạc Huế|Huế|HAM
+DHC|Khoa Giáo Dục Thể Chất – Đại Học Huế|Huế|
+DHE|Khoa Kỹ thuật và Công nghệ - Đại học Huế|Huế|HUET
+DHI|Khoa Quốc tế - Đại học Huế|Huế|HUIS
+DHD|Trường Du Lịch – Đại Học Huế|Huế|HUHT
+CCH|Cao Đẳng Công Nghiệp Huế|Huế|HIC
+C33|Cao Đẳng Sư Phạm Thừa Thiên Huế|Huế|
+CYY|Cao Đẳng Y Tế Huế|Huế|
+DHP|Đại Học Quản lý và Công nghệ Hải Phòng (Dân lập Hải Phòng)|Hải Phòng|HPU
+DKT|Đại Học Hải Dương|Hải Phòng|UHD
+THP|Đại Học Hải Phòng|Hải Phòng|DHHP
+HHA|Đại Học Hàng Hải Việt Nam|Hải Phòng|VMU VIMARU
+DKY|Đại Học Kỹ Thuật Y Tế Hải Dương|Hải Phòng|HMTU
+SDU|Đại học Sao Đỏ|Hải Phòng|SDU
+DDB|Đại Học Thành Đông|Hải Phòng|
+YPB|Đại Học Y Dược Hải Phòng|Hải Phòng|HPMU
+D03|Cao Đẳng Cộng Đồng Hải Phòng|Hải Phòng|
+CVT|Cao Đẳng Công Nghệ Viettronics|Hải Phòng|
+CYS|Cao Đẳng Dược Trung Ương|Hải Phòng|
+CGD|Cao Đẳng Giao Thông Vận Tải II|Hải Phòng|
+C21|Cao Đẳng Hải Dương|Hải Phòng|HDC
+CHH|Cao Đẳng Hàng Hải I|Hải Phòng|
+CYF|Cao Đẳng Y Tế Hải Phòng|Hải Phòng|HPMC
+VUI|Đại Học Công Nghiệp Việt Trì|Phú Thọ|VUI
+THV|Đại Học Hùng Vương|Phú Thọ|HVU
+SP2|Đại Học Sư Phạm Hà Nội 2|Phú Thọ|HPU2
+DVP|Đại Học Trưng Vương|Phú Thọ|TVU
+TGH|Trường Sĩ Quan Tăng – Thiết Giáp|Phú Thọ|
+CCA|Cao Đẳng Công Nghiệp Hóa Chất|Phú Thọ|
+CPY|Cao Đẳng Công Nghiệp Phúc Yên|Phú Thọ|
+QPH|Cao Đẳng Công Nghiệp Quốc Phòng|Phú Thọ|
+CTP|Cao Đẳng Công Nghiệp Thực Phẩm|Phú Thọ|
+CDU|Cao Đẳng Dược Phú Thọ|Phú Thọ|
+CPP|Cao Đẳng Kinh Tế Kỹ Thuật Phú Thọ|Phú Thọ|
+CKA|Cao Đẳng Kinh Tế Kỹ Thuật Vĩnh Phúc|Phú Thọ|
+C23|Cao Đẳng Sư Phạm Hòa Bình|Phú Thọ|
+C16|Cao Đẳng Sư Phạm Vĩnh Phúc|Phú Thọ|
+CVB|Cao Đẳng Văn Hóa Nghệ Thuật Tây Bắc|Phú Thọ|
+CYP|Cao Đẳng Y Tế Phú Thọ|Phú Thọ|PTMC
+UKB|Đại Học Kinh Bắc|Bắc Ninh|UKB
+HCB|Đại Học Kỹ Thuật - Hậu Cần Công An Nhân Dân (Phía Bắc)|Bắc Ninh|
+HCN|Đại Học Kỹ Thuật - Hậu Cần Công An Nhân Dân (Phía Nam)|Bắc Ninh|
+DBG|Đại học Nông Lâm Bắc Giang|Bắc Ninh|BAFU
+DBH|Đại Học Quốc Tế Bắc Hà|Bắc Ninh|BHIU
+TDB|Đại Học Thể Dục Thể Thao Bắc Ninh|Bắc Ninh|BNSU
+NHB|Học Viện Ngân Hàng - Phân viện Bắc Ninh|Bắc Ninh|BA
+LCS|Trường Sĩ quan Chính trị (hệ dân sự)|Bắc Ninh|POC
+CSB|Cao Đẳng Kinh tế, Kỹ thuật và Thủy Sản|Bắc Ninh|FTEC
+CCE|Cao Đẳng Kỹ Thuật Công Nghiệp|Bắc Ninh|CIT
+CNC|Cao Đẳng Ngoại Ngữ – Công Nghệ Việt Nhật|Bắc Ninh|
+C19|Cao Đẳng Sư Phạm Bắc Ninh|Bắc Ninh|
+C18|Cao Đẳng Sư Phạm Ngô Gia Tự Bắc Giang|Bắc Ninh|
+CTE|Cao Đẳng Thống Kê|Bắc Ninh|COS
+BUV|Đại Học Anh Quốc Việt Nam|Hưng Yên|BUV
+DCA|Đại Học Chu Văn An|Hưng Yên|CVAUNI
+SKH|Đại Học Sư Phạm Kỹ Thuật Hưng Yên|Hưng Yên|UTEHY
+DTB|Đại Học Thái Bình|Hưng Yên|TBU
+YTB|Đại Học Y Dược Thái Bình|Hưng Yên|TBUMP
+THU|Đại học Y khoa Tokyo Việt Nam|Hưng Yên|THUV
+HTY|Học viện Tài chính - Phân hiệu Hưng Yên|Hưng Yên|AOF
+CBK|Cao Đẳng Bách Khoa Hưng Yên|Hưng Yên|
+CCY|Cao Đẳng Công Nghiệp Hưng Yên|Hưng Yên|
+C22|Cao Đẳng Sư Phạm Hưng Yên|Hưng Yên|
+C26|Cao Đẳng Sư Phạm Thái Bình|Hưng Yên|
+CNB|Cao Đẳng Văn Hóa Nghệ Thuật Thái Bình|Hưng Yên|TBCCA
+CHY|Cao Đẳng Y Tế Hưng Yên|Hưng Yên|HYMC
+CYE|Cao Đẳng Y Tế Thái Bình|Hưng Yên|TBMC
+DCD|Đại Học Công Nghệ Đồng Nai|Đồng Nai|DNTU
+DMD|Đại học Công nghệ Miền Đông|Đồng Nai|MUT
+DNU|Đại Học Đồng Nai|Đồng Nai|DNU
+DLH|Đại Học Lạc Hồng|Đồng Nai|LHU
+LNS|Đại Học Lâm Nghiệp (Cơ sở 2) - Phân hiệu Đồng Nai|Đồng Nai|VNUF
+LBS|Đại học Nguyễn Huệ|Đồng Nai|NHU
+ZPH|Trường Sĩ Quan Kĩ Thuật Quân Sự - Hệ Dân sự - Đại Học Trần Đại Nghĩa|Đồng Nai|TDNU
+LBH|Trường Sĩ Quan Lục Quân 2 - Đại học Nguyễn Huệ|Đồng Nai|NHU
+AD2|Cao Đẳng An Ninh Nhân Dân 2|Đồng Nai|
+CDS|Cao Đẳng Công Nghệ và Quản Trị Sonadezi|Đồng Nai|SCTM
+CSC|Cao Đẳng Công Nghiệp Cao Su|Đồng Nai|RIC
+CDN|Cao Đẳng Mỹ Thuật Trang Trí Đồng Nai|Đồng Nai|
+C43|Cao Đẳng Sư Phạm Bình Phước|Đồng Nai|
+CYD|Cao Đẳng Y Tế Đồng Nai|Đồng Nai|
+TCT|Đại Học Cần Thơ|Cần Thơ|CTU
+KCC|Đại học Kỹ Thuật Công Nghệ Cần Thơ|Cần Thơ|CTUT
+DNC|Đại học Nam Cần Thơ|Cần Thơ|NCTU
+DTD|Đại Học Tây Đô|Cần Thơ|TDU
+VTT|Đại Học Võ Trường Toản|Cần Thơ|VTTU
+YCT|Đại Học Y Dược Cần Thơ|Cần Thơ|CTUMP
+C55|Cao Đẳng Cần Thơ|Cần Thơ|CTC
+CEN|Cao Đẳng Cơ Điện Và Nông Nghiệp Nam Bộ|Cần Thơ|
+D64|Cao Đẳng Cộng Đồng Hậu Giang|Cần Thơ|HGCC
+CST|Cao Đẳng Cộng Đồng Sóc Trăng|Cần Thơ|
+CEC|Cao Đẳng Kinh Tế – Kỹ Thuật Cần Thơ|Cần Thơ|
+C59|Cao Đẳng Sư Phạm Sóc Trăng|Cần Thơ|
+CYC|Cao Đẳng Y Tế Cần Thơ|Cần Thơ|CTMC
+UKH|Đại học Khánh Hòa|Khánh Hòa|UKH
+TSN|Đại Học Nha Trang|Khánh Hòa|NTU
+HQH|Học Viện Hải Quân|Khánh Hòa|
+NLN|Phân hiệu Đại học Nông Lâm TP. HCM tại Ninh Thuận|Khánh Hòa|NLU
+KGC|Trường Sĩ Quan Không Quân - Hệ Cao đẳng|Khánh Hòa|AFOC
+KGH|Trường Sĩ Quan Không Quân - Hệ Đại học|Khánh Hòa|AFOC
+TCU|Trường Sĩ Quan Thông Tin - Hệ Dân Sự - Đại Học Thông Tin Liên Lạc|Khánh Hòa|TCU
+TTH|Trường Sĩ Quan Thông Tin - Hệ Quân sự - Đại Học Thông Tin Liên Lạc|Khánh Hòa|TCU
+C41|Cao Đẳng Sư Phạm Nha Trang|Khánh Hòa|
+C45|Cao Đẳng Sư Phạm Ninh Thuận|Khánh Hòa|
+CM2|Cao Đẳng Sư Phạm Trung Ương Nha Trang|Khánh Hòa|
+CDK|Cao Đẳng Văn Hóa Nghệ Thuật và Du Lịch Nha Trang|Khánh Hòa|
+CYK|Cao Đẳng Y Tế Khánh Hòa|Khánh Hòa|KHMC
+YDD|Đại Học Điều Dưỡng Nam Định|Ninh Bình|NDUN
+DHH|Đại Học Hà Hoa Tiên|Ninh Bình|HHTU
+DNB|Đại Học Hoa Lư|Ninh Bình|HLUV
+DTV|Đại Học Lương Thế Vinh|Ninh Bình|LTVU
+SKN|Đại Học Sư Phạm Kỹ Thuật Nam Định|Ninh Bình|NUTE
+CND|Cao Đẳng Công Nghiệp Nam Định|Ninh Bình|
+CPT|Cao Đẳng Phát Thanh Truyền Hình I|Ninh Bình|
+C24|Cao Đẳng Sư Phạm Hà Nam|Ninh Bình|
+C25|Cao Đẳng Sư Phạm Nam Định|Ninh Bình|
+CTL|Cao Đẳng Thủy Lợi Bắc Bộ|Ninh Bình|
+CXN|Cao Đẳng Xây Dựng Nam Định|Ninh Bình|
+CYH|Cao Đẳng Y Tế Hà Nam|Ninh Bình|
+CNY|Cao Đẳng Y Tế Ninh Bình|Ninh Bình|NBMC
+DCL|Đại Học Cửu Long|Vĩnh Long|MKU
+KSV|Đại học Kinh Tế TPHCM - Phân hiệu Vĩnh Long|Vĩnh Long|UEH
+VLU|Đại Học Sư Phạm Kỹ Thuật Vĩnh Long|Vĩnh Long|VLUTE
+DVT|Đại Học Trà Vinh|Vĩnh Long|TVU
+MTU|Đại Học Xây Dựng Miền Tây|Vĩnh Long|MTU
+QSP|Phân hiệu Đại học Quốc gia TP.HCM tại Bến Tre|Vĩnh Long|
+C56|Cao Đẳng Bến Tre|Vĩnh Long|BTC
+D57|Cao Đẳng Cộng Đồng Vĩnh Long|Vĩnh Long|
+CKV|Cao Đẳng Kinh Tế – Tài Chính Vĩnh Long|Vĩnh Long|
+C57|Cao Đẳng Sư Phạm Vĩnh Long|Vĩnh Long|
+YTV|Cao Đẳng Y Tế Trà Vinh|Vĩnh Long|TVMC
+DVX|Đại Học Công Nghệ Vạn Xuân|Nghệ An|VXUT
+DCV|Đại học Công nghiệp Vinh|Nghệ An|IUV
+CEA|Đại học Kinh Tế Nghệ An|Nghệ An|NACE
+SKV|Đại Học Sư Phạm Kỹ Thuật Vinh|Nghệ An|VUTE
+TDV|Đại Học Vinh|Nghệ An|VU VINHUNI
+YKV|Đại Học Y Khoa Vinh|Nghệ An|VMU
+CGN|Cao Đẳng Giao Thông Vận Tải Miền Trung|Nghệ An|
+CNA|Cao Đẳng Hoan Châu|Nghệ An|HCC
+C29|Cao Đẳng Sư Phạm Nghệ An|Nghệ An|
+CVV|Cao Đẳng Văn Hóa Nghệ Thuật Nghệ An|Nghệ An|
+TDL|Đại Học Đà Lạt|Lâm Đồng|DLU
+DPT|Đại Học Phan Thiết|Lâm Đồng|UPT
+DYD|Đại Học Yersin Đà Lạt|Lâm Đồng|YU
+C47|Cao Đẳng Cộng Đồng Bình Thuận|Lâm Đồng|
+CBL|Cao Đẳng Công Nghệ Và Kinh Tế Bảo Lộc|Lâm Đồng|BLCTE
+CKZ|Cao Đẳng Kinh Tế Kỹ Thuật Lâm Đồng|Lâm Đồng|
+C42|Cao Đẳng Sư Phạm Đà Lạt|Lâm Đồng|
+CYX|Cao Đẳng Y Tế Bình Thuận|Lâm Đồng|BTMC
+CLY|Cao Đẳng Y Tế Lâm Đồng|Lâm Đồng|
+DDM|Đại Học Công Nghiệp Quảng Ninh|Quảng Ninh|QUI
+HLU|Đại Học Hạ Long|Quảng Ninh|UHL
+CCC|Cao Đẳng Công Nghiệp Cẩm Phả|Quảng Ninh|
+CCX|Cao Đẳng Công Nghiệp và Xây Dựng|Quảng Ninh|CIC
+CDP|Cao Đẳng Nông Lâm Đông Bắc|Quảng Ninh|
+C17|Cao Đẳng Sư Phạm Quảng Ninh|Quảng Ninh|
+CVD|Cao Đẳng Văn Hóa Nghệ Thuật và Du Lịch Hạ Long|Quảng Ninh|
+CYQ|Cao Đẳng Y Tế Quảng Ninh|Quảng Ninh|
+DPY|Đại Học Phú Yên|Đắk Lắk|PYU
+TTN|Đại Học Tây Nguyên|Đắk Lắk|TNU
+XDT|Đại Học Xây Dựng Miền Trung|Đắk Lắk|MUCE
+BMU|Đại học Y Dược Buôn Ma Thuột|Đắk Lắk|BMTU
+NHP|Học Viện Ngân Hàng - Phân viện Phú Yên|Đắk Lắk|BA
+CCP|Cao Đẳng Công Nghiệp Tuy Hòa|Đắk Lắk|
+C40|Cao Đẳng Sư Phạm Đắk Lắk|Đắk Lắk|
+CVL|Cao Đẳng Văn Hóa Nghệ Thuật Đắk Lắk|Đắk Lắk|
+LNA|Đại Học Lâm Nghiệp (Cơ sở 3) - Phân hiệu Gia Lai|Gia Lai|VNUF
+DQT|Đại Học Quang Trung|Gia Lai|QTU
+DQN|Đại Học Quy Nhơn|Gia Lai|QNU
+NLG|Phân hiệu Đại học Nông Lâm TP. HCM tại Gia Lai|Gia Lai|NLU
+C37|Cao Đẳng Bình Định|Gia Lai|
+C38|Cao Đẳng Sư Phạm Gia Lai|Gia Lai|
+CYR|Cao Đẳng Y Tế Bình Định|Gia Lai|
+TAG|Đại Học An Giang|An Giang|AGU
+TKG|Đại học Kiên Giang|An Giang|KGU
+D54|Cao Đẳng Cộng Đồng Kiên Giang|An Giang|
+CKG|Cao Đẳng Kinh Tế Kỹ Thuật Kiên Giang|An Giang|
+C54|Cao Đẳng Sư Phạm Kiên Giang|An Giang|
+CYG|Cao Đẳng Y Tế Kiên Giang|An Giang|KGMC
+DPQ|Đại Học Phạm Văn Đồng|Quảng Ngãi|PDU
+DKQ|Đại học Tài Chính Kế Toán|Quảng Ngãi|UFA
+DDP|Phân Hiệu Đại Học Đà Nẵng tại Kon Tum|Quảng Ngãi|UDCK
+CKO|Cao Đẳng Kinh Tế - Kỹ Thuật Kon Tum|Quảng Ngãi|
+CCQ|Cao Đẳng Kỹ Thuật Công Nghiệp Quảng Ngãi|Quảng Ngãi|
+C36|Cao Đẳng Sư Phạm Kon Tum|Quảng Ngãi|
+HDT|Đại Học Hồng Đức|Thanh Hóa|HDU
+DVD|Đại Học Văn Hóa, Thể Thao Và Du Lịch Thanh Hóa|Thanh Hóa|TUCST
+YHT|Phân hiệu Đại học Y Hà Nội tại Thanh Hóa|Thanh Hóa|HMU
+CMM|Cao Đẳng Tài Nguyên và Môi Trường Miền Trung|Thanh Hóa|
+CTO|Cao Đẳng Thể Dục Thể Thao Thanh Hóa|Thanh Hóa|
+CYT|Cao Đẳng Y Tế Thanh Hóa|Thanh Hóa|THMC
+SPD|Đại Học Đồng Tháp|Đồng Tháp|DThU
+TTG|Đại Học Tiền Giang|Đồng Tháp|TGU
+D50|Cao Đẳng Cộng Đồng Đồng Tháp|Đồng Tháp|
+CNN|Cao Đẳng Nông Nghiệp Nam Bộ|Đồng Tháp|
+CYA|Cao Đẳng Y Tế Đồng Tháp|Đồng Tháp|
+CYV|Cao Đẳng Y Tế Tiền Giang|Đồng Tháp|TGMC
+DBL|Đại Học Bạc Liêu|Cà Mau|BLU
+D61|Cao Đẳng Cộng Đồng Cà Mau|Cà Mau|CMCC
+C61|Cao Đẳng Sư Phạm Cà Mau|Cà Mau|
+CYB|Cao Đẳng Y Tế Bạc Liêu|Cà Mau|BLMC
+CMY|Cao Đẳng Y Tế Cà Mau|Cà Mau|
+DTP|Phân Hiệu Đại Học Thái Nguyên Tại Lào Cai|Lào Cai|TNU
+CLA|Cao Đẳng Cộng Đồng Lào Cai|Lào Cai|
+C08|Cao Đẳng Sư Phạm Lào Cai|Lào Cai|
+C13|Cao Đẳng Sư Phạm Yên Bái|Lào Cai|
+CVY|Cao Đẳng Văn Hóa Nghệ Thuật Du Lịch Yên Bái|Lào Cai|
+TQU|Đại học Tân Trào|Tuyên Quang|TTU
+DTG|Phân hiệu Đại học Thái Nguyên tại Hà Giang|Tuyên Quang|
+C05|Cao Đẳng Sư Phạm Hà Giang|Tuyên Quang|
+C09|Cao Đẳng Sư Phạm Tuyên Quang|Tuyên Quang|
+DLA|Đại Học Kinh Tế Công Nghiệp Long An|Tây Ninh|DLA
+TTU|Đại Học Tân Tạo|Tây Ninh|TTU
+C49|Cao Đẳng Sư Phạm Long An|Tây Ninh|
+C46|Cao Đẳng Sư Phạm Tây Ninh|Tây Ninh|
+HHT|Đại Học Hà Tĩnh|Hà Tĩnh|HTU
+CVH|Cao đẳng Văn Hóa, Thể Thao Và Du Lịch Nguyễn Du|Hà Tĩnh|
+CYN|Cao Đẳng Y Tế Hà Tĩnh|Hà Tĩnh|HTMC
+DQB|Đại Học Quảng Bình|Quảng Trị|QBU
+DHQ|Phân Hiệu Đại Học Huế tại Quảng Trị|Quảng Trị|
+C32|Cao Đẳng Sư Phạm Quảng Trị|Quảng Trị|
+TTB|Đại Học Tây Bắc|Sơn La|UTB
+C14|Cao Đẳng Sơn La|Sơn La|SLC
+YSL|Cao Đẳng Y Tế Sơn La|Sơn La|SLMC
+CDB|Cao Đẳng Kinh Tế Kỹ Thuật Điện Biên|Điện Biên|DTEC
+C62|Cao Đẳng Sư Phạm Điện Biên|Điện Biên|
+CDY|Cao Đẳng Y Tế Điện Biên|Điện Biên|
+C10|Cao Đẳng Sư Phạm Lạng Sơn|Lạng Sơn|
+CYL|Cao Đẳng Y Tế Lạng Sơn|Lạng Sơn|LSMC
+C06|Cao Đẳng Sư Phạm Cao Bằng|Cao Bằng|
+CLC|Cao Đẳng Cộng Đồng Lai Châu|Lai Châu|
+|Cao đẳng Công nghệ cao Hà Nội|Hà Nội|HHTC
+|Cao đẳng FPT Polytechnic|Hà Nội|FPT Poly Polytechnic
+|Đại học VinUni|Hà Nội|VinUni VinUniversity
+|Đại học Fulbright Việt Nam|TP. Hồ Chí Minh|Fulbright FUV
+|Đại học Quốc gia Hà Nội|Hà Nội|VNU ĐHQGHN
+|Đại học Quốc gia TP. Hồ Chí Minh|TP. Hồ Chí Minh|VNUHCM ĐHQG HCM
+|Đại học Đà Nẵng|Đà Nẵng|UD ĐHĐN
+|Đại học Huế|Huế|HU ĐHH
+|Đại học Thái Nguyên|Thái Nguyên|TNU ĐHTN

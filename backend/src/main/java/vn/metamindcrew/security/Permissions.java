@@ -33,6 +33,7 @@ public final class Permissions {
         g("EVENT_MANAGE", "ADMIN", "LEADER");         // Quản lý sự kiện
         g("PROSPECT_MANAGE", "ADMIN", "LEADER");      // Thí sinh tiềm năng
         g("CONTENT_MANAGE", "ADMIN");                 // Hồ sơ công khai, dự án
+        g("PROJECT_REVIEW", "ADMIN", "LEADER");       // Duyệt dự án thành viên tự đăng / tự sửa
         g("PROFILE_REVIEW", "ADMIN", "LEADER");       // Duyệt hồ sơ công khai thành viên tự sửa
         g("DATA_CHECK", "ADMIN", "LEADER");           // Kiểm tra dữ liệu
         g("IMPORT_DATA", "ADMIN", "LEADER");          // Nhập dữ liệu nhanh bằng AI
@@ -88,6 +89,7 @@ public final class Permissions {
         LABEL.put("STAFF_BOARD", "Bảng tin nội bộ, biên bản họp");
         LABEL.put("JOB_MANAGE", "Duyệt tin việc làm, thực tập");
         LABEL.put("REWARD_MANAGE", "Điểm thưởng và đổi quà");
+        LABEL.put("PROJECT_REVIEW", "Duyệt dự án thành viên đăng");
         LABEL.put("AUDIT_VIEW", "Xem nhật ký");
         LABEL.put("COMMUNITY_MODERATE", "Duyệt bài cộng đồng, xử lý báo cáo, quản lý nhóm của mình");
     }

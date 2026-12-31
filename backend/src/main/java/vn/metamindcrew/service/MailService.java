@@ -55,7 +55,8 @@ public final class MailService {
             }
             body.put("html", "<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1F1B17\">" + html +
                     "<hr style=\"border:0;border-top:1px solid #E1BFBB\"><p style=\"font-size:12px;color:#59413E\">Email tự động từ Meta-mind-crew. Vui lòng không trả lời thư này.</p></div>");
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))
+            String base = System.getenv("RESEND_API_BASE");   // chỉ để kiểm thử
+            HttpRequest req = HttpRequest.newBuilder(URI.create((base == null || base.isBlank() ? "https://api.resend.com" : base) + "/emails"))
                     .timeout(Duration.ofSeconds(15))
                     .header("Authorization", "Bearer " + System.getenv("RESEND_API_KEY"))
                     .header("Content-Type", "application/json")

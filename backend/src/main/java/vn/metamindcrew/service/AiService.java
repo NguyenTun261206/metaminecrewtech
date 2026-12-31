@@ -48,8 +48,76 @@ public final class AiService {
         }
         String def = AiKeyService.DEFAULT_MODEL.get(k.provider());
         if (def != null) models.add(def);
-        if (models.isEmpty()) models.add("gpt-4o-mini");
-        return new ArrayList<>(models).subList(0, Math.min(3, models.size()));
+        // Mô hình đã tìm thấy từ lần hỏi danh sách trước (nếu mô hình mặc định đã bị ngừng)
+        Discovered d = DISCOVERED.get(cacheKey(k));
+        if (d != null && System.currentTimeMillis() - d.at < 6 * 3600_000L) models.addAll(d.models);
+        models.removeIf(m -> AiKeyService.RETIRED.matcher(m).find());
+        if (models.isEmpty()) models.add("gpt-5-mini");
+        return new ArrayList<>(models).subList(0, Math.min(4, models.size()));
+    }
+
+    // ---------------- Tự tìm mô hình còn dùng được (GET /models) ----------------
+    record Discovered(List<String> models, long at) {}
+    static final Map<String, Discovered> DISCOVERED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static String cacheKey(AiKeyService.Key k) { return k.id() == null ? "env:" + k.baseUrl() : "id:" + k.id(); }
+
+    /** Mức ưu tiên khi tự chọn: mô hình nhanh, rẻ, dùng cho chat văn bản. */
+    static int score(String provider, String m) {
+        String x = m.toLowerCase(Locale.ROOT);
+        if (x.matches(".*(embed|tts|whisper|transcri|audio|image|imagen|veo|vision-only|moderation|realtime|live|robotics|computer-use|search|guard|rerank|ocr|dall|sora|lyria|nano-banana|omni|aqa|learnlm|gemma-3n|deep-research).*")) return -1;
+        int s = 0;
+        if (x.contains("preview") || x.contains("exp")) s -= 30;
+        switch (provider) {
+            case "GEMINI" -> { if (!x.startsWith("gemini")) return -1; if (x.matches("gemini-[\\d.]+-flash")) s += 100; else if (x.matches("gemini-[\\d.]+-flash-lite")) s += 80; else if (x.contains("flash")) s += 50; else if (x.contains("pro")) s += 20; }
+            case "OPENAI" -> { if (!x.startsWith("gpt") && !x.matches("o\\d.*")) return -1; if (x.contains("mini")) s += 80; if (x.contains("nano")) s += 60; if (x.startsWith("gpt")) s += 20; }
+            case "ANTHROPIC" -> { if (!x.startsWith("claude")) return -1; if (x.contains("haiku")) s += 80; else if (x.contains("sonnet")) s += 60; }
+            case "GROQ" -> { if (x.contains("gpt-oss")) s += 80; else if (x.contains("llama") && x.contains("instant")) s += 70; else if (x.contains("llama") || x.contains("qwen")) s += 50; }
+            case "MISTRAL" -> { if (x.contains("small")) s += 80; else if (x.contains("medium")) s += 60; if (x.contains("latest")) s += 10; }
+            case "XAI" -> { if (!x.startsWith("grok")) return -1; if (x.contains("mini") || x.contains("fast")) s += 80; }
+            case "DEEPSEEK" -> { if (x.contains("chat")) s += 80; }
+            default -> s += 10;
+        }
+        // Phiên bản mới hơn được cộng điểm: gemini-3.8 > gemini-3.5
+        var mv = java.util.regex.Pattern.compile("(\\d+)(?:\\.(\\d+))?").matcher(x);
+        if (mv.find()) s += Math.min(19, Integer.parseInt(mv.group(1))) * 2 + (mv.group(2) == null ? 0 : Math.min(9, Integer.parseInt(mv.group(2).substring(0, 1)))) / 5;
+        return s;
+    }
+
+    /** Hỏi nhà cung cấp danh sách mô hình của khóa này (chuẩn OpenAI: GET {base}/models). */
+    public static List<String> listModels(AiKeyService.Key k) {
+        try {
+            HttpRequest r = HttpRequest.newBuilder(URI.create(k.baseUrl() + "/models")).timeout(Duration.ofSeconds(20))
+                    .header("Authorization", "Bearer " + k.apiKey())
+                    .header("x-api-key", k.apiKey()).header("anthropic-version", "2023-06-01").GET().build();
+            HttpResponse<String> res = HTTP.send(r, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() >= 300) return List.of();
+            List<String> out = new ArrayList<>();
+            for (var n : Json.parse(res.body()).path("data")) {
+                String id = n.path("id").asText("").replaceFirst("^models/", "");
+                if (!id.isBlank()) out.add(id);
+            }
+            return out;
+        } catch (Exception e) { return List.of(); }
+    }
+
+    /** Danh sách mô hình xếp theo mức phù hợp (cho giao diện chọn mô hình và tự chuyển). */
+    public static List<String> ranked(AiKeyService.Key k) {
+        List<String> all = new ArrayList<>(listModels(k));
+        all.removeIf(m -> score(k.provider(), m) < 0 || AiKeyService.RETIRED.matcher(m).find());
+        all.sort((a, b) -> score(k.provider(), b) - score(k.provider(), a));
+        return all;
+    }
+
+    static List<String> discover(AiKeyService.Key k, Set<String> tried) {
+        List<String> best = new ArrayList<>(ranked(k));
+        best.removeAll(tried);
+        List<String> pick = best.subList(0, Math.min(2, best.size()));
+        if (!pick.isEmpty()) {
+            DISCOVERED.put(cacheKey(k), new Discovered(new ArrayList<>(pick), System.currentTimeMillis()));
+            System.out.println("[AI] " + k.provider() + ": mô hình đã cấu hình không còn, tự chuyển sang " + pick);
+        }
+        return pick;
     }
 
     /** Gọi chat completion với cơ chế chuyển khóa / mô hình dự phòng. */
@@ -59,7 +127,12 @@ public final class AiService {
         if (keys.isEmpty()) throw new ApiException(503, "Chưa có khóa AI. Admin thêm khóa ở Quản lý AI");
         List<String> errors = new ArrayList<>();
         for (AiKeyService.Key k : keys) {
-            for (String model : modelsFor(k)) {
+            List<String> queue = new ArrayList<>(modelsFor(k));
+            Set<String> tried = new HashSet<>();
+            boolean discovered = false, keyFailed = false;
+            for (int i = 0; i < queue.size() && !keyFailed; i++) {
+                String model = queue.get(i);
+                if (!tried.add(model)) continue;
                 long start = System.currentTimeMillis();
                 try {
                     String text = call(k, model, system, user, temperature, maxTokens, json);
@@ -68,11 +141,15 @@ public final class AiService {
                     return new Result(text, k.provider(), model, System.currentTimeMillis() - start);
                 } catch (CallError e) {
                     errors.add((k.label() == null ? k.provider() : k.label()) + " / " + model + ": " + e.getMessage());
-                    if (e.status == 404 || e.status == 400) continue;  // thử mô hình khác, cùng khóa
+                    if (e.status == 404 || e.status == 400) {           // mô hình không còn: thử mô hình khác, cùng khóa
+                        if (i == queue.size() - 1 && !discovered) { discovered = true; queue.addAll(discover(k, tried)); }
+                        continue;
+                    }
                     AiKeyService.markError(k.id(), e.getMessage());
-                    break;                                              // chuyển sang khóa kế tiếp
+                    keyFailed = true;                                   // chuyển sang khóa kế tiếp
                 }
             }
+            if (!keyFailed && !tried.isEmpty() && k.id() != null) AiKeyService.markError(k.id(), "Không mô hình nào dùng được: " + errors.get(errors.size() - 1));
         }
         throw new ApiException(502, "Không gọi được AI: " + String.join(" | ", errors.subList(Math.max(0, errors.size() - 3), errors.size())));
     }
@@ -82,13 +159,28 @@ public final class AiService {
         CallError(int status, String msg) { super(msg); this.status = status; }
     }
 
+    static final Set<String> NO_REASONING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static String call(AiKeyService.Key k, String model, String system, String user, double temperature, int maxTokens, boolean json) throws CallError {
+        try {
+            return call0(k, model, system, user, temperature, maxTokens, json, !NO_REASONING.contains(model));
+        } catch (CallError e) {
+            // Một số mô hình không nhận reasoning_effort / response_format: gọi lại kiểu tối giản trước khi coi là lỗi mô hình
+            if (e.status == 400 || (e.status == 404 && e.getMessage().contains("không dùng được"))) {
+                NO_REASONING.add(model);
+                return call0(k, model, system, user, temperature, maxTokens, false, false);
+            }
+            throw e;
+        }
+    }
+
+    private static String call0(AiKeyService.Key k, String model, String system, String user, double temperature, int maxTokens, boolean json, boolean extras) throws CallError {
         ObjectNode req = Json.obj();
         req.put("model", model);
         req.put("temperature", temperature);
         if (maxTokens > 0) req.put("max_tokens", maxTokens);
-        if ("GEMINI".equals(k.provider())) req.put("reasoning_effort", "low");   // trả lời nhanh hơn với dòng 2.5
-        if (json && !"CUSTOM".equals(k.provider())) req.putObject("response_format").put("type", "json_object");
+        if (extras && "GEMINI".equals(k.provider())) req.put("reasoning_effort", "low");   // trả lời nhanh hơn
+        if (json && extras && !"CUSTOM".equals(k.provider()) && !"ANTHROPIC".equals(k.provider())) req.putObject("response_format").put("type", "json_object");
         ArrayNode msgs = req.putArray("messages");
         msgs.addObject().put("role", "system").put("content", system);
         msgs.addObject().put("role", "user").put("content", user);
@@ -97,6 +189,7 @@ public final class AiService {
                     .timeout(Duration.ofSeconds(60))
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + k.apiKey())
+                    .header("HTTP-Referer", MailService.siteUrl()).header("X-Title", "Meta-mind-crew")   // OpenRouter ghi nguồn gọi
                     .POST(HttpRequest.BodyPublishers.ofString(req.toString(), StandardCharsets.UTF_8))
                     .build();
             HttpResponse<String> res = HTTP.send(r, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -105,10 +198,17 @@ public final class AiService {
                     case 401, 403 -> "khóa không hợp lệ hoặc bị từ chối";
                     case 404 -> "không có mô hình " + model;
                     case 429 -> "hết hạn mức / quá nhiều yêu cầu";
+                    case 402 -> "tài khoản hết tiền / hết hạn mức trả phí";
                     default -> "lỗi " + res.statusCode();
                 };
-                if (res.statusCode() == 400 && res.body() != null && res.body().contains("model")) throw new CallError(404, "mô hình " + model + " không dùng được");
-                throw new CallError(res.statusCode(), msg);
+                String detail = "";
+                try { detail = Json.parse(res.body()).path("error").path("message").asText(""); } catch (Exception ignored) {}
+                if (detail.isBlank()) { try { detail = Json.parse(res.body()).path(0).path("error").path("message").asText(""); } catch (Exception ignored) {} }
+                if (detail.length() > 160) detail = detail.substring(0, 160) + "…";
+                String low = detail.toLowerCase(Locale.ROOT);
+                if ((res.statusCode() == 400 || res.statusCode() == 404) && (low.contains("model") || low.contains("not found") || low.contains("not supported") || low.contains("deprecat")))
+                    throw new CallError(404, "mô hình " + model + " không dùng được" + (detail.isBlank() ? "" : " (" + detail + ")"));
+                throw new CallError(res.statusCode(), msg + (detail.isBlank() ? "" : " (" + detail + ")"));
             }
             String text = Json.parse(res.body()).path("choices").path(0).path("message").path("content").asText("");
             if (text.isBlank()) throw new CallError(502, "AI trả lời rỗng");
@@ -266,7 +366,12 @@ public final class AiService {
             r.put("label", k.label() == null ? AiKeyService.LABEL.get(k.provider()) : k.label());
             r.put("provider", k.provider());
             String err = null;
-            for (String model : modelsFor(k)) {
+            List<String> queue = new ArrayList<>(modelsFor(k));
+            boolean disc = false;
+            Set<String> tried = new HashSet<>();
+            for (int i = 0; i < queue.size(); i++) {
+                String model = queue.get(i);
+                if (!tried.add(model)) continue;
                 long start = System.currentTimeMillis();
                 try {
                     String ans = call(k, model, "Trả lời đúng một từ.", "Gõ chữ OK", 0, 10, false);
@@ -280,6 +385,7 @@ public final class AiService {
                 } catch (CallError e) {
                     err = model + ": " + e.getMessage();
                     if (e.status != 404 && e.status != 400) break;
+                    if (i == queue.size() - 1 && !disc) { disc = true; queue.addAll(discover(k, tried)); }
                 }
             }
             if (err != null) {

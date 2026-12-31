@@ -33,12 +33,14 @@ public final class ConfigDefaults {
         c("ai_translate", true, "BOOL", "SWITCH", "AI dịch giao diện", "Khi người xem chọn ngôn ngữ khác, AI dịch phần chưa có trong từ điển và lưu lại để dùng lại");
         c("ai_auto_answer", true, "BOOL", "SWITCH", "AI gợi ý lời giải bài Hỏi đáp", "Bài Hỏi đáp vừa đăng được trợ lý AI bình luận gợi ý lời giải đầu tiên");
         c("email_notifications", false, "BOOL", "SWITCH", "Gửi email thông báo", "Gửi email khi được giao việc, có thông báo nhóm, mở điểm danh (cần cấu hình RESEND_API_KEY)");
+        c("leader_profile_direct", true, "BOOL", "SWITCH", "Leader tự đăng hồ sơ Giới thiệu", "Leader và Admin sửa hồ sơ trên trang Giới thiệu là hiện ngay, không cần duyệt. Leader mới được phân quyền tự có hồ sơ cơ bản.");
+        c("email_verify_required", true, "BOOL", "SWITCH", "Bắt buộc xác thực email", "Thành viên mới phải nhập mã gửi qua email trước khi đăng bài, bình luận, chat, đăng ký sự kiện (chỉ khi đã bật gửi email RESEND_API_KEY)");
         c("google_login", true, "BOOL", "SWITCH", "Đăng nhập bằng Google", "Hiện nút Google ở trang đăng nhập (cần biến GOOGLE_CLIENT_ID)");
         c("chat_bot_mentions", true, "BOOL", "SWITCH", "Gọi trợ lý AI bằng @tro-ly trong chat", "Thành viên gõ @tro-ly kèm câu hỏi ở các kênh chat để trợ lý trả lời công khai");
 
         // ---- AI ----
-        c("llm_model", "gemini-2.5-flash", "STRING", "AI", "Mô hình chính", "Tên mô hình dùng để soạn câu trả lời và đọc dữ liệu");
-        c("llm_fallback_model", "gemini-2.5-flash-lite", "STRING", "AI", "Mô hình dự phòng", "Dùng khi mô hình chính lỗi, quá tải hoặc sai tên");
+        c("llm_model", "gemini-3.8-flash", "STRING", "AI", "Mô hình chính", "Tên mô hình dùng để soạn câu trả lời và đọc dữ liệu");
+        c("llm_fallback_model", "gemini-3.5-flash-lite", "STRING", "AI", "Mô hình dự phòng", "Dùng khi mô hình chính lỗi, quá tải hoặc sai tên");
         c("ai_style", "Thân thiện, chuẩn mực sinh viên Việt Nam", "STRING", "AI", "Phong cách phản hồi", "Cách xưng hô và mức độ trang trọng của câu trả lời",
                 null, null, List.of("Thân thiện, chuẩn mực sinh viên Việt Nam", "Ngắn gọn, tập trung kỹ thuật", "Trang trọng, lịch sự"));
         c("ai_daily_limit", 30, "INT", "AI", "Giới hạn lượt gọi / thành viên / ngày", "Admin không bị giới hạn", 1, 1000);

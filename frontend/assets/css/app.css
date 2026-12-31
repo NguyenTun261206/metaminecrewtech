@@ -92,3 +92,6 @@ button:active:not(:disabled), a[class*="rounded"]:active { transform: translateY
   @view-transition { navigation: none; }
   button:active:not(:disabled), a[class*="rounded"]:active { transform: none; }
 }
+
+/* Thuộc tính hidden luôn ẩn, kể cả khi phần tử có class flex/grid (Tailwind để class hiển thị thắng [hidden]) */
+[hidden]:not([hidden="until-found"]) { display: none !important; }

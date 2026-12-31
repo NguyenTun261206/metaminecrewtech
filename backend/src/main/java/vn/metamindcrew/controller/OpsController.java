@@ -122,12 +122,20 @@ public final class OpsController {
 
     static final vn.metamindcrew.security.RateLimiter ERR_LIMIT = new vn.metamindcrew.security.RateLimiter(30, 10 * 60_000L);
 
+    /** Lỗi do trình duyệt trong ứng dụng (Zalo, Facebook, WeChat…) tự chèn mã vào trang: không phải lỗi của web, bỏ qua. */
+    public static final java.util.regex.Pattern IN_APP = java.util.regex.Pattern.compile(
+            "zaloJSV2|ZaloJavaScriptInterface|WeixinJSBridge|__gCrWeb|webkit\\.messageHandlers|instantSearchSDKJSBridge|FB_IAB|ToutiaoJSBridge", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    public static void cleanInAppErrors() {
+        try { Database.update("DELETE FROM client_errors WHERE message ~* ?", IN_APP.pattern().replace("\\.", "\\.")); } catch (Exception ignored) { }
+    }
+
     static String cut(String s, int n) { return s == null ? null : s.length() > n ? s.substring(0, n) : s; }
 
     static Object clientError(Ctx ctx) {
         try { ERR_LIMIT.check(ctx.clientIp(), "chậm lại"); } catch (ApiException e) { return Map.of("ok", true); }
         String msg = cut(Objects.toString(ctx.str("message"), "").trim(), 500);
-        if (msg.isEmpty()) return Map.of("ok", true);
+        if (msg.isEmpty() || IN_APP.matcher(msg + " " + Objects.toString(ctx.str("stack"), "")).find()) return Map.of("ok", true);
         String page = cut(ctx.str("page"), 300), src = cut(ctx.str("source"), 300);
         if (page != null) page = page.replaceAll("[?#].*$", "");   // bỏ tham số (có thể chứa mã, token)
         String sig;
@@ -177,6 +185,10 @@ public final class OpsController {
         out.put("aiKeys", AiKeyService.active().size());
         out.put("aiErrors24h", Database.count("SELECT COUNT(*) FROM ai_usage WHERE NOT success AND created_at > NOW() - INTERVAL '1 day'"));
         out.put("aiCalls24h", Database.count("SELECT COUNT(*) FROM ai_usage WHERE created_at > NOW() - INTERVAL '1 day'"));
+        Map<String, Object> ke = Database.queryOne("SELECT provider, last_error, last_error_at FROM ai_api_keys WHERE last_error IS NOT NULL ORDER BY last_error_at DESC LIMIT 1");
+        out.put("aiLastError", ke == null ? null : ke.get("provider") + ": " + ke.get("lastError"));
+        out.put("aiErrorBy", Database.query("SELECT assistant, COUNT(*) AS n FROM ai_usage WHERE NOT success AND created_at > NOW() - INTERVAL '1 day' GROUP BY assistant ORDER BY n DESC LIMIT 5"));
+        out.put("aiPaused", AiAssist.paused());
         out.put("lastBackup", Database.queryOne("SELECT file_name, created_at FROM backups ORDER BY created_at DESC LIMIT 1"));
         Runtime rt = Runtime.getRuntime();
         out.put("memoryUsedMb", (rt.totalMemory() - rt.freeMemory()) / 1024 / 1024);
@@ -192,7 +204,9 @@ public final class OpsController {
         long pct = (Long) out.get("dbPercent");
         if (pct >= 80) warn.add(Map.of("level", pct >= 95 ? "ERROR" : "WARN", "text", "Database đã dùng " + pct + "% dung lượng. " + (StorageService.enabled() ? "Xóa bớt tài liệu/ảnh cũ hoặc nâng gói Neon." : "Nên bật lưu ảnh và tệp ngoài (Cloudinary).")));
         if ((Integer) out.get("aiKeys") == 0) warn.add(Map.of("level", "INFO", "text", "Chưa có khóa AI: dịch giao diện, bản tin sáng, phân tích tuần chỉ chạy bản cơ bản."));
-        if ((Long) out.get("aiCalls24h") > 5 && (Long) out.get("aiErrors24h") * 2 > (Long) out.get("aiCalls24h")) warn.add(Map.of("level", "WARN", "text", "Hơn một nửa lượt gọi AI trong 24 giờ bị lỗi. Kiểm tra khóa AI (có thể hết lượt)."));
+        if ((Long) out.get("aiCalls24h") > 5 && (Long) out.get("aiErrors24h") * 2 > (Long) out.get("aiCalls24h"))
+            warn.add(Map.of("level", "WARN", "text", "Hơn một nửa lượt gọi AI trong 24 giờ bị lỗi." + (out.get("aiLastError") != null ? " Lỗi gần nhất của khóa: " + out.get("aiLastError") + "." : "") +
+                    " Vào Quản lý AI kiểm tra khóa (sai khóa, hết lượt miễn phí, hoặc tên model không còn)."));
         if (!MailService.enabled()) warn.add(Map.of("level", "INFO", "text", "Chưa cấu hình gửi email (RESEND_API_KEY): quên mật khẩu và thông báo email chưa hoạt động."));
         if (out.get("lastBackup") == null) warn.add(Map.of("level", "WARN", "text", "Chưa có bản sao lưu nào."));
         if ((Long) out.get("clientErrors24h") >= 20) warn.add(Map.of("level", "WARN", "text", "Có " + out.get("clientErrors24h") + " lỗi giao diện trong 24 giờ. Xem mục Lỗi giao diện bên dưới."));

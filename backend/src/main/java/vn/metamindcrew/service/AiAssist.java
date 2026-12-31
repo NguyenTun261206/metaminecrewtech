@@ -23,16 +23,24 @@ public final class AiAssist {
     }
 
     /** Gọi AI, ghi nhận lượt dùng; trả null nếu không có AI hoặc AI lỗi (không ném lỗi trừ khi hết lượt trong ngày). */
+    // Ngắt tạm khi AI lỗi liên tục (khóa hết lượt, sai khóa): 5 lần lỗi liền thì nghỉ 10 phút, khỏi tốn thời gian chờ và lượt gọi
+    static volatile int failStreak = 0;
+    static volatile long pausedUntil = 0;
+
+    public static boolean paused() { return System.currentTimeMillis() < pausedUntil; }
+
     public static String text(String system, String user, AuthUser u, String tag, int maxTokens, boolean json) {
-        if (!AiService.available()) return null;
+        if (!AiService.available() || paused()) return null;
         if (u != null) AiService.checkDailyLimit(u);
         long start = System.currentTimeMillis();
         try {
             AiService.Result r = AiService.chat(system, user, 0.4, maxTokens, json);
             AiService.logUsage(u, tag, r.latencyMs(), true, r.provider(), r.model());
+            failStreak = 0;
             return r.text().trim();
         } catch (ApiException e) {
             AiService.logUsage(u, tag, System.currentTimeMillis() - start, false, null, null);
+            if (++failStreak >= 5) { pausedUntil = System.currentTimeMillis() + 10 * 60_000L; failStreak = 0; System.err.println("[AI] Lỗi liên tục, tạm nghỉ 10 phút: " + e.getMessage()); }
             return null;
         }
     }

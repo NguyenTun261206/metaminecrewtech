@@ -55,6 +55,7 @@ public final class SiteController {
         SettingsService.checkMaintenance(ctx);
         Map<String, Object> p = findProject(Objects.toString(ctx.pathParams.get("slug"), ""), true);
         p.remove("leaderUserId");
+        for (String k : List.of("draft", "reviewNote", "reviewStatus", "submittedBy", "submittedAt", "sortOrder", "isPublished")) p.remove(k);   // không lộ bản nháp, góp ý duyệt
         p.put("categoryLabel", PublicController.CATEGORIES.getOrDefault((String) p.get("category"), (String) p.get("category")));
         List<Map<String, Object>> one = new ArrayList<>(List.of(p));
         PublicController.attachProjectMembers(one);

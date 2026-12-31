@@ -18,16 +18,20 @@ public final class AiKeyService {
     public static final Map<String, String> DEFAULT_MODEL = new LinkedHashMap<>();
     public static final Map<String, String> LABEL = new LinkedHashMap<>();
     static {
-        BASE_URL.put("GEMINI", "https://generativelanguage.googleapis.com/v1beta/openai");
-        BASE_URL.put("GROQ", "https://api.groq.com/openai/v1");
-        BASE_URL.put("OPENAI", "https://api.openai.com/v1");
-        DEFAULT_MODEL.put("GEMINI", "gemini-2.5-flash");
-        DEFAULT_MODEL.put("GROQ", "openai/gpt-oss-20b");
-        DEFAULT_MODEL.put("OPENAI", "gpt-4o-mini");
-        LABEL.put("GEMINI", "Google Gemini");
-        LABEL.put("GROQ", "Groq");
-        LABEL.put("OPENAI", "OpenAI (ChatGPT)");
-        LABEL.put("CUSTOM", "Dịch vụ khác (chuẩn OpenAI)");
+        // Mô hình mặc định chỉ là lựa chọn đầu tiên: nếu nhà cung cấp đã ngừng mô hình đó, máy chủ tự hỏi
+        // danh sách mô hình (GET /models) của khóa và chọn mô hình phù hợp nhất (xem AiService.discover).
+        p("GEMINI", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash");
+        p("GROQ", "Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-20b");
+        p("OPENAI", "OpenAI (ChatGPT)", "https://api.openai.com/v1", "gpt-5-mini");
+        p("ANTHROPIC", "Anthropic (Claude)", "https://api.anthropic.com/v1", "claude-haiku-5-5");
+        p("OPENROUTER", "OpenRouter (nhiều mô hình)", "https://openrouter.ai/api/v1", "openrouter/auto");
+        p("DEEPSEEK", "DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat");
+        p("MISTRAL", "Mistral AI", "https://api.mistral.ai/v1", "mistral-small-latest");
+        p("XAI", "xAI (Grok)", "https://api.x.ai/v1", "grok-3-mini");
+        LABEL.put("CUSTOM", "Dịch vụ khác (chuẩn OpenAI: Ollama, LM Studio…)");
+    }
+    private static void p(String code, String label, String url, String model) {
+        LABEL.put(code, label); BASE_URL.put(code, url); DEFAULT_MODEL.put(code, model);
     }
 
     /** Một khóa sẵn sàng dùng (đã giải mã). */
@@ -38,7 +42,10 @@ public final class AiKeyService {
     public static String detectProvider(String key) {
         if (key.startsWith("AIza")) return "GEMINI";
         if (key.startsWith("gsk_")) return "GROQ";
-        if (key.startsWith("sk-")) return "OPENAI";
+        if (key.startsWith("sk-ant-")) return "ANTHROPIC";
+        if (key.startsWith("sk-or-")) return "OPENROUTER";
+        if (key.startsWith("xai-")) return "XAI";
+        if (key.startsWith("sk-")) return "OPENAI";   // DeepSeek cũng bắt đầu bằng sk-: chọn tay "DeepSeek" khi thêm khóa
         return null;
     }
 
@@ -94,6 +101,27 @@ public final class AiKeyService {
             out.add(new Key(null, p, cfg.aiApiUrl, cfg.aiApiKey, model, "Biến môi trường AI_API_KEY"));
         }
         return out;
+    }
+
+    /** Mô hình Google đã ngừng phục vụ (gọi sẽ lỗi): thay bằng mặc định mới khi khởi động. */
+    public static final java.util.regex.Pattern RETIRED = java.util.regex.Pattern.compile(
+            "^(models/)?gemini-(1\\.0|1\\.5|2\\.0)[\\w.-]*$|^(models/)?gemini-2\\.5-(flash|pro)(-preview[\\w.-]*)?$|^(models/)?gemini-[\\w.-]*-preview-\\d\\d-\\d{2,4}$|^gemini-pro$");
+
+    public static void migrateRetiredModels() {
+        try {
+            int n = 0;
+            for (var r : Database.query("SELECT id, model FROM ai_api_keys WHERE model IS NOT NULL")) {
+                if (RETIRED.matcher(String.valueOf(r.get("model")).trim()).find()) n += Database.update("UPDATE ai_api_keys SET model = NULL, last_error = NULL WHERE id = ?", r.get("id"));
+            }
+            for (String k : List.of("llm_model", "llm_fallback_model")) {
+                String v = SettingsService.text(k, "");
+                if (v != null && RETIRED.matcher(v.trim()).find()) {
+                    Database.update("UPDATE settings SET value = to_jsonb(?::text) WHERE key = ?", k.equals("llm_model") ? DEFAULT_MODEL.get("GEMINI") : "gemini-3.5-flash-lite", k);
+                    n++;
+                }
+            }
+            if (n > 0) { SettingsService.invalidate(); System.out.println("[AI] Đã thay " + n + " mô hình Gemini đã ngừng phục vụ bằng mô hình mới"); }
+        } catch (Exception e) { System.err.println("[AI] Không cập nhật được mô hình cũ: " + e.getMessage()); }
     }
 
     public static void markUsed(Long id) {
