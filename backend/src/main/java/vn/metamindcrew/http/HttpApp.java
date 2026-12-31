@@ -23,6 +23,7 @@ public class HttpApp {
 
     private static final Map<String, String> MIME = Map.ofEntries(
             Map.entry("html", "text/html; charset=utf-8"),
+            Map.entry("webmanifest", "application/manifest+json"),
             Map.entry("js", "application/javascript; charset=utf-8"),
             Map.entry("css", "text/css; charset=utf-8"),
             Map.entry("json", "application/json; charset=utf-8"),
@@ -51,6 +52,10 @@ public class HttpApp {
             applyCors(ex);
             if ("OPTIONS".equals(ctx.method)) {
                 send(ex, 204, null, null);
+                return;
+            }
+            if ("/api/live".equals(ctx.path) && "GET".equals(ctx.method)) {
+                vn.metamindcrew.service.LiveBus.stream(ex, ctx.q("t"));
                 return;
             }
             if (!ctx.path.startsWith("/api/") && !ctx.path.startsWith("/share/")) {
@@ -146,6 +151,10 @@ public class HttpApp {
         }
         String name = file.getFileName().toString();
         String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
+        // Tài nguyên trong /assets lưu lâu (HTML gắn ?v=mã băm nên đổi file là lấy bản mới); trang HTML luôn hỏi lại
+        String q = ctx.ex.getRequestURI().getRawQuery();
+        ctx.ex.getResponseHeaders().set("Cache-Control", "html".equals(ext) || p.equals("/sw.js") ? "no-cache"
+                : p.startsWith("/assets/") && q != null && q.startsWith("v=") ? "public, max-age=31536000, immutable" : "public, max-age=86400");
         send(ctx.ex, 200, MIME.getOrDefault(ext, "application/octet-stream"), Files.readAllBytes(file));
     }
 
@@ -162,10 +171,29 @@ public class HttpApp {
             ex.sendResponseHeaders(status, -1);
             return;
         }
+        // Nén gzip phản hồi văn bản lớn (JSON, HTML, CSS, JS, SVG): nhẹ hơn 4-8 lần trên mạng di động
+        String ae = ex.getRequestHeaders().getFirst("Accept-Encoding");
+        if (body.length > 1024 && ae != null && ae.contains("gzip") && compressible(type)
+                && !ex.getResponseHeaders().containsKey("Content-Encoding")) {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream(body.length / 4 + 64);
+            try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(bos)) { gz.write(body); }
+            byte[] z = bos.toByteArray();
+            if (z.length < body.length) {
+                ex.getResponseHeaders().set("Content-Encoding", "gzip");
+                ex.getResponseHeaders().add("Vary", "Accept-Encoding");
+                body = z;
+            }
+        }
         ex.sendResponseHeaders(status, body.length);
         try (OutputStream os = ex.getResponseBody()) {
             os.write(body);
         }
+    }
+
+    static boolean compressible(String type) {
+        if (type == null) return false;
+        String t = type.toLowerCase(java.util.Locale.ROOT);
+        return t.startsWith("text/") || t.contains("json") || t.contains("javascript") || t.contains("xml") || t.contains("svg");
     }
 
     /** Phản hồi không phải JSON (vd tải file sao lưu). */

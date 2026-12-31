@@ -15,6 +15,7 @@ public final class NotificationController {
     private NotificationController() {}
 
     public static void register(Router r) {
+        r.post("/api/live/ticket", ctx -> Map.of("ticket", vn.metamindcrew.service.LiveBus.ticket(ctx.requireUser())));
         r.post("/api/notifications/telegram/link", NotificationController::telegramLink);
         r.delete("/api/notifications/telegram", NotificationController::telegramUnlink);
         r.post("/api/notifications/telegram/test", NotificationController::telegramTest);

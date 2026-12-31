@@ -361,8 +361,17 @@
 
   var dmParam = new URLSearchParams(location.search).get('dm');
   (dmParam ? Promise.resolve(openDm(dmParam)) : ui.load('chat-log', function () { return loadChannels(/^dm-/.test(slugFromHash()) ? slugFromHash() : null); })).then(function () {
-    setInterval(poll, POLL_MS);
+    // Có kết nối thời gian thực thì tin hiện ngay; không có thì hỏi máy chủ 4 giây một lần như cũ
+    setInterval(function () { if (!(MMC.live && MMC.live.connected)) poll(); }, POLL_MS);
+    setInterval(function () { if (MMC.live && MMC.live.connected) poll(); }, 30000);
     setInterval(function () { if (!document.hidden) { loadChannels(); loadOnline(); } }, LIST_MS);
+    var listTimer = null;
+    document.addEventListener('mmc:live-chat', function (e) {
+      var d = e.detail || {};
+      if (current && d.channel === current.slug) { poll(); return; }
+      if (!listTimer) listTimer = setTimeout(function () { listTimer = null; loadChannels(); }, 800);   // cập nhật số tin chưa đọc
+    });
+    document.addEventListener('mmc:live', function (e) { if (e.detail) poll(); });
   });
   loadOnline();
 })();

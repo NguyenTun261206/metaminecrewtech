@@ -435,7 +435,8 @@ public final class OrgController {
         if (body.length() > 1990) body = body.substring(0, 1990) + "…";
         Map<String, Object> ch = Database.queryOne("SELECT id FROM chat_channels WHERE slug = 'ban-dieu-phoi'");
         if (ch == null) { CommunityService.ensureChannels(); ch = Database.queryOne("SELECT id FROM chat_channels WHERE slug = 'ban-dieu-phoi'"); }
-        Database.insert("INSERT INTO chat_messages(channel_id, user_id, body) VALUES (?,?,?)", ch.get("id"), u.id(), body);
+        long mid = Database.insert("INSERT INTO chat_messages(channel_id, user_id, body) VALUES (?,?,?)", ch.get("id"), u.id(), body);
+        LiveBus.chat(((Number) ch.get("id")).longValue(), mid);
         List<Long> staff = new ArrayList<>();
         for (var r : Database.query("SELECT id FROM users WHERE role IN ('ADMIN','LEADER') AND status = 'ACTIVE'")) staff.add(((Number) r.get("id")).longValue());
         NotificationService.notifyMany(staff, "ANNOUNCE", u.fullName() + " chia sẻ biên bản họp: " + m.get("title"), NotificationService.snippet(Objects.toString(m.get("summary"), ""), 160), "admin/noi-bo.html", u.id());

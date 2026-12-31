@@ -40,6 +40,7 @@ public class Main {
         vn.metamindcrew.controller.GrowthController.register(router);
         vn.metamindcrew.controller.OrgController.register(router);
         vn.metamindcrew.controller.SocialController.register(router);
+        vn.metamindcrew.controller.SmartController.register(router);
         vn.metamindcrew.controller.TwoFactorController.register(router);
         AuthController.register(router);
         DashboardController.register(router);

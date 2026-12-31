@@ -26,7 +26,7 @@ public final class BackupService {
             "chat_channel_members", "chat_reactions", "user_blocks", "polls", "poll_votes", "attendance_sessions", "attendance_records", "courses", "course_lessons", "course_progress", "certificates",
             "project_tasks", "project_join_requests", "applications", "comment_votes", "mentors", "mentor_bookings", "challenges", "challenge_submissions", "moderation_actions",
             "follows", "ideas", "idea_votes", "approval_history", "budget_entries", "assets", "asset_loans", "meeting_notes",
-            "study_groups", "study_group_members", "study_sessions", "jobs", "job_applications", "survey_responses");
+            "study_groups", "study_group_members", "study_sessions", "jobs", "job_applications", "survey_responses", "point_adjustments", "rewards", "reward_redemptions");
     // Thư viện tài liệu (documents, document_files) không nằm trong bản sao lưu cho nhẹ, và khôi phục không xóa thư viện.
     /** Bảng không có cột id tự tăng (khóa ghép). */
     static final java.util.Set<String> NO_ID = java.util.Set.of("article_members", "settings", "group_members",

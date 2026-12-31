@@ -238,6 +238,32 @@ Công tắc mới ở Điều khiển hệ thống: AI kiểm duyệt, AI gợi 
 
 Biến mới (tùy chọn): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`, `JITSI_BASE` (mặc định https://meet.jit.si). Nhóm quyền mới: `FINANCE`, `ASSET_MANAGE`, `STAFF_BOARD`, `JOB_MANAGE` (Admin tắt riêng cho từng Leader được). Kiểm tra: `python3 tests/api_v10.py` (có rà quyền toàn bộ API quản trị).
 
+## 7d. Tốc độ tải (v10.1)
+
+- Font biểu tượng chỉ tải đúng ~190 biểu tượng dự án dùng: 1,1 MB → 24 KB. Danh sách tự tính lại mỗi lần dựng (`design/material-symbols-names.txt`).
+- 3 font chữ gộp 1 yêu cầu, preconnect tới Google Fonts và máy chủ API.
+- CSS/JS gắn `?v=mã băm`, trình duyệt lưu 1 năm (render.yaml), đổi file là tự lấy bản mới.
+- Backend nén gzip JSON/HTML; API công khai đệm 30 giây; cấu hình chung và cài đặt thông báo đệm trong phiên.
+- Ảnh trang chủ WebP theo cỡ màn hình, logo 96px, ảnh đại diện bản thu nhỏ.
+- Khung chờ (skeleton), tải trước trang khi rê chuột, chuyển trang mượt, tự thử lại khi máy chủ vừa thức dậy.
+
+Thứ tự dựng giao diện: `python3 design/build_frontend.py` → build Tailwind → chạy lại `build_frontend.py` (để mã băm của CSS mới đúng).
+
+## 7e. Nâng cấp v11
+
+| Chức năng | Ở đâu | Ghi chú |
+|---|---|---|
+| Chat & thông báo thời gian thực | Chat tổng, chuông | Server-Sent Events `/api/live` (vé 60 giây từ `POST /api/live/ticket`); mất kết nối thì tự quay về hỏi định kỳ |
+| Tìm kiếm thông minh | Ctrl+K | Không dấu/sai dấu (hàm SQL `mmc_norm`), nhận "dự án … năm 2026", câu dài nhờ AI hiểu ý, gõ sai một từ vẫn ra kết quả gần đúng |
+| Thống kê của tôi | `thong-ke.html` | Bản đồ hoạt động 12 tháng, chuỗi ngày, mục tiêu tháng, thứ hạng |
+| Điểm thưởng & đổi quà | `diem-thuong.html`, `admin/doi-qua.html` | Điểm tự tính từ hoạt động thật (quy tắc trong `PointsService`), Admin cộng/trừ, duyệt đổi quà; nhóm quyền `REWARD_MANAGE` |
+| Cài như ứng dụng (PWA) | Menu tài khoản › Cài ứng dụng | `manifest.webmanifest`, `sw.js` (tự đổi phiên bản khi dựng), `offline.html` |
+| Thanh thao tác nhanh trên điện thoại | Trang quản trị | Duyệt, Quét vé, Tin nhắn, Thông báo, Menu |
+| Nhập từ Google Sheets | Nhập dữ liệu nhanh bằng AI | Bảng phải chia sẻ "Bất kỳ ai có đường liên kết" |
+| Kiểm tra trợ năng, SEO, tốc độ | `admin/kiem-tra-trang.html` | Chấm điểm 10 trang công khai ngay trên trình duyệt |
+
+Kiểm tra: `python3 tests/api_v11.py`.
+
 ## 8. Sửa giao diện
 
 - Sửa trực tiếp các file `.html` trong `frontend/`. Nếu thêm class Tailwind mới, build lại CSS:

@@ -64,3 +64,31 @@
   @page { size: A4 landscape; margin: 10mm; }
 }
 html.mmc-translating body { cursor: progress; }
+
+/* ---- Khung chờ (skeleton) thay cho chữ "Đang tải dữ liệu…" ---- */
+.mmc-skel { display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+.mmc-skel > i {
+  display: block; height: 14px; border-radius: 6px;
+  background: linear-gradient(90deg, rgb(var(--c-surface-container-high, 233 225 219)) 0%, rgb(var(--c-surface-container-low, 247 239 233)) 50%, rgb(var(--c-surface-container-high, 233 225 219)) 100%);
+  background-size: 200% 100%;
+  animation: mmc-shimmer 1.2s ease-in-out infinite;
+}
+.mmc-skel > i:nth-of-type(1) { width: 62%; height: 18px; }
+.mmc-skel > i:nth-of-type(2) { width: 94%; }
+.mmc-skel > i:nth-of-type(3) { width: 81%; }
+.mmc-skel > i:nth-of-type(4) { width: 46%; }
+@keyframes mmc-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Chuyển trang mượt (trình duyệt hỗ trợ View Transitions) */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+
+/* Nút bấm phản hồi ngay khi chạm trên điện thoại */
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:active:not(:disabled), a[class*="rounded"]:active { transform: translateY(1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mmc-skel > i { animation: none; }
+  @view-transition { navigation: none; }
+  button:active:not(:disabled), a[class*="rounded"]:active { transform: none; }
+}

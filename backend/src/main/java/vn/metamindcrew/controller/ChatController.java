@@ -161,6 +161,8 @@ public final class ChatController {
     static Map<String, Object> insert(long channelId, Long userId, String body, boolean bot, Long forUser, Long replyTo, Long pollId) {
         long id = Database.insert("INSERT INTO chat_messages(channel_id, user_id, body, is_bot, for_user_id, reply_to_id, poll_id) VALUES (?,?,?,?,?,?,?)",
                 channelId, userId, body, bot, forUser, replyTo, pollId);
+        if (forUser == null) vn.metamindcrew.service.LiveBus.chat(channelId, id);
+        else vn.metamindcrew.service.LiveBus.chatFor(forUser, channelId, id);
         return Database.queryOne("SELECT " + MSG_COLS + " FROM chat_messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id = ?", id);
     }
 

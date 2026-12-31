@@ -3,6 +3,63 @@
   var MMC = window.MMC;
   var api = MMC.api, Auth = MMC.Auth;
 
+  // ---------------- Cài lên điện thoại / máy tính như ứng dụng (PWA) ----------------
+  var installEvt = null;
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.origin)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { /* không hỗ trợ: bỏ qua */ }); });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; });
+  function installApp() {
+    if (installEvt) { installEvt.prompt(); installEvt.userChoice.then(function (c) { if (c.outcome === 'accepted') MMC.ui.toast('Đang cài Meta-mind-crew lên máy'); installEvt = null; }); return; }
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    MMC.ui.modal({ title: 'Cài Meta-mind-crew lên máy', cancelLabel: 'Đóng',
+      html: '<ol class="list-decimal pl-5 flex flex-col gap-gutter-xs font-body text-body-md">' + (ios
+        ? '<li>Mở trang này bằng <b>Safari</b>.</li><li>Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên lên).</li><li>Chọn <b>Thêm vào Màn hình chính</b> rồi bấm <b>Thêm</b>.</li>'
+        : '<li>Mở trang này bằng <b>Chrome</b> hoặc <b>Edge</b>.</li><li>Bấm menu <b>⋮</b> góc trên bên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li>') +
+        '</ol><p class="font-body text-body-sm text-light-on-surface-variant">Ứng dụng mở toàn màn hình, có biểu tượng riêng và xem được các trang đã mở khi mất mạng.</p>' });
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-install-app]')) { e.preventDefault(); installApp(); } });
+
+  // ---------------- Kết nối thời gian thực (Server-Sent Events): tin chat, thông báo hiện ngay ----------------
+  var live = { connected: false, es: null, fails: 0 };
+  function startLive() {
+    if (live.es || !Auth.token() || !window.EventSource) return;
+    api.post('/api/live/ticket', {}, { redirectOn401: false }).then(function (d) {
+      var es = new EventSource(window.MMC_CONFIG.API_BASE + '/api/live?t=' + encodeURIComponent(d.ticket));
+      live.es = es;
+      es.addEventListener('hello', function () { live.connected = true; live.fails = 0; document.dispatchEvent(new CustomEvent('mmc:live', { detail: true })); });
+      es.addEventListener('chat', function (e) { try { document.dispatchEvent(new CustomEvent('mmc:live-chat', { detail: JSON.parse(e.data) })); } catch (x) { /* bỏ qua */ } });
+      es.addEventListener('noti', function (e) { try { document.dispatchEvent(new CustomEvent('mmc:live-noti', { detail: JSON.parse(e.data) })); } catch (x) { /* bỏ qua */ } });
+      es.addEventListener('resync', function () { document.dispatchEvent(new CustomEvent('mmc:live', { detail: true })); });
+      es.onerror = function () {
+        // Vé chỉ dùng 1 lần: đóng và xin vé mới (máy chủ đóng sau 10 phút, hoặc mạng chập chờn)
+        es.close(); live.es = null;
+        if (live.connected) document.dispatchEvent(new CustomEvent('mmc:live', { detail: false }));
+        live.connected = false; live.fails++;
+        if (live.fails <= 8) setTimeout(startLive, Math.min(60000, 1500 * live.fails));
+      };
+    }, function () { live.fails++; if (live.fails <= 8) setTimeout(startLive, Math.min(60000, 3000 * live.fails)); });
+  }
+  MMC.live = live;
+
+  // ---------------- Tải trước trang khi rê chuột / chạm vào liên kết (mở trang gần như tức thì) ----------------
+  (function () {
+    var done = {};
+    if (!('relList' in document.createElement('link')) || (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || '')))) return;
+    function pre(e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      var u;
+      try { u = new URL(a.href, location.href); } catch (er) { return; }
+      if (u.origin !== location.origin || u.pathname === location.pathname || done[u.pathname] || !/(\.html|\/)$|\/(du-an|thanh-vien)\//.test(u.pathname)) return;
+      done[u.pathname] = 1;
+      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.pathname; document.head.appendChild(l);
+    }
+    document.addEventListener('mouseover', pre, { passive: true });
+    document.addEventListener('touchstart', pre, { passive: true });
+  })();
+
   // ---------------- Ghi lỗi giao diện về máy chủ (Admin xem ở Sức khỏe hệ thống) ----------------
   (function () {
     var sent = {}, count = 0;
@@ -76,7 +133,7 @@
     url = mediaUrl(url, /(^|\s)(w-6|w-7|w-8|w-9|w-10|w-11|w-12|w-14)(\s|$)/.test(cls || '') ? 128 : 256);
     // Ảnh chân dung: căn khung lệch lên trên (giữ trọn đầu, tóc) thay vì cắt chính giữa
     if (url && /object-cover/.test(cls || '') && !/object-\[|object-top|object-center/.test(cls)) cls += ' object-[50%_18%]';
-    if (url) return '<img src="' + esc(url) + '" alt="' + esc(name) + '" class="' + cls + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(MMC.ui.initialsEl(this.alt, this.className))">';
+    if (url) return '<img src="' + esc(url) + '" alt="' + esc(name) + '" class="' + cls + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(MMC.ui.initialsEl(this.alt, this.className))">';
     return MMC.ui.initialsHtml(name, cls);
   }
 
@@ -290,6 +347,8 @@
     };
     var items = item('data-acc="profile"', 'manage_accounts', 'Thông tin tài khoản') + item('data-acc="password"', 'key', 'Đổi mật khẩu') + item('data-acc="2fa"', 'shield_lock', 'Xác thực 2 lớp') +
       item('href="' + (admin ? '' : prefix) + 'thong-bao.html"', 'notifications', 'Thông báo') + item('href="' + (admin ? '' : prefix) + 'lich.html"', 'calendar_month', 'Lịch chung') + item('href="' + (admin ? '' : prefix) + 'thong-bao.html#cai-dat"', 'tune', 'Cài đặt thông báo');
+    items += item('href="' + (admin ? '' : prefix) + 'thong-ke.html"', 'monitoring', 'Thống kê của tôi') + item('href="' + (admin ? '' : prefix) + 'diem-thuong.html"', 'redeem', 'Điểm thưởng & đổi quà');
+    if (!isStandalone()) items += item('data-install-app', 'install_mobile', 'Cài ứng dụng lên máy');
     if (!admin) items += item('href="' + prefix + 'tai-khoan.html"', 'person', 'Tài khoản của tôi');
     if (!admin && staff) items += item('href="' + prefix + 'admin/index.html"', 'dashboard', 'Trang quản trị');
     if (admin) items += item('href="../index.html" target="_blank" rel="noopener"', 'public', 'Xem trang công khai', '<span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">open_in_new</span>');
@@ -525,7 +584,7 @@
     }, function () {});
   }
   function loadNotiPrefs() {
-    api.get('/api/notifications/prefs', { redirectOn401: false }).then(function (d) { notiPrefs = d.settings; }, function () {});
+    api.cached('/api/notifications/prefs', 300000, { redirectOn401: false }).then(function (d) { notiPrefs = d.settings; }, function () {});
   }
   function fillBell(wrap) {
     var list = wrap.querySelector('[data-bell-list]');
@@ -570,7 +629,9 @@
     }
     loadNotiPrefs();
     pollBell();
-    setInterval(pollBell, 30000);
+    setInterval(function () { if (!live.connected) pollBell(); }, 30000);
+    document.addEventListener('mmc:live-noti', pollBell);
+    startLive();
     document.addEventListener('visibilitychange', pollBell);
     document.addEventListener('mmc:noti-prefs', function (e) { notiPrefs = e.detail; });
     document.addEventListener('click', function (e) {
@@ -668,7 +729,8 @@
     return out.slice(0, 8);
   }
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
-  var KIND_ICON = { PAGE: 'web', MEMBER: 'badge', PROJECT: 'workspaces', EVENT: 'event', ARTICLE: 'article', POST: 'dynamic_feed', DOC: 'description', USER: 'person', CANDIDATE: 'school' };
+  var KIND_ICON = { PAGE: 'web', MEMBER: 'badge', PROJECT: 'workspaces', EVENT: 'event', ARTICLE: 'article', POST: 'dynamic_feed', DOC: 'description', USER: 'person', CANDIDATE: 'school', JOB: 'work', STUDY: 'groups', IDEA: 'lightbulb' };
+  var searchHint = '';
   function renderSearch() {
     var list = searchBox.querySelector('[data-search-list]');
     if (!searchItems.length) {
@@ -677,7 +739,7 @@
       return;
     }
     var last = null;
-    list.innerHTML = searchItems.map(function (it, i) {
+    list.innerHTML = (searchHint ? '<li role="presentation" class="px-gutter-md py-2 font-body text-body-sm text-light-secondary flex items-center gap-1"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>' + esc(searchHint) + '</li>' : '') + searchItems.map(function (it, i) {
       var head = it.group !== last ? '<li role="presentation" class="px-gutter-md pt-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">' + esc(it.group) + '</li>' : '';
       last = it.group;
       return head + '<li role="option" id="srch-' + i + '" aria-selected="' + (i === searchSel) + '"><a href="' + esc(it.href) + '"' + (it.blank ? ' target="_blank" rel="noopener"' : '') + ' data-search-idx="' + i + '" class="flex items-center gap-gutter-sm px-gutter-md py-2 ' + (i === searchSel ? 'bg-light-surface-container' : 'hover:bg-light-surface-container-low') + '">' +
@@ -688,16 +750,22 @@
     searchBox.querySelector('input').setAttribute('aria-activedescendant', 'srch-' + searchSel);
     var cur = list.querySelector('[aria-selected="true"]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
   }
-  function runSearch(q) {
+  // Tìm không dấu, sai dấu; câu hỏi dài (≥ 5 từ hoặc có "?") thì sau khi ngừng gõ ~1 giây nhờ AI hiểu ý (vd "dự án nào về AI năm 2026")
+  var aiTimer = null;
+  function isQuestion(q) { return /\?/.test(q) || q.split(/\s+/).length >= 5; }
+  function runSearch(q, ai) {
     var seq = ++searchSeq;
     var local = q.length >= 1 ? localPages(q) : [];
-    searchItems = local; searchSel = 0; renderSearch();
+    if (!ai) { searchItems = local; searchSel = 0; searchHint = ''; renderSearch(); }
     if (q.length < 2) return;
-    api.get('/api/search?q=' + encodeURIComponent(q), { redirectOn401: false }).then(function (d) {
+    api.get('/api/search?q=' + encodeURIComponent(q) + '&ai=' + (ai ? 1 : 0), { redirectOn401: false }).then(function (d) {
       if (seq !== searchSeq) return;
       searchItems = local.concat(d.results.map(function (r) { return { group: r.group, title: r.title, sub: r.sub, href: searchLink(r.link), kind: r.kind, blank: !!notiTarget(r.link) }; }));
+      searchHint = d.understood || (d.relaxed ? 'Không có kết quả khớp hết các từ, đang hiện kết quả gần đúng' : '');
       searchSel = 0; renderSearch();
     }, function () {});
+    clearTimeout(aiTimer);
+    if (!ai && Auth.token() && isQuestion(q)) aiTimer = setTimeout(function () { if (searchBox.querySelector('input').value.trim() === q) runSearch(q, true); }, 1100);
   }
   function openSearch() {
     if (!searchBox) {
@@ -847,6 +915,7 @@
     return prefix + Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
   }
   function trackVisit() {
+    if (window.top !== window) return;   // trang mở trong khung (Admin kiểm tra trợ năng & SEO) không tính lượt truy cập
     var page = document.body.getAttribute('data-page');
     if (!page || page.indexOf('admin') === 0) return;
     var visitorId = null, sessionId = null, isNew = false, seen = false;
@@ -898,7 +967,7 @@
   function maintenanceBanner() {
     var page = document.body.getAttribute('data-page') || '';
     if (page.indexOf('admin') === 0) return;
-    api.get('/api/public/config', { auth: false }).then(function (cfg) {
+    api.cached('/api/public/config', 120000, { auth: false }).then(function (cfg) {
       MMC.siteConfig = cfg;
       document.dispatchEvent(new CustomEvent('mmc:config', { detail: cfg }));
       siteBanner(cfg.banner);

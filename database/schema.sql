@@ -1150,3 +1150,61 @@ CREATE TABLE IF NOT EXISTS survey_responses (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (event_id, user_id)
 );
+
+-- v10.1: chỉ mục cho các truy vấn hay chạy (tải nhanh hơn khi dữ liệu nhiều)
+CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id) WHERE read_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_study_sessions_group ON study_sessions(group_id, start_at);
+CREATE INDEX IF NOT EXISTS idx_study_group_members_user ON study_group_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_idea_votes_user ON idea_votes(user_id);
+CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_job_applications_user ON job_applications(user_id);
+CREATE INDEX IF NOT EXISTS idx_event_registrations_user ON event_registrations(user_id);
+CREATE INDEX IF NOT EXISTS idx_asset_loans_user ON asset_loans(user_id);
+CREATE INDEX IF NOT EXISTS idx_follows_user ON follows(user_id);
+
+-- =====================================================================
+--  NÂNG CẤP v11: tìm kiếm không dấu, mục tiêu tháng, điểm và đổi quà
+-- =====================================================================
+-- Bỏ dấu tiếng Việt + chữ thường: "Lập trình" và "lap trinh" tìm ra nhau
+CREATE OR REPLACE FUNCTION mmc_norm(t text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT lower(translate(coalesce(t, ''),
+    'áàảãạăắằẳẵặâấầẩẫậđéèẻẽẹêếềểễệíìỉĩịóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựýỳỷỹỵÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ',
+    'aaaaaaaaaaaaaaaaadeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyAAAAAAAAAAAAAAAAADEEEEEEEEEEEIIIIIOOOOOOOOOOOOOOOOOUUUUUUUUUUUYYYYY'))
+$$;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS goals JSONB;
+
+CREATE TABLE IF NOT EXISTS point_adjustments (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    points          INT NOT NULL,
+    reason          VARCHAR(300) NOT NULL,
+    by_user         BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_point_adjustments_user ON point_adjustments(user_id);
+
+CREATE TABLE IF NOT EXISTS rewards (
+    id              BIGSERIAL PRIMARY KEY,
+    name            VARCHAR(160) NOT NULL,
+    description     VARCHAR(1000),
+    cost            INT NOT NULL CHECK (cost > 0),
+    stock           INT,
+    image_url       TEXT,
+    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    sort_order      INT NOT NULL DEFAULT 0,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS reward_redemptions (
+    id              BIGSERIAL PRIMARY KEY,
+    reward_id       BIGINT REFERENCES rewards(id) ON DELETE SET NULL,
+    reward_name     VARCHAR(160) NOT NULL,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    cost            INT NOT NULL,
+    status          VARCHAR(10) NOT NULL DEFAULT 'REQUESTED' CHECK (status IN ('REQUESTED','APPROVED','DELIVERED','REJECTED','CANCELLED')),
+    note            VARCHAR(500),
+    handled_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_reward_redemptions_user ON reward_redemptions(user_id);

@@ -28,7 +28,7 @@ public final class FeatureController {
         r.post("/api/admin/events/{id}/certificates", FeatureController::issue);
         r.post("/api/admin/certificates/revoke", FeatureController::revoke);
         r.get("/api/member/activity", FeatureController::activity);
-        r.get("/api/search", FeatureController::search);
+        r.get("/api/search", SmartController::search);
         r.get("/api/admin/insight", FeatureController::insight);
         r.post("/api/i18n/translate", FeatureController::translate);
         r.put("/api/auth/lang", FeatureController::saveLang);

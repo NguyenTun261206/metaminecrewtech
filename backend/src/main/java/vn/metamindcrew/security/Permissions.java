@@ -48,7 +48,8 @@ public final class Permissions {
         g("FINANCE", "ADMIN", "LEADER");              // Ngân sách thu chi (Leader chỉ sửa/xóa khoản mình ghi)
         g("ASSET_MANAGE", "ADMIN", "LEADER");         // Tài sản, duyệt mượn đồ
         g("STAFF_BOARD", "ADMIN", "LEADER");          // Bảng tin nội bộ ban điều phối, biên bản họp
-        g("JOB_MANAGE", "ADMIN", "LEADER");           // Duyệt tin việc làm, thực tập                   // Lập nhóm, giao Leader phụ trách (Leader quản lý thành viên, việc trong nhóm của mình)
+        g("JOB_MANAGE", "ADMIN", "LEADER");           // Duyệt tin việc làm, thực tập
+        g("REWARD_MANAGE", "ADMIN", "LEADER");        // Quà, duyệt đổi quà, cộng/trừ điểm                   // Lập nhóm, giao Leader phụ trách (Leader quản lý thành viên, việc trong nhóm của mình)
 
         for (var e : GROUPS.entrySet()) {
             if (!e.getValue().contains("ADMIN")) throw new IllegalStateException("ADMIN phải có mọi nhóm quyền: " + e.getKey());
@@ -86,6 +87,7 @@ public final class Permissions {
         LABEL.put("ASSET_MANAGE", "Tài sản, duyệt mượn đồ");
         LABEL.put("STAFF_BOARD", "Bảng tin nội bộ, biên bản họp");
         LABEL.put("JOB_MANAGE", "Duyệt tin việc làm, thực tập");
+        LABEL.put("REWARD_MANAGE", "Điểm thưởng và đổi quà");
         LABEL.put("AUDIT_VIEW", "Xem nhật ký");
         LABEL.put("COMMUNITY_MODERATE", "Duyệt bài cộng đồng, xử lý báo cáo, quản lý nhóm của mình");
     }

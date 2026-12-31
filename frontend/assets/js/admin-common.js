@@ -223,6 +223,49 @@
   // Lỗi tải ban đầu không làm hỏng trang
   MMC.admin.ready.catch(function () {});
 
+  // ---------------- Thanh thao tác nhanh dưới cùng trên điện thoại (Leader dùng tại sự kiện) ----------------
+  MMC.admin.ready.then(function () {
+    var A = MMC.admin;
+    if (A.denied === undefined && !A.permissions) return;
+    var page = location.pathname.split('/').pop() || 'index.html';
+    var isLeader = (MMC.Auth.user() || {}).role === 'LEADER';
+    var items = [
+      { href: isLeader ? 'khong-gian-leader.html' : 'index.html', icon: isLeader ? 'groups' : 'dashboard', label: isLeader ? 'Nhóm' : 'Tổng quan' },
+      A.can('COMMUNITY_MODERATE') || A.can('ARTICLE_REVIEW') ? { href: isLeader ? 'khong-gian-leader.html#hang-cho' : 'duyet-bai-bao.html', icon: 'fact_check', label: 'Duyệt' } : null,
+      A.can('EVENT_MANAGE') ? { href: 'quet-ve.html', icon: 'qr_code_scanner', label: 'Quét vé' } : null,
+      { href: 'chat.html', icon: 'chat', label: 'Tin nhắn' },
+      { href: 'thong-bao.html', icon: 'notifications', label: 'Thông báo', badge: true },
+      { menu: true, icon: 'menu', label: 'Menu' }
+    ].filter(Boolean);
+    var nav = document.createElement('nav');
+    nav.id = 'admin-tabbar';
+    nav.setAttribute('aria-label', 'Thao tác nhanh');
+    nav.className = 'lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant bg-light-surface-container-lowest/95 backdrop-blur';
+    nav.style.paddingBottom = 'env(safe-area-inset-bottom)';
+    nav.innerHTML = '<ul class="grid" style="grid-template-columns:repeat(' + items.length + ',minmax(0,1fr))">' + items.map(function (it) {
+      var on = it.href && it.href.split('#')[0] === page;
+      var inner = '<span class="relative inline-flex"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">' + it.icon + '</span>' +
+        (it.badge ? '<span data-tab-badge hidden class="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-light-primary text-light-on-primary font-label text-[10px] leading-4 text-center"></span>' : '') + '</span>' +
+        '<span class="font-label text-[11px] leading-tight">' + it.label + '</span>';
+      var cls = 'flex flex-col items-center justify-center gap-0.5 h-14 w-full ' + (on ? 'text-light-primary' : 'text-light-on-surface-variant');
+      return '<li>' + (it.menu ? '<button type="button" data-tab-menu class="' + cls + '">' + inner + '</button>' : '<a href="' + it.href + '"' + (on ? ' aria-current="page"' : '') + ' class="' + cls + '">' + inner + '</a>') + '</li>';
+    }).join('') + '</ul>';
+    document.body.appendChild(nav);
+    document.body.classList.add('pb-16', 'lg:pb-0');
+    nav.addEventListener('click', function (e) {
+      if (e.target.closest('[data-tab-menu]')) { var t = document.getElementById('mobile-menu-toggle'); if (t) t.click(); }
+    });
+    function badge() {
+      MMC.api.get('/api/notifications/count', { redirectOn401: false }).then(function (d) {
+        var b = nav.querySelector('[data-tab-badge]'); if (!b) return;
+        var n = d.unread || d.count || 0; b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
+      }, function () {});
+    }
+    badge();
+    document.addEventListener('mmc:live-noti', badge);
+    setInterval(function () { if (!(MMC.live && MMC.live.connected)) badge(); }, 60000);
+  }, function () {});
+
   // Lịch sử duyệt nhiều bước (bài báo, hồ sơ, tin việc làm)
   var ACT_LABEL = { SUBMIT: 'Gửi duyệt', LEADER_OK: 'Leader duyệt bước 1', APPROVED: 'Duyệt cuối, đã đăng', REVISION: 'Yêu cầu sửa', REJECTED: 'Từ chối / trả lại' };
   document.addEventListener('click', function (e) {

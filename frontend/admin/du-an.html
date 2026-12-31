@@ -4,11 +4,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin: Quản lý dự án — Meta-mind-crew</title>
   <script>try{var t=localStorage.getItem('mmc_theme');if(t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');var l=localStorage.getItem('mmc_lang');if(l&&l!=='vi'){document.documentElement.lang=l;document.documentElement.classList.add('mmc-translating')}}catch(e){}</script>
-  <link rel="stylesheet" href="../assets/css/tailwind.css">
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/tailwind.css?v=09513ba4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://metamindcrew-api.onrender.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;icon_names=account_balance_wallet,add,add_a_photo,add_reaction,add_task,alarm,alternate_email,arrow_back,arrow_downward,arrow_forward,arrow_upward,article,assignment_ind,assignment_turned_in,assistant,auto_awesome,backup,badge,ballot,block,bookmark,brush,calendar_month,call,campaign,category,chat,chat_bubble,check,check_circle,chevron_left,chevron_right,circle,class,clear,close,co_present,code,comment,content_copy,dark_mode,dashboard,delete,delete_forever,delete_sweep,description,desk,devices,docs,done_all,download,draft,dynamic_feed,edit,edit_note,email,emoji_events,error,event,event_available,event_busy,expand_more,fact_check,favorite,feed,flag,folder_shared,folder_zip,forum,function,gavel,group,group_add,groups,height,hide,history,home,hourglass_top,how_to_reg,iframe,image,info,input,install_mobile,interests,inventory_2,join,key,label,language,leaderboard,light,light_mode,lightbulb,link,list,local_fire_department,lock,login,logout,mail,manage_accounts,mark_email_read,menu,menu_book,message,military_tech,mobile,monitor_heart,monitoring,music_note,navigation,network_check,note,note_add,notification_add,notifications,notifications_active,open_in_new,password,pending,person,person_add,phone,picture_as_pdf,play_arrow,play_circle,post_add,print,priority,priority_high,public,push_pin,qr_code,qr_code_2,qr_code_scanner,quiz,radio,radio_button_unchecked,receipt_long,redeem,refresh,remove,reply,restore,rule,schedule,school,score,script,search,select,send,settings,share,shield_lock,shield_person,slideshow,smart_display,smart_toy,sort,source,speed,stars,start,storage,style,summarize,switch,sync,tab,table_chart,tag,task_alt,thumb_up,timeline,timer,title,toggle_on,token,topic,translate,trending_up,tune,upcoming,upload,upload_file,verified,verified_user,video_library,videocam,visibility,visibility_off,volume_up,volunteer_activism,warning,web,width,work,work_history,workspace_premium,workspaces&amp;display=block" rel="stylesheet">
   <style>
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block;
@@ -23,8 +24,12 @@
     }
     [hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/app.css?v=bb40a10e">
   <link rel="icon" href="../assets/img/favicon-48.png" type="image/png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#760009">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MMC">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 </head>
 <body data-page="admin-du-an" class="bg-light-surface text-light-on-surface font-body antialiased">
@@ -36,7 +41,7 @@
         <!-- Brand + Admin Badge -->
         <div class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
           <a href="../index.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
-            <img src="../assets/img/logo-mmc.webp" alt="" width="44" height="44" decoding="async" class="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-light-outline-variant bg-black">
+            <img src="../assets/img/logo-mmc-96.webp" alt="" width="44" height="44" decoding="async" class="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-light-outline-variant bg-black">
             <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Meta-mind-crew</span>
           </a>
           <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2 py-0.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm">
@@ -95,16 +100,20 @@
 <a href="noi-bo.html" data-perm="STAFF_BOARD" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_person</span><span data-design-text-token="label-md">Bảng tin nội bộ &amp; họp</span></a>
 <a href="ngan-sach.html" data-perm="FINANCE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span><span data-design-text-token="label-md">Ngân sách thu chi</span></a>
 <a href="tai-san.html" data-perm="ASSET_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span><span data-design-text-token="label-md">Tài sản &amp; mượn đồ</span></a>
+<a href="doi-qua.html" data-perm="REWARD_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span><span data-design-text-token="label-md">Điểm thưởng &amp; đổi quà</span></a>
 </div>
 <div class="flex flex-col gap-0.5" data-nav-group>
 <span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Cá nhân</span>
 <a href="thong-bao.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span><span data-design-text-token="label-md">Thông báo</span></a>
 <a href="lich.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span><span data-design-text-token="label-md">Lịch chung</span></a>
+<a href="thong-ke.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span><span data-design-text-token="label-md">Thống kê của tôi</span></a>
+<a href="diem-thuong.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span><span data-design-text-token="label-md">Điểm thưởng</span></a>
 </div>
 <div class="flex flex-col gap-0.5" data-nav-group>
 <span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Hệ thống</span>
 <a href="dieu-khien.html" data-perm="CONFIG SITE_BANNER" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">toggle_on</span><span data-design-text-token="label-md">Điều khiển hệ thống</span></a>
 <a href="trang-thai.html" data-perm="CONFIG" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitor_heart</span><span data-design-text-token="label-md">Sức khỏe hệ thống</span></a>
+<a href="kiem-tra-trang.html" data-perm="CONFIG" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">speed</span><span data-design-text-token="label-md">Kiểm tra trợ năng &amp; SEO</span></a>
 <a href="sao-luu.html" data-perm="BACKUP REVISION_RESTORE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">backup</span><span data-design-text-token="label-md">Sao lưu &amp; lịch sử</span></a>
 <a href="nhat-ky.html" data-perm="AUDIT_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span><span data-design-text-token="label-md">Nhật ký hệ thống</span></a>
 <a href="nhat-ky-thao-tac.html" data-perm="AUDIT_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span><span data-design-text-token="label-md">Nhật ký thao tác</span></a>
@@ -183,14 +192,18 @@
 <a href="noi-bo.html" data-perm="STAFF_BOARD" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Bảng tin nội bộ &amp; họp</span></a>
 <a href="ngan-sach.html" data-perm="FINANCE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Ngân sách thu chi</span></a>
 <a href="tai-san.html" data-perm="ASSET_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Tài sản &amp; mượn đồ</span></a>
+<a href="doi-qua.html" data-perm="REWARD_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Điểm thưởng &amp; đổi quà</span></a>
 </div>
 <div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Cá nhân</span>
 <a href="thong-bao.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Thông báo</span></a>
 <a href="lich.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Lịch chung</span></a>
+<a href="thong-ke.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Thống kê của tôi</span></a>
+<a href="diem-thuong.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Điểm thưởng</span></a>
 </div>
 <div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Hệ thống</span>
 <a href="dieu-khien.html" data-perm="CONFIG SITE_BANNER" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Điều khiển hệ thống</span></a>
 <a href="trang-thai.html" data-perm="CONFIG" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Sức khỏe hệ thống</span></a>
+<a href="kiem-tra-trang.html" data-perm="CONFIG" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Kiểm tra trợ năng &amp; SEO</span></a>
 <a href="sao-luu.html" data-perm="BACKUP REVISION_RESTORE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Sao lưu &amp; lịch sử</span></a>
 <a href="nhat-ky.html" data-perm="AUDIT_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Nhật ký hệ thống</span></a>
 <a href="nhat-ky-thao-tac.html" data-perm="AUDIT_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Nhật ký thao tác</span></a>
@@ -210,18 +223,18 @@
       <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dự án hiện ở trang Dự án công khai: ảnh, lĩnh vực, năm, Leader phụ trách và người tham gia</p>
     </div><div id="project-tabs" role="group" aria-label="Lọc" class="flex flex-wrap gap-gutter-xs"></div>
   </div>
-<ul id="projects-list" class="flex flex-col gap-gutter-sm"><p class="font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></ul>
+<ul id="projects-list" class="flex flex-col gap-gutter-sm"><div role="status" class="mmc-skel"><span class="sr-only">Đang tải dữ liệu…</span><i></i><i></i><i></i><i></i></div></ul>
 </section>
 </main>
     </div>
   </div>
 
-  <script src="../assets/js/config.js"></script>
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/common.js"></script>
-  <script src="../assets/js/i18n.js"></script>
-  <script src="../assets/js/admin-common.js"></script>
-  <script src="../assets/js/admin/du-an.js"></script>
+  <script src="../assets/js/config.js?v=c784f679"></script>
+  <script src="../assets/js/api.js?v=2ece35e9"></script>
+  <script src="../assets/js/common.js?v=d988186e"></script>
+  <script src="../assets/js/i18n.js?v=d9d6e720"></script>
+  <script src="../assets/js/admin-common.js?v=ca83a05f"></script>
+  <script src="../assets/js/admin/du-an.js?v=4b4e8bbb"></script>
 
 
 </body></html>

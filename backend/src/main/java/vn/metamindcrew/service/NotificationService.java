@@ -140,6 +140,7 @@ public final class NotificationService {
                     String merged = "LIKE".equals(type) ? hits + " người thấy bài của bạn hữu ích" : hits + " bình luận mới trên bài của bạn";
                     Database.update("UPDATE notifications SET hits = ?, title = ?, body = ?, actor_id = ?, created_at = NOW() WHERE id = ?",
                             hits, merged, body == null ? null : cut(body, 400), actorId, old.get("id"));
+                    LiveBus.noti(userId, Map.of("category", cat, "title", merged));
                     return;
                 }
             }
@@ -149,6 +150,7 @@ public final class NotificationService {
             Database.update("INSERT INTO notifications(user_id, type, category, title, body, link, actor_id, email_state, read_at) VALUES (?,?,?,?,?,?,?,?, " +
                             (webOn ? "NULL" : "NOW()") + ")",
                     userId, type, cat, cut(title, 200), body == null ? null : cut(body, 400), link, actorId, emailState);
+            if (webOn) LiveBus.noti(userId, Map.of("category", cat, "title", cut(title, 200)));
             if ("SENT".equals(emailState)) sendOne(userId, title, body, link);
             if (tgOn && (!quiet || SECURITY.equals(cat)) && TelegramService.enabled()) TelegramService.notifyUser(userId, title, body, link);
         } catch (Exception ignored) {

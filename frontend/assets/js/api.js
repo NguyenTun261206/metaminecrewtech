@@ -43,7 +43,7 @@
       try { remember = !!window.localStorage.getItem(TOKEN_KEY); } catch (e) { /* bỏ qua */ }
       setItem(USER_KEY, JSON.stringify(user), remember);
     },
-    clear: function () { removeItem(TOKEN_KEY); removeItem(USER_KEY); },
+    clear: function () { removeItem(TOKEN_KEY); removeItem(USER_KEY); try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('mmc_c:') === 0) sessionStorage.removeItem(k); }); } catch (e) { /* bỏ qua */ } },
     isStaff: function () {
       var u = Auth.user();
       return !!u && (u.role === 'ADMIN' || u.role === 'LEADER');
@@ -80,6 +80,7 @@
       return res.text().then(function (txt) {
         var data = null;
         try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (res.ok && method !== 'GET' && !/^\/api\/(public\/visit|client-errors|auth\/heartbeat)/.test(path)) clearCached();
         if (!res.ok) {
           if (res.status === 401 && t) {
             Auth.clear();
@@ -92,7 +93,46 @@
         return data;
       });
     }, function () {
+      // Máy chủ miễn phí vừa thức dậy thường mất vài giây: tự thử lại lệnh đọc (GET) tối đa 3 lần
+      var n = opts._retry || 0;
+      if (method === 'GET' && n < 3) {
+        if (n === 0) wakeNotice(true);
+        return new Promise(function (r) { setTimeout(r, 2500 + n * 2500); }).then(function () {
+          return request(method, path, body, Object.assign({}, opts, { _retry: n + 1 }));
+        });
+      }
+      wakeNotice(false);
       throw new ApiError(0, 'Không kết nối được máy chủ. Máy chủ miễn phí có thể đang khởi động, vui lòng thử lại sau ít giây.');
+    }).then(function (d) { if (opts._retry) wakeNotice(false); return d; });
+  }
+
+  // Dải thông báo nhỏ "Máy chủ đang khởi động…" khi đang tự thử lại
+  function wakeNotice(on) {
+    var el = document.getElementById('mmc-wake');
+    if (!on) { if (el) el.remove(); return; }
+    if (el || !document.body) return;
+    el = document.createElement('div');
+    el.id = 'mmc-wake'; el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;padding:8px 16px;border-radius:999px;background:#1F1B17;color:#fff;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.2)';
+    el.textContent = 'Máy chủ đang khởi động, đợi vài giây…';
+    document.body.appendChild(el);
+  }
+
+  // Đệm ngắn trong phiên (sessionStorage) cho dữ liệu dùng ở mọi trang: chuyển trang không phải gọi lại máy chủ.
+  // Mọi thao tác ghi thành công (POST/PUT/DELETE) xóa đệm để không thấy dữ liệu cũ.
+  var CK = 'mmc_c:';
+  function clearCached() {
+    try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf(CK) === 0) sessionStorage.removeItem(k); }); } catch (e) { /* bỏ qua */ }
+  }
+  function cached(p, ttl, o) {
+    var key = CK + (Auth.token() ? String(Auth.token()).slice(-12) : 'guest') + ':' + p;
+    try {
+      var hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (hit && hit.t > Date.now() - ttl) return Promise.resolve(hit.d);
+    } catch (e) { /* bỏ qua */ }
+    return request('GET', p, undefined, o).then(function (d) {
+      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) { /* đầy bộ nhớ: bỏ qua */ }
+      return d;
     });
   }
 
@@ -100,6 +140,7 @@
   window.MMC.Auth = Auth;
   window.MMC.api = {
     get: function (p, o) { return request('GET', p, undefined, o); },
+    cached: cached, clearCached: clearCached,
     post: function (p, b, o) { return request('POST', p, b === undefined ? {} : b, o); },
     put: function (p, b, o) { return request('PUT', p, b === undefined ? {} : b, o); },
     del: function (p, o) { return request('DELETE', p, undefined, o); },

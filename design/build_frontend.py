@@ -11,6 +11,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "design", "stitch")
 OUT = os.path.join(ROOT, "frontend")
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 PUBLIC = {
     "TrangChu.html": ("index.html", "trang-chu"),
@@ -475,6 +476,81 @@ def main():
     write("khong-gian-leader.html", '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="robots" content="noindex">'
           '<meta http-equiv="refresh" content="0; url=admin/khong-gian-leader.html"><title>Chuyển trang…</title></head>'
           '<body><a href="admin/khong-gian-leader.html">Mở Không gian Leader</a></body></html>')
+    optimize()
+
+
+# ---------------------------------------------------------------------------
+# Tối ưu tốc độ tải (chạy sau khi đã dựng mọi trang)
+#  1. Font biểu tượng Material Symbols: chỉ tải đúng những biểu tượng dự án dùng (icon_names),
+#     1 mức đậm, thay vì cả bộ ~4.300 biểu tượng nhiều trục (nặng hàng MB).
+#  2. Gộp 3 font chữ vào 1 yêu cầu, preconnect tới Google Fonts và máy chủ API.
+#  3. Gắn ?v=<mã băm> vào CSS/JS để trình duyệt lưu lâu mà vẫn lấy bản mới khi có thay đổi.
+# ---------------------------------------------------------------------------
+API_ORIGIN = "https://metamindcrew-api.onrender.com"
+
+
+def icon_set():
+    import glob
+    names = set(open(os.path.join(HERE, "material-symbols-names.txt"), encoding="utf-8").read().split())
+    files = glob.glob(os.path.join(OUT, "**", "*.html"), recursive=True) + \
+        [f for f in glob.glob(os.path.join(OUT, "assets", "js", "**", "*.js"), recursive=True) if os.sep + "vendor" + os.sep not in f]
+    found = set()
+    for f in files:
+        t = open(f, encoding="utf-8").read()
+        found.update(re.findall(r'material-symbols-outlined[^>]*>\s*([a-z0-9_]+)\s*<', t))
+        found.update(m for m in re.findall(r"""['"]([a-z][a-z0-9_]{1,40})['"]""", t) if m in names)
+    return sorted(found & names)
+
+
+def optimize():
+    import glob, hashlib
+    icons = icon_set()
+    fonts = ('  <link rel="preconnect" href="https://fonts.googleapis.com">\n'
+             '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+             '  <link rel="preconnect" href="%s" crossorigin>\n'
+             '  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">\n'
+             '  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;icon_names=%s&amp;display=block" rel="stylesheet">') % (API_ORIGIN, ",".join(icons))
+    ver = {}
+
+    def v(path):
+        if path not in ver:
+            full = os.path.join(OUT, path)
+            ver[path] = hashlib.sha1(open(full, "rb").read()).hexdigest()[:8] if os.path.exists(full) else None
+        return ver[path]
+
+    n = 0
+    for f in glob.glob(os.path.join(OUT, "**", "*.html"), recursive=True):
+        t = open(f, encoding="utf-8").read()
+        if "fonts.googleapis.com/css2" not in t:
+            continue
+        t = re.sub(r'[ \t]*<link href="https://fonts\.googleapis\.com/css2\?[^"]*" rel="stylesheet">\n?', "", t)
+        if 'rel="manifest"' not in t:
+            t = t.replace('  <link rel="apple-touch-icon"', '  <link rel="manifest" href="/manifest.webmanifest">\n  <meta name="theme-color" content="#760009">\n'
+                          '  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="MMC">\n  <link rel="apple-touch-icon"', 1)
+        t = t.replace('  <style>\n    .material-symbols-outlined', fonts + '\n  <style>\n    .material-symbols-outlined', 1) if '<style>\n    .material-symbols-outlined' in t \
+            else t.replace("</head>", fonts + "\n</head>", 1)
+
+        def bump(m):
+            attr, pre, path = m.group(1), m.group(2), m.group(3)
+            h = v(path)
+            return '%s="%s%s%s"' % (attr, pre, path, ("?v=" + h) if h else "")
+        t = re.sub(r'(src|href)="((?:\.\./)?)(assets/(?:css|js)/[^"?]+\.(?:css|js))"', bump, t)
+        # Ảnh nhẹ hơn: logo 96px cho đầu trang, ảnh lớn trang chủ dạng WebP theo cỡ màn hình
+        t = t.replace('assets/img/logo-mmc.webp" alt="" width="44" height="44"', 'assets/img/logo-mmc-96.webp" alt="" width="44" height="44"')
+        t = t.replace('<img src="assets/img/hero-students.jpg"', '<img src="assets/img/hero-students-1024.webp" srcset="assets/img/hero-students-640.webp 640w, assets/img/hero-students-1024.webp 1024w" '
+                      'sizes="(min-width: 1024px) 50vw, 100vw" width="1024" height="768" fetchpriority="high"')
+        # Khung chờ (skeleton) thay chữ "Đang tải dữ liệu…"; vẫn giữ chữ cho trình đọc màn hình
+        t = re.sub(r'<p( data-loading)? class="([^"]*?)font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p>',
+                   lambda m: '<div%s role="status" class="%smmc-skel"><span class="sr-only">Đang tải dữ liệu…</span><i></i><i></i><i></i><i></i></div>' % (m.group(1) or "", m.group(2)), t)
+        open(f, "w", encoding="utf-8", newline="\n").write(t)
+        n += 1
+    # PWA: service worker (đổi phiên bản theo mã băm tài nguyên), trang ngoại tuyến
+    import shutil
+    swv = hashlib.sha1("".join(sorted("%s=%s" % kv for kv in ver.items() if kv[1])).encode()).hexdigest()[:10]
+    sw = open(os.path.join(HERE, "pwa", "sw.js"), encoding="utf-8").read().replace("__VERSION__", swv)
+    open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8", newline="\n").write(sw)
+    shutil.copyfile(os.path.join(HERE, "pwa", "offline.html"), os.path.join(OUT, "offline.html"))
+    print("Tối ưu tải trang: %d trang, %d biểu tượng, service worker %s" % (n, len(icons), swv))
 
 
 # Chạy trước khi vẽ trang: áp chế độ tối và ngôn ngữ đã chọn (tránh nháy màu)

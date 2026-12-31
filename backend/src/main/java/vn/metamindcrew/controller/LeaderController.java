@@ -453,6 +453,7 @@ public final class LeaderController {
         Map<String, Object> ch = Database.queryOne("SELECT id FROM chat_channels WHERE slug = 'thong-bao'");
         if (ch == null) { CommunityService.ensureChannels(); ch = Database.queryOne("SELECT id FROM chat_channels WHERE slug = 'thong-bao'"); }
         long mid = Database.insert("INSERT INTO chat_messages(channel_id, user_id, body) VALUES (?,?,?)", ch.get("id"), u.id(), "[Nhóm " + g.get("name") + "] " + body);
+        vn.metamindcrew.service.LiveBus.chat(((Number) ch.get("id")).longValue(), mid);
         List<Long> ids = new ArrayList<>();
         for (var m : Database.query("SELECT user_id FROM group_members WHERE group_id = ?", gid)) ids.add(((Number) m.get("userId")).longValue());
         NotificationService.notifyMany(ids, "ANNOUNCE", "Thông báo từ " + g.get("name"), NotificationService.snippet(body, 200), "chat.html#thong-bao", u.id());

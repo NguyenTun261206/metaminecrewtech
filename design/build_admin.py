@@ -53,14 +53,18 @@ GROUPS = [
         ("noi-bo.html", "Bảng tin nội bộ & họp", "shield_person", "STAFF_BOARD", "noi-bo"),
         ("ngan-sach.html", "Ngân sách thu chi", "account_balance_wallet", "FINANCE", "ngan-sach"),
         ("tai-san.html", "Tài sản & mượn đồ", "inventory_2", "ASSET_MANAGE", "tai-san"),
+        ("doi-qua.html", "Điểm thưởng & đổi quà", "redeem", "REWARD_MANAGE", "doi-qua"),
     ]),
     ("Cá nhân", [
         ("thong-bao.html", "Thông báo", "notifications", "", "thong-bao"),
         ("lich.html", "Lịch chung", "calendar_month", "", "lich"),
+        ("thong-ke.html", "Thống kê của tôi", "monitoring", "", "thong-ke"),
+        ("diem-thuong.html", "Điểm thưởng", "redeem", "", "diem-thuong"),
     ]),
     ("Hệ thống", [
         ("dieu-khien.html", "Điều khiển hệ thống", "toggle_on", "CONFIG SITE_BANNER", "dieu-khien"),
         ("trang-thai.html", "Sức khỏe hệ thống", "monitor_heart", "CONFIG", "trang-thai"),
+        ("kiem-tra-trang.html", "Kiểm tra trợ năng & SEO", "speed", "CONFIG", "kiem-tra-trang"),
         ("sao-luu.html", "Sao lưu & lịch sử", "backup", "BACKUP REVISION_RESTORE", "sao-luu"),
         ("nhat-ky.html", "Nhật ký hệ thống", "receipt_long", "AUDIT_VIEW", "nhat-ky"),
         ("nhat-ky-thao-tac.html", "Nhật ký thao tác", "history", "AUDIT_VIEW", "nhat-ky"),
@@ -352,8 +356,11 @@ def build(stitch):
     pages["thu-vien.html"] = ("Thư viện tài liệu", "", admin_main("thu-vien"), "thu-vien")
     pages["thong-bao.html"] = ("Thông báo", "", admin_main("thong-bao"), "thong-bao")
     pages["lich.html"] = ("Lịch chung", "", admin_main("lich"), "lich")
-    for k, t in (("mentor", "Mentor 1-1"), ("thu-thach", "Thử thách"), ("khoa-hoc", "Khóa học mini"), ("nhom-hoc", "Nhóm học tập"), ("y-tuong", "Ý tưởng cộng đồng"), ("viec-lam", "Việc làm & thực tập")):
+    for k, t in (("mentor", "Mentor 1-1"), ("thu-thach", "Thử thách"), ("khoa-hoc", "Khóa học mini"), ("nhom-hoc", "Nhóm học tập"), ("y-tuong", "Ý tưởng cộng đồng"), ("viec-lam", "Việc làm & thực tập"), ("thong-ke", "Thống kê của tôi"), ("diem-thuong", "Điểm thưởng & đổi quà")):
         pages[k + ".html"] = (t, "", admin_main(k), k)
+    pages["doi-qua.html"] = ("Điểm thưởng & đổi quà", button("points-adjust", "tune", "Cộng / trừ điểm", False) + button("reward-new", "add", "Thêm quà"),
+        '<div id="dq-tabs" role="group" aria-label="Xem" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("doi-qua-app", "div", "flex flex-col gap-gutter-sm"), "doi-qua")
+    pages["kiem-tra-trang.html"] = ("Kiểm tra trợ năng & SEO", "", loading("kiem-tra-app", "div", "flex flex-col gap-gutter-md"), "kiem-tra-trang")
     pages["ung-tuyen.html"] = ("Đơn ứng tuyển", "",
         '<div id="app-tabs" role="group" aria-label="Trạng thái đơn" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("app-list", "ul"), "ung-tuyen")
     pages["trang-thai.html"] = ("Sức khỏe hệ thống",
@@ -376,7 +383,7 @@ def build(stitch):
     for f, title, icon, perm, script in PAGES:
         v = pages[f]
         out[f] = v if isinstance(v, str) else frame(tq, f, v[0], v[1], v[2], v[3])
-        if script in ("khong-gian-leader", "cong-dong", "chat", "thu-vien", "thong-bao", "lich", "mentor", "thu-thach", "khoa-hoc", "nhom-hoc", "y-tuong", "viec-lam"):   # dùng chung mã với trang công khai
+        if script in ("khong-gian-leader", "cong-dong", "chat", "thu-vien", "thong-bao", "lich", "mentor", "thu-thach", "khoa-hoc", "nhom-hoc", "y-tuong", "viec-lam", "thong-ke", "diem-thuong"):   # dùng chung mã với trang công khai
             out[f] = out[f].replace('<script src="../assets/js/admin/%s.js"></script>' % script, '<script src="../assets/js/pages/%s.js"></script>' % script)
         if script == "tong-quan":   # biểu đồ trực quan dưới trang Tổng quan
             out[f] = out[f].replace('<script src="../assets/js/admin/tong-quan.js"></script>', '<script src="../assets/js/admin/tong-quan.js"></script>\n  <script src="../assets/js/admin/bieu-do.js"></script>')

@@ -52,6 +52,26 @@
       var f = e.target.files[0];
       document.getElementById('import-file-name').textContent = f ? f.name + ' (' + Math.ceil(f.size / 1024) + ' KB)' : 'Chọn file';
     });
+    // Lấy dữ liệu từ Google Sheets (bảng chia sẻ "Bất kỳ ai có đường liên kết")
+    var gs = document.createElement('form');
+    gs.id = 'import-sheets';
+    gs.className = 'flex flex-wrap items-center gap-gutter-xs p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low';
+    gs.innerHTML = '<span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">table_chart</span>' +
+      '<label for="import-sheets-url" class="font-label text-label-sm">Google Sheets</label>' +
+      '<input id="import-sheets-url" type="url" placeholder="Dán link docs.google.com/spreadsheets/d/… (bật chia sẻ Bất kỳ ai có đường liên kết)" class="flex-1 min-w-[220px] h-9 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm">' +
+      '<button class="px-3 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm hover:bg-light-surface-container">Lấy dữ liệu</button>';
+    tabs.parentNode.insertBefore(gs, tabs.nextSibling);
+    gs.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = gs.querySelector('button'), url = document.getElementById('import-sheets-url').value.trim();
+      if (!url) return;
+      btn.disabled = true; btn.textContent = 'Đang lấy…';
+      api.post('/api/admin/import/sheets', { url: url }).then(function (r) {
+        setMode('PASTE');
+        document.getElementById('ai-import-input').value = r.csv;
+        ui.toast(r.message + '. Bấm nút bên dưới để máy nhận diện cột và xem trước.');
+      }, function (er) { ui.toast(er.message, 'error'); }).then(function () { btn.disabled = false; btn.textContent = 'Lấy dữ liệu'; });
+    });
     tabs.addEventListener('click', function (e) {
       var b = e.target.closest('[data-mode]');
       if (b) setMode(b.getAttribute('data-mode'));

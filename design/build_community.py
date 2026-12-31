@@ -179,7 +179,7 @@ def leader_admin_main():
 def admin_main(key):
     """Bản đặt trong khung quản trị: bỏ thanh khu cộng đồng, tiêu đề lớn đổi thành h2 (trang quản trị đã có h1)."""
     main = {"cong-dong": COMMUNITY_MAIN, "chat": CHAT_MAIN, "thu-vien": LIBRARY_MAIN, "ho-so": PROFILE_MAIN, "thong-bao": NOTI_MAIN, "lich": CALENDAR_MAIN,
-            "mentor": MENTOR_MAIN, "thu-thach": CHALLENGE_MAIN, "khoa-hoc": COURSE_MAIN, "y-tuong": IDEA_MAIN, "nhom-hoc": STUDY_MAIN, "viec-lam": JOB_MAIN}[key]
+            "mentor": MENTOR_MAIN, "thu-thach": CHALLENGE_MAIN, "khoa-hoc": COURSE_MAIN, "y-tuong": IDEA_MAIN, "nhom-hoc": STUDY_MAIN, "viec-lam": JOB_MAIN, "thong-ke": STATS_MAIN, "diem-thuong": POINTS_MAIN}[key]
     if "</nav>" in main.split("<section", 1)[0]:
         main = main[main.find("</nav>") + len("</nav>"):]
     main = main.replace("<h1 ", "<h2 ").replace("</h1>", "</h2>")
@@ -387,6 +387,8 @@ JOB_MAIN = simple_page("viec-lam", "Việc làm & thực tập", "Cơ hội do a
 LOAN_MAIN = simple_page("muon-do", "Mượn đồ của cộng đồng", "Máy chiếu, máy ảnh, loa, banner… cho sự kiện và dự án. Gửi yêu cầu, ban điều phối duyệt và nhắc bạn trước hạn trả.")
 CV_MAIN = simple_page("cv", "CV của tôi", "Tự tổng hợp từ dự án, chứng nhận, sự kiện, thử thách và kỹ năng của bạn trên Meta-mind-crew. Chọn mẫu, sửa phần giới thiệu, in hoặc lưu PDF.").replace(subnav("cv"), "", 1)
 SURVEY_MAIN = simple_page("khao-sat", "Đánh giá sự kiện", "Mất khoảng 1 phút. Góp ý của bạn giúp ban tổ chức làm lần sau tốt hơn.").replace(subnav("khao-sat"), "", 1)
+STATS_MAIN = simple_page("thong-ke", "Thống kê của tôi", "Bạn đã hoạt động thế nào trong 12 tháng qua, chuỗi ngày liên tục, mục tiêu tháng này và điểm thưởng.").replace(subnav("thong-ke"), "", 1)
+POINTS_MAIN = simple_page("diem-thuong", "Điểm thưởng & đổi quà", "Tích điểm từ hoạt động thật trên Meta-mind-crew, đổi áo, sticker, vé ưu tiên sự kiện và nhiều quà khác.").replace(subnav("diem-thuong"), "", 1)
 COURSE_MAIN = simple_page("khoa-hoc", "Khóa học mini", "Chuỗi bài học ngắn có câu hỏi kiểm tra. Học xong toàn bộ được cấp giấy chứng nhận.",
                           '<button type="button" id="course-new" hidden data-staff-only ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Tạo khóa học</button>')
 
@@ -426,4 +428,6 @@ PAGES = {
     "muon-do.html": ("Mượn đồ — Meta-mind-crew", "cong-dong", LOAN_MAIN, "muon-do"),
     "cv.html": ("CV — Meta-mind-crew", None, CV_MAIN, "cv"),
     "khao-sat.html": ("Đánh giá sự kiện — Meta-mind-crew", None, SURVEY_MAIN, "khao-sat"),
+    "thong-ke.html": ("Thống kê của tôi — Meta-mind-crew", None, STATS_MAIN, "thong-ke"),
+    "diem-thuong.html": ("Điểm thưởng & đổi quà — Meta-mind-crew", None, POINTS_MAIN, "diem-thuong"),
 }
