@@ -124,10 +124,11 @@ public final class OpsController {
 
     /** Lỗi do trình duyệt trong ứng dụng (Zalo, Facebook, WeChat…) tự chèn mã vào trang: không phải lỗi của web, bỏ qua. */
     public static final java.util.regex.Pattern IN_APP = java.util.regex.Pattern.compile(
-            "zaloJSV2|ZaloJavaScriptInterface|WeixinJSBridge|__gCrWeb|webkit\\.messageHandlers|instantSearchSDKJSBridge|FB_IAB|ToutiaoJSBridge", java.util.regex.Pattern.CASE_INSENSITIVE);
+            "zaloJSV2|ZaloJavaScriptInterface|WeixinJSBridge|__gCrWeb|webkit\\.messageHandlers|instantSearchSDKJSBridge|FB_IAB|ToutiaoJSBridge|\\bM_ID\\b|Transition was aborted|ViewTransition", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     public static void cleanInAppErrors() {
-        try { Database.update("DELETE FROM client_errors WHERE message ~* ?", IN_APP.pattern().replace("\\.", "\\.")); } catch (Exception ignored) { }
+        // PostgreSQL: \\y là ranh giới từ (\\b trong Java)
+        try { Database.update("DELETE FROM client_errors WHERE message ~* ?", IN_APP.pattern().replace("\\b", "\\y")); } catch (Exception ignored) { }
     }
 
     static String cut(String s, int n) { return s == null ? null : s.length() > n ? s.substring(0, n) : s; }

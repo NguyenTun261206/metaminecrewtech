@@ -69,7 +69,9 @@
         if (!msg || count >= 8 || sent[msg]) return;
         if (/ResizeObserver loop|Script error\.?$|extension:\/\/|chrome-extension|moz-extension/i.test(msg + ' ' + (src || ''))) return;
         // Lỗi do trình duyệt trong app (Zalo, Facebook, WeChat…) tự chèn mã: không phải lỗi của web
-        if (/zaloJSV2|ZaloJavaScriptInterface|WeixinJSBridge|__gCrWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|FB_IAB|ToutiaoJSBridge/i.test(msg + ' ' + (stack || ''))) return;
+        if (/zaloJSV2|ZaloJavaScriptInterface|WeixinJSBridge|__gCrWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|FB_IAB|ToutiaoJSBridge|\bM_ID\b/i.test(msg + ' ' + (stack || ''))) return;
+        // Chuyển trang mượt (View Transition) bị trình duyệt hủy khi bấm chuyển trang liên tiếp: vô hại, không phải lỗi
+        if (/Transition was aborted|ViewTransition|view transition/i.test(msg)) return;
         // Chỉ ghi lỗi phát sinh từ mã của web (assets/js); mã lạ chèn vào trang thì bỏ qua
         if (!/\/assets\/js\//.test((src || '') + ' ' + (stack || ''))) return;
         sent[msg] = 1; count++;
@@ -839,10 +841,10 @@
     var w = e.target.closest('[data-share]'); if (!w) return;
     var url = w.getAttribute('data-share');
     if (e.target.closest('[data-share-copy]')) {
-      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { ui.toast('Đã sao chép liên kết, dán vào Zalo hoặc Messenger để chia sẻ'); }, function () { prompt('Sao chép liên kết:', url); });
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('Đã sao chép liên kết, dán vào Zalo hoặc Messenger để chia sẻ'); }, function () { prompt('Sao chép liên kết:', url); });
     } else if (e.target.closest('[data-share-native]')) {
       if (navigator.share) navigator.share({ title: document.title, url: url }).catch(function () {});
-      else (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { ui.toast('Đã sao chép liên kết'); }, function () {});
+      else (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('Đã sao chép liên kết'); }, function () {});
     }
   });
 
