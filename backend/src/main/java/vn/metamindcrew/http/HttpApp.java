@@ -38,7 +38,7 @@ public class HttpApp {
     }
 
     public void start() throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", cfg.port), 0);
+        HttpServer server = HttpServer.create(new InetSocketAddress(cfg.bindHost, cfg.port), 0);
         server.createContext("/", this::handle);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
@@ -160,7 +160,16 @@ public class HttpApp {
         if (!Files.isRegularFile(file)) {
             Path html = Path.of(file + ".html");
             if (Files.isRegularFile(html)) file = html;
-            else throw ApiException.notFound("trang");
+            else {
+                // Trang không có: trả trang 404 có giao diện (tài nguyên /assets thì trả lỗi JSON như cũ)
+                Path nf = staticDir.resolve("404.html");
+                if (!p.startsWith("/assets/") && Files.isRegularFile(nf)) {
+                    ctx.ex.getResponseHeaders().set("Cache-Control", "no-cache");
+                    send(ctx.ex, 404, "text/html; charset=utf-8", Files.readAllBytes(nf));
+                    return;
+                }
+                throw ApiException.notFound("trang");
+            }
         }
         String name = file.getFileName().toString();
         String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
@@ -168,7 +177,18 @@ public class HttpApp {
         String q = ctx.ex.getRequestURI().getRawQuery();
         ctx.ex.getResponseHeaders().set("Cache-Control", "html".equals(ext) || p.equals("/sw.js") ? "no-cache"
                 : p.startsWith("/assets/") && q != null && q.startsWith("v=") ? "public, max-age=31536000, immutable" : "public, max-age=86400");
-        send(ctx.ex, 200, MIME.getOrDefault(ext, "application/octet-stream"), Files.readAllBytes(file));
+        byte[] body = Files.readAllBytes(file);
+        if (p.equals("/assets/js/config.js")) {
+            // Giao diện do chính backend phục vụ (Ubuntu + nginx, chạy thử trên máy): gọi API cùng tên miền, không sang Render
+            body = ("window.MMC_API_BASE = '';\n" + new String(body, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
+        }
+        if ("html".equals(ext)) {
+            ctx.ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+            ctx.ex.getResponseHeaders().set("Referrer-Policy", "strict-origin-when-cross-origin");
+            if (p.startsWith("/admin/")) { ctx.ex.getResponseHeaders().set("Cache-Control", "no-store"); ctx.ex.getResponseHeaders().set("X-Frame-Options", "DENY"); }
+            else ctx.ex.getResponseHeaders().set("X-Frame-Options", "SAMEORIGIN");
+        }
+        send(ctx.ex, 200, MIME.getOrDefault(ext, "application/octet-stream"), body);
     }
 
     private static void sendError(HttpExchange ex, int status, String message) {

@@ -91,6 +91,29 @@ Sau khi tạo xong, kiểm tra URL thật Render cấp:
 
 > Gói Free của Render "ngủ" sau 15 phút không dùng; lần gọi đầu có thể mất ~30–50 giây. Giao diện đã báo lỗi thân thiện và có nút **Thử lại**.
 
+## 4b. Chạy trên máy chủ Ubuntu (song song với Render)
+
+Cùng một mã nguồn chạy được cả trên Render lẫn Ubuntu 22.04/24.04 (AWS EC2, Lightsail, VPS). Trên Ubuntu, backend phục vụ luôn giao diện và tự gọi API cùng tên miền (không sang Render); nginx đứng trước ở cổng 80/443.
+
+```bash
+# trên máy Ubuntu (đăng nhập ssh bằng user ubuntu)
+git clone https://github.com/NguyenTun261206/metaminecrewtech.git
+cd metaminecrewtech
+sudo bash deploy/ubuntu/install.sh                 # PostgreSQL ngay trên máy (để test)
+# hoặc: sudo bash deploy/ubuntu/install.sh --db neon
+# có tên miền trỏ về IP máy: thêm --domain test.duannguyentuan.id.vn --email ban@gmail.com  (tự xin HTTPS)
+```
+
+Script cài Java 21, Maven, nginx, PostgreSQL; tạo file cấu hình `/etc/metamindcrew/metamindcrew.env` (tự sinh `APP_SECRET`, mật khẩu Admin, mật khẩu database), biên dịch, chạy dịch vụ systemd `metamindcrew`, cấu hình nginx (kể cả luồng thông báo thời gian thực `/api/live`), sao lưu database mỗi đêm vào `/var/backups/metamindcrew` (giữ 7 ngày). Cuối cùng in địa chỉ và mật khẩu Admin.
+
+- **Bỏ Neon, chuyển dữ liệu đang có về máy Ubuntu** (chạy một lần, Neon chỉ bị đọc): `sudo bash deploy/ubuntu/import-from-neon.sh "postgresql://...neon.tech/neondb?sslmode=require"`. Script tải toàn bộ dữ liệu, ghi vào PostgreSQL trên máy (sao lưu bản cũ trước), hỏi `APP_SECRET` của Render để giữ khóa AI và 2FA.
+- Mở cổng **80** (và **443** nếu dùng HTTPS) trong Security Group / Networking của AWS.
+- Sửa cấu hình (khóa AI, Resend, Google…): `sudo nano /etc/metamindcrew/metamindcrew.env` rồi `sudo systemctl restart metamindcrew`.
+- Cập nhật sau mỗi lần đẩy code: `sudo bash deploy/ubuntu/update.sh`.
+- Kiểm tra cấu hình và tình trạng (không in bí mật): `sudo bash deploy/ubuntu/check-env.sh`.
+- Xem log: `sudo journalctl -u metamindcrew -f`. Gỡ dịch vụ (giữ dữ liệu): `sudo bash deploy/ubuntu/uninstall.sh`.
+- Đăng nhập Google trên máy này: thêm địa chỉ máy (vd `http://IP` hoặc `https://ten-mien`) vào "Authorized JavaScript origins".
+
 ## 5. Biến môi trường backend
 
 | Biến | Ý nghĩa |

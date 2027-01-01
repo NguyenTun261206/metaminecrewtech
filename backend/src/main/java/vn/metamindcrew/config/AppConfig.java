@@ -29,6 +29,8 @@ public final class AppConfig {
     public final String adminInitialPassword;
     public final String timezone;
     public final String staticDir;
+    /** Địa chỉ lắng nghe: 0.0.0.0 (Render, Docker) hoặc 127.0.0.1 khi đứng sau nginx trên Ubuntu. */
+    public final String bindHost;
 
     private AppConfig() {
         this.port = Integer.parseInt(env("PORT", "8080"));
@@ -61,6 +63,7 @@ public final class AppConfig {
         this.adminInitialPassword = env("ADMIN_INITIAL_PASSWORD", "");
         this.timezone = env("APP_TIMEZONE", "Asia/Ho_Chi_Minh");
         this.staticDir = env("STATIC_DIR", "");
+        this.bindHost = env("BIND_HOST", "0.0.0.0");
     }
 
     private static AppConfig INSTANCE;
