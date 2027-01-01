@@ -199,6 +199,13 @@ if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw 
 if [[ -n $DOMAIN && -n $EMAIL ]]; then
   say "   Xin chứng chỉ HTTPS cho $DOMAIN (tên miền phải trỏ về IP máy này)"
   certbot --nginx -d "$DOMAIN" $([[ $WWW == 1 ]] && echo "-d www.$DOMAIN") --non-interactive --agree-tos -m "$EMAIL" --redirect || echo "!! Chưa xin được HTTPS. Kiểm tra bản ghi DNS rồi chạy: sudo certbot --nginx -d $DOMAIN"
+  # Bật HTTP/2 cho HTTPS: tải nhiều file JS/CSS song song trên một kết nối (web nhanh hơn rõ khi máy chủ ở xa)
+  if nginx -v 2>&1 | grep -qE '1\.(2[5-9]|[3-9][0-9])'; then
+    grep -q 'http2 on;' /etc/nginx/sites-available/metamindcrew || sed -i '0,/listen 443 ssl;/s//listen 443 ssl;\n    http2 on;/' /etc/nginx/sites-available/metamindcrew
+  else
+    sed -i 's/listen 443 ssl;/listen 443 ssl http2;/; s/listen \[::\]:443 ssl;/listen [::]:443 ssl http2;/' /etc/nginx/sites-available/metamindcrew
+  fi
+  nginx -t -q && systemctl reload nginx
 fi
 
 if [[ $DB_MODE == local ]]; then
