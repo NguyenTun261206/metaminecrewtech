@@ -58,7 +58,7 @@ elif not r.startswith("re_"): bad("RESEND_API_KEY phải bắt đầu bằng re_
 else:
     ok("RESEND_API_KEY đúng dạng")
     mf = env.get("MAIL_FROM", "")
-    ok("MAIL_FROM = " + mf) if re.search(r"@[\w.-]+\.\w+", mf) else bad("MAIL_FROM thiếu hoặc sai, vd: Meta-mind-crew <no-reply@duannguyentuan.id.vn>")
+    ok("MAIL_FROM = " + mf) if re.search(r"@[\w.-]+\.\w+", mf) else bad("MAIL_FROM thiếu hoặc sai, vd: Meta-mind-crew <no-reply@metamindcrew.tech>")
 g = env.get("GOOGLE_CLIENT_ID", "")
 if g: ok("GOOGLE_CLIENT_ID đúng dạng") if g.endswith(".apps.googleusercontent.com") else bad("GOOGLE_CLIENT_ID sai dạng")
 t = env.get("TELEGRAM_BOT_TOKEN", "")

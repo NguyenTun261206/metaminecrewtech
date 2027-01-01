@@ -101,7 +101,7 @@ git clone https://github.com/NguyenTun261206/metaminecrewtech.git
 cd metaminecrewtech
 sudo bash deploy/ubuntu/install.sh                 # PostgreSQL ngay trên máy (để test)
 # hoặc: sudo bash deploy/ubuntu/install.sh --db neon
-# có tên miền trỏ về IP máy: thêm --domain test.duannguyentuan.id.vn --email ban@gmail.com  (tự xin HTTPS)
+# có tên miền trỏ về IP máy: thêm --domain test.metamindcrew.tech --email ban@gmail.com  (tự xin HTTPS)
 ```
 
 Script cài Java 21, Maven, nginx, PostgreSQL; tạo file cấu hình `/etc/metamindcrew/metamindcrew.env` (tự sinh `APP_SECRET`, mật khẩu Admin, mật khẩu database), biên dịch, chạy dịch vụ systemd `metamindcrew`, cấu hình nginx (kể cả luồng thông báo thời gian thực `/api/live`), sao lưu database mỗi đêm vào `/var/backups/metamindcrew` (giữ 7 ngày). Cuối cùng in địa chỉ và mật khẩu Admin.
@@ -218,7 +218,7 @@ Quy tắc kiểm duyệt (đổi ở Điều khiển hệ thống): tài khoản
 
 **Biến môi trường mới (không bắt buộc):**
 - `RESEND_API_KEY`, `MAIL_FROM`, `SITE_URL`: gửi email qua [Resend](https://resend.com) (miễn phí 3.000 thư/tháng). Cần xác minh tên miền gửi trên Resend.
-- `GOOGLE_CLIENT_ID`: tạo OAuth Client ID loại "Web application" trên Google Cloud Console, thêm `https://duannguyentuan.id.vn` vào "Authorized JavaScript origins".
+- `GOOGLE_CLIENT_ID`: tạo OAuth Client ID loại "Web application" trên Google Cloud Console, thêm `https://metamindcrew.tech` vào "Authorized JavaScript origins".
 
 Công tắc mới ở Điều khiển hệ thống: AI kiểm duyệt, AI gợi ý lời giải, gửi email thông báo, đăng nhập Google, dung lượng thư viện.
 

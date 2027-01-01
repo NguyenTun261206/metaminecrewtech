@@ -25,7 +25,7 @@ public final class MailService {
 
     public static String siteUrl() {
         String s = vn.metamindcrew.config.AppConfig.env("SITE_URL");
-        if (s == null || s.isBlank()) s = "https://duannguyentuan.id.vn";
+        if (s == null || s.isBlank()) s = "https://metamindcrew.tech";
         return s.replaceAll("/+$", "");
     }
 

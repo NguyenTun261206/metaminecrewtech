@@ -504,7 +504,7 @@ def main():
     for name, html in split.build(stitch).items():
         write("admin/" + name, html)
     # SEO: robots.txt + sitemap các trang tĩnh (trang dự án/thành viên có sitemap động ở backend /api/public/sitemap.xml)
-    site = "https://duannguyentuan.id.vn"
+    site = "https://metamindcrew.tech"
     static_pages = ["", "gioi-thieu.html", "du-an.html", "bai-bao.html", "su-kien.html", "lien-he.html", "ung-tuyen.html", "dang-ky.html", "so-lieu.html", "lo-trinh.html", "co-gi-moi.html", "tinh-trang.html"]
     write_raw("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               "".join("<url><loc>%s/%s</loc></url>\n" % (site, p) for p in static_pages) + "</urlset>\n")

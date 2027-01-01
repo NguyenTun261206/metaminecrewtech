@@ -4,8 +4,8 @@
 #  Chạy từ thư mục mã nguồn đã clone:
 #     sudo bash deploy/ubuntu/install.sh                       # database PostgreSQL ngay trên máy
 #     sudo bash deploy/ubuntu/install.sh --db neon             # dùng Neon (hỏi chuỗi kết nối)
-#     sudo bash deploy/ubuntu/install.sh --domain test.duannguyentuan.id.vn --email ban@gmail.com   # kèm HTTPS
-#     sudo bash deploy/ubuntu/install.sh --domain duannguyentuan.id.vn --www --email ban@gmail.com  # cả www
+#     sudo bash deploy/ubuntu/install.sh --domain test.metamindcrew.tech --email ban@gmail.com   # kèm HTTPS
+#     sudo bash deploy/ubuntu/install.sh --domain metamindcrew.tech --www --email ban@gmail.com  # cả www
 #  Chạy lại lần nữa an toàn: giữ nguyên file cấu hình và database đã có.
 # =====================================================================
 set -euo pipefail
@@ -80,7 +80,7 @@ PORT=$PORT
 BIND_HOST=127.0.0.1
 STATIC_DIR=$APP_DIR/frontend
 SITE_URL=$SITE_URL
-CORS_ORIGINS=$SITE_URL,https://duannguyentuan.id.vn,https://www.duannguyentuan.id.vn
+CORS_ORIGINS=$SITE_URL,https://metamindcrew.tech,https://www.metamindcrew.tech
 APP_TIMEZONE=Asia/Ho_Chi_Minh
 ADMIN_USERNAME=admin
 ADMIN_EMAIL=
