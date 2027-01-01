@@ -5,16 +5,18 @@
 #     sudo bash deploy/ubuntu/install.sh                       # database PostgreSQL ngay trên máy
 #     sudo bash deploy/ubuntu/install.sh --db neon             # dùng Neon (hỏi chuỗi kết nối)
 #     sudo bash deploy/ubuntu/install.sh --domain test.duannguyentuan.id.vn --email ban@gmail.com   # kèm HTTPS
+#     sudo bash deploy/ubuntu/install.sh --domain duannguyentuan.id.vn --www --email ban@gmail.com  # cả www
 #  Chạy lại lần nữa an toàn: giữ nguyên file cấu hình và database đã có.
 # =====================================================================
 set -euo pipefail
 
-DB_MODE="local"; DOMAIN=""; EMAIL=""; PORT="8080"
+DB_MODE="local"; DOMAIN=""; EMAIL=""; PORT="8080"; WWW=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --db) DB_MODE="$2"; shift 2 ;;
     --domain) DOMAIN="$2"; shift 2 ;;
     --email) EMAIL="$2"; shift 2 ;;
+    --www) WWW=1; shift ;;
     --port) PORT="$2"; shift 2 ;;
     -h|--help) sed -n 2,10p "$0"; exit 0 ;;
     *) echo "Không hiểu tham số: $1"; exit 1 ;;
@@ -103,6 +105,13 @@ EOF
   NEW_ENV=1
 else
   echo "Đã có file cấu hình, giữ nguyên."
+  if [[ -n $DOMAIN ]]; then
+    # Gắn tên miền cho máy đã cài: đổi SITE_URL và thêm vào CORS_ORIGINS
+    cp -p "$ENV_FILE" "$ENV_FILE.bak-$(date +%s)"
+    sed -i "s|^SITE_URL=.*|SITE_URL=$SITE_URL|" "$ENV_FILE"
+    grep -q "^CORS_ORIGINS=.*$SITE_URL" "$ENV_FILE" || sed -i "s|^CORS_ORIGINS=|CORS_ORIGINS=$SITE_URL,$([[ $WWW == 1 ]] && echo "https://www.$DOMAIN,")|" "$ENV_FILE"
+    echo "   Đã đặt SITE_URL=$SITE_URL"
+  fi
   NEW_ENV=0
 fi
 
@@ -158,7 +167,7 @@ cat > /etc/nginx/sites-available/metamindcrew <<EOF
 server {
     listen 80;
     $V6
-    server_name ${DOMAIN:-_};
+    server_name ${DOMAIN:-_}$([[ -n $DOMAIN && $WWW == 1 ]] && echo " www.$DOMAIN");
     client_max_body_size 20m;
 
     # Thông báo, chat thời gian thực (Server-Sent Events): không đệm, giữ kết nối lâu
@@ -189,7 +198,7 @@ nginx -t -q && systemctl reload nginx
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw allow 'Nginx Full' >/dev/null; fi
 if [[ -n $DOMAIN && -n $EMAIL ]]; then
   say "   Xin chứng chỉ HTTPS cho $DOMAIN (tên miền phải trỏ về IP máy này)"
-  certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --redirect || echo "!! Chưa xin được HTTPS. Kiểm tra bản ghi DNS rồi chạy: sudo certbot --nginx -d $DOMAIN"
+  certbot --nginx -d "$DOMAIN" $([[ $WWW == 1 ]] && echo "-d www.$DOMAIN") --non-interactive --agree-tos -m "$EMAIL" --redirect || echo "!! Chưa xin được HTTPS. Kiểm tra bản ghi DNS rồi chạy: sudo certbot --nginx -d $DOMAIN"
 fi
 
 if [[ $DB_MODE == local ]]; then
