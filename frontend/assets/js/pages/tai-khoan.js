@@ -6,9 +6,11 @@
   var CARD = 'p-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-md';
   var BTN_SM = 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50';
   var TABS = [['tong-quan', 'Tổng quan', 'home'], ['thong-tin', 'Thông tin tài khoản', 'person'], ['ho-so', 'Hồ sơ công khai', 'badge'],
-    ['bai-bao', 'Bài báo của tôi', 'article'], ['du-an', 'Dự án của tôi', 'workspaces'], ['su-kien', 'Sự kiện của tôi', 'event'], ['viec', 'Việc & điểm danh', 'task_alt'], ['hoat-dong', 'Hoạt động của tôi', 'timeline'], ['chung-nhan', 'Chứng nhận', 'workspace_premium'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
+    ['bai-bao', 'Bài báo của tôi', 'article'], ['du-an', 'Dự án của tôi', 'workspaces'], ['su-kien', 'Sự kiện của tôi', 'event'], ['viec', 'Việc & điểm danh', 'task_alt'], ['hoat-dong', 'Hoạt động của tôi', 'timeline'], ['chung-nhan', 'Chứng nhận', 'workspace_premium'], ['ban-hoc', 'Bạn học & portfolio', 'diversity_3'], ['tin-nhan', 'Tin nhắn với Admin', 'forum'], ['bao-mat', 'Bảo mật', 'lock']];
   var ART = { PENDING: ['Chờ duyệt', 'text-light-on-surface-variant'], APPROVED: ['Đã đăng', 'text-light-secondary'], REVISION: ['Cần sửa', 'text-light-primary'], REJECTED: ['Không duyệt', 'text-light-outline'] };
+  var ALIAS = { portfolio: 'ban-hoc' };
   var me = null, ov = null, tab = (location.hash || '#tong-quan').slice(1);
+  tab = ALIAS[tab] || tab;
 
   function card(title, desc, inner, right) {
     return '<section class="' + CARD + '"><div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">' +
@@ -51,6 +53,7 @@
         '<span class="font-headline text-headline-md tabular-nums ' + (hot ? 'text-light-primary' : 'text-light-on-surface') + '">' + n + '</span><span class="font-label text-label-sm text-light-on-surface-variant">' + label + '</span></a>';
     };
     var todo = [];
+    if (me.deleteRequestedAt) todo.push('<b class="text-light-error">Tài khoản sẽ bị xóa vào ' + esc(ui.fmtDate(new Date(new Date(me.deleteRequestedAt).getTime() + 7 * 864e5).toISOString())) + '.</b> <a href="#bao-mat" class="text-light-primary hover:underline">Hủy yêu cầu xóa</a> nếu muốn giữ lại.');
     if (me.mustChangePw) todo.push('<a href="#bao-mat" class="text-light-primary hover:underline">Đổi mật khẩu tạm</a> do Admin cấp.');
     if (!p && !(r && r.status === 'PENDING')) todo.push('Bạn chưa có hồ sơ công khai. <a href="#ho-so" class="text-light-primary hover:underline">Tạo hồ sơ</a> để xuất hiện ở trang Giới thiệu.');
     if (r && r.status === 'PENDING') todo.push('Hồ sơ công khai của bạn đang chờ Admin/Leader duyệt.');
@@ -277,9 +280,33 @@
 
   // ---------------- Bảo mật ----------------
   function showSecurity() {
-    return Promise.all([api.get('/api/me/sessions'), api.get('/api/auth/2fa')]).then(function (res) {
-      var d = res[0], tf = res[1];
-      panel(card('Xác thực 2 lớp', tf.enabled ? 'Đang bật: đăng nhập cần thêm mã 6 số từ điện thoại. Còn ' + tf.backupLeft + ' mã dự phòng.' : 'Chưa bật. Bật để tài khoản an toàn kể cả khi lộ mật khẩu.',
+    return Promise.all([api.get('/api/me/sessions'), api.get('/api/auth/2fa'), api.get('/api/me/logins').catch(function () { return { events: [], failed7d: 0 }; }),
+      api.get('/api/me/passkeys').catch(function () { return { passkeys: [] }; })]).then(function (res) {
+      var d = res[0], tf = res[1], lg = res[2], pks = res[3].passkeys;
+      var REASON = { OK: 'Đăng nhập thành công', WRONG_PASSWORD: 'Sai mật khẩu', LOCKED: 'Tạm khóa do sai nhiều lần', WRONG_2FA: 'Sai mã xác thực 2 lớp' };
+      var history = lg.events.length ? '<ul class="flex flex-col divide-y divide-light-outline-variant">' + lg.events.map(function (e) {
+        return '<li class="py-2 flex items-start gap-gutter-sm"><span class="material-symbols-outlined text-[20px] ' + (e.success ? 'text-light-secondary' : 'text-light-error') + '" aria-hidden="true">' + (e.success ? 'check_circle' : 'error') + '</span>' +
+          '<span class="flex flex-col min-w-0"><span class="font-body text-body-sm text-light-on-surface">' + esc(REASON[e.reason] || e.reason || '') + ' · ' + esc(e.device || 'Thiết bị khác') + '</span>' +
+          '<span class="font-label text-label-sm text-light-on-surface-variant break-all">' + esc(new Date(e.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })) + (e.ip ? ' • IP ' + esc(e.ip) : '') + '</span></span></li>';
+      }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có lượt đăng nhập nào được ghi lại.</p>';
+      var pkCard = card('Passkey (vân tay, Face ID)', 'Đăng nhập không cần mật khẩu: máy hỏi vân tay, khuôn mặt hoặc mã PIN. An toàn hơn mật khẩu vì không thể bị lừa nhập vào trang giả.',
+        (ui.passkey.supported() ? '' : '<p class="font-body text-body-sm text-light-error">Trình duyệt này chưa hỗ trợ passkey.</p>') +
+        (pks.length ? '<ul class="flex flex-col gap-gutter-sm">' + pks.map(function (k) {
+          return '<li class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-gutter-sm"><span class="flex flex-col min-w-0">' +
+            '<span class="font-body text-body-sm text-light-on-surface">' + esc(k.name || 'Passkey') + '</span><span class="font-label text-label-sm text-light-on-surface-variant">Thêm ' + esc(ui.fmtDate(k.createdAt)) +
+            (k.lastUsedAt ? ' · dùng ' + esc(ui.fmtRelative(k.lastUsedAt)) : ' · chưa dùng') + '</span></span>' +
+            '<button type="button" data-pk-del="' + k.id + '" class="shrink-0 h-9 px-3 rounded border border-light-outline-variant font-label text-label-sm text-light-error hover:bg-light-error-container">Xóa</button></li>';
+        }).join('') + '</ul>' : '') +
+        '<button type="button" data-pk-add class="self-start ' + (pks.length ? ui.BTN_SECONDARY : ui.BTN_PRIMARY) + '"' + (ui.passkey.supported() ? '' : ' disabled') + '><span class="material-symbols-outlined text-[18px]" aria-hidden="true">fingerprint</span>Thêm passkey cho thiết bị này</button>');
+      var delAt = me.deleteRequestedAt ? new Date(new Date(me.deleteRequestedAt).getTime() + 7 * 864e5) : null;
+      var dataCard = card('Dữ liệu của bạn', 'Tải về một tệp .zip gồm hồ sơ, bài viết, bình luận, tin nhắn chat, dự án, đăng ký sự kiện, chứng nhận, nhật ký đăng nhập. Không có mật khẩu hay mã bảo mật.',
+        '<a href="#" data-export class="self-start ' + ui.BTN_SECONDARY + '"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>Tải dữ liệu của tôi</a>');
+      var delCard = card('Xóa tài khoản', delAt ? 'Tài khoản sẽ bị xóa vào ' + ui.fmtDate(delAt.toISOString()) + '. Tới lúc đó bạn vẫn dùng bình thường và có thể hủy.'
+          : 'Sau 7 ngày, tên, email, ảnh, hồ sơ, passkey và phiên đăng nhập bị xóa; bài viết và dự án còn lại hiện tên "Thành viên đã rời". Trong 7 ngày bạn có thể hủy.',
+        delAt ? '<div role="alert" class="px-gutter-md py-gutter-sm rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">Đã yêu cầu xóa tài khoản.</div>' +
+          '<button type="button" data-del-cancel class="self-start ' + ui.BTN_PRIMARY + '">Hủy yêu cầu xóa, giữ tài khoản</button>'
+          : '<button type="button" data-del-req class="self-start h-10 px-gutter-md rounded border border-light-error text-light-error font-label text-label-md hover:bg-light-error-container">Yêu cầu xóa tài khoản</button>');
+      panel(pkCard + card('Xác thực 2 lớp', tf.enabled ? 'Đang bật: đăng nhập cần thêm mã 6 số từ điện thoại. Còn ' + tf.backupLeft + ' mã dự phòng.' : 'Chưa bật. Bật để tài khoản an toàn kể cả khi lộ mật khẩu.',
         '<button type="button" data-2fa class="self-start ' + (tf.enabled ? ui.BTN_SECONDARY : ui.BTN_PRIMARY) + '">' + (tf.enabled ? 'Quản lý / tắt xác thực 2 lớp' : 'Bật xác thực 2 lớp') + '</button>') +
         card('Đổi mật khẩu', me.mustChangePw ? 'Bạn đang dùng mật khẩu tạm do Admin cấp, hãy đổi ngay.' : 'Ít nhất 8 ký tự, có cả chữ và số. Các thiết bị khác sẽ bị đăng xuất.',
         '<form id="pw-form" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md" novalidate>' +
@@ -288,11 +315,22 @@
         '<div class="sm:col-span-3 flex justify-end"><button type="submit" class="' + ui.BTN_PRIMARY + '">Đổi mật khẩu</button></div></form>') +
         card('Thiết bị đang đăng nhập', 'Thấy thiết bị lạ? Bấm "Đăng xuất các thiết bị khác" rồi đổi mật khẩu.',
           '<ul class="flex flex-col gap-gutter-sm">' + d.sessions.map(function (s) {
-            return '<li class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col">' +
-              '<span class="font-body text-body-sm text-light-on-surface">' + esc(device(s.userAgent)) + (s.current ? ' ' + badge('Thiết bị này', 'text-light-secondary') : '') + '</span>' +
-              '<span class="font-label text-label-sm text-light-on-surface-variant">Hoạt động ' + esc(ui.fmtRelative(s.lastSeenAt)) + (s.ip ? ' • IP ' + esc(s.ip) : '') + '</span></li>';
+            return '<li class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-gutter-sm">' +
+              '<span class="flex flex-col min-w-0"><span class="font-body text-body-sm text-light-on-surface">' + esc(device(s.userAgent)) + (s.current ? ' ' + badge('Thiết bị này', 'text-light-secondary') : '') + '</span>' +
+              '<span class="font-label text-label-sm text-light-on-surface-variant break-all">Hoạt động ' + esc(ui.fmtRelative(s.lastSeenAt)) + (s.ip ? ' • IP ' + esc(s.ip) : '') + '</span></span>' +
+              (s.current ? '' : '<button type="button" data-revoke="' + s.id + '" class="shrink-0 inline-flex items-center gap-1 h-9 px-3 rounded border border-light-outline-variant font-label text-label-sm text-light-error hover:bg-light-error-container" aria-label="Đăng xuất ' + esc(device(s.userAgent)) + '">' +
+                '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>Đăng xuất</button>') + '</li>';
           }).join('') + '</ul>',
-          d.sessions.length > 1 ? '<button type="button" id="logout-others" class="' + ui.BTN_SECONDARY + '">Đăng xuất các thiết bị khác</button>' : ''));
+          d.sessions.length > 1 ? '<button type="button" id="logout-others" class="' + ui.BTN_SECONDARY + '">Đăng xuất các thiết bị khác</button>' : '') +
+        card('Lịch sử đăng nhập', '30 lượt gần nhất trong 90 ngày. Bị tạm khóa hay đăng nhập từ thiết bị mới, bạn nhận thông báo và email.',
+          (lg.failed7d ? '<p role="alert" class="px-gutter-md py-gutter-sm rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm"><b>' + lg.failed7d +
+            ' lần đăng nhập sai trong 7 ngày qua.</b> Nếu không phải bạn, hãy đổi mật khẩu và bật xác thực 2 lớp.</p>' : '') + history) + dataCard + delCard);
+      document.getElementById('acc-panel').querySelectorAll('[data-revoke]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          api.del('/api/me/sessions/' + b.getAttribute('data-revoke')).then(function () { ui.toast('Đã đăng xuất thiết bị'); showSecurity(); }, function (er) { b.disabled = false; ui.toast(er.message, 'error'); });
+        });
+      });
       var f = document.getElementById('pw-form');
       f.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -310,6 +348,48 @@
     var os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'Thiết bị khác';
     var br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Trình duyệt';
     return br + ' trên ' + os;
+  }
+
+  // ---------------- Bạn học & portfolio ----------------
+  function showBuddies() {
+    return api.get('/api/me/buddies').then(function (b) {
+      var link = location.origin + '/@' + me.username;
+      var buddyHtml = b.buddies.length ? '<ul class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">' + b.buddies.map(function (x) {
+        return '<li class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-sm">' +
+          '<div class="flex items-center gap-gutter-sm min-w-0">' + ui.avatar(x.avatar, x.fullName, 'w-11 h-11') + '<div class="flex flex-col min-w-0"><a href="ho-so.html?u=' + encodeURIComponent(x.username) + '" class="font-title text-title-md hover:text-light-primary truncate" data-no-i18n>' + esc(x.fullName) + '</a>' +
+          '<span class="font-label text-label-sm text-light-on-surface-variant truncate">' + esc(x.school || '') + '</span></div></div>' +
+          '<ul class="flex flex-col gap-1 font-body text-body-sm text-light-on-surface">' + (x.reasons || []).slice(0, 4).map(function (r) { return '<li class="flex gap-1.5"><span class="material-symbols-outlined text-[16px] text-light-secondary mt-0.5" aria-hidden="true">check</span><span>' + esc(r) + '</span></li>'; }).join('') + '</ul>' +
+          '<div class="flex flex-wrap gap-gutter-xs mt-auto"><button type="button" data-buddy-msg="' + x.id + '" data-name="' + esc(x.fullName) + '" class="' + ui.BTN_PRIMARY + '">Làm quen</button>' +
+          '<button type="button" data-buddy-hide="' + x.id + '" class="' + ui.BTN_SECONDARY + '">Bỏ qua</button></div></li>';
+      }).join('') + '</ul>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Tuần này chưa tìm được ai phù hợp.' + (b.missing.length ? ' Thêm ' + esc(b.missing.join(' và ')) + ' để gợi ý chính xác hơn.' : '') + '</p>';
+      panel(card('Bạn học tuần này', 'Mỗi thứ Hai, web gợi ý 3 người có điểm chung với bạn: kỹ năng, trường, ngành, nhóm, giờ rảnh.', buddyHtml +
+          (b.missing.length ? '<p class="font-body text-body-sm text-light-on-surface-variant">Bạn còn thiếu: ' + esc(b.missing.join(', ')) + '. Kỹ năng sửa ở <a class="underline text-light-secondary" href="ho-so.html?me=1">Trang cá nhân</a>, giờ rảnh ở ngay dưới.</p>' : '')) +
+        card('Portfolio công khai', 'Trang hồ sơ năng lực có link ngắn để gửi nhà tuyển dụng: dự án, kỹ năng, chứng nhận, thử thách, lộ trình đã xong. Không hiện số điện thoại.',
+          '<label class="flex items-center gap-gutter-sm font-body text-body-md"><input id="pf-public" type="checkbox"' + (me.portfolioPublic ? ' checked' : '') + ' class="w-5 h-5 rounded-sm border-light-outline text-light-primary"> Công khai portfolio</label>' +
+          '<div class="flex flex-wrap items-center gap-gutter-xs"><code class="px-2 py-1 rounded bg-light-surface-container-high font-label text-label-md break-all">' + esc(link) + '</code>' +
+          '<a href="/@' + encodeURIComponent(me.username) + '" target="_blank" rel="noopener" class="' + ui.BTN_SECONDARY + '">Xem portfolio</a></div>' +
+          '<form id="ft-form" class="flex flex-col gap-gutter-xs" novalidate><label for="ft" class="font-label text-label-md">Giờ rảnh để học cùng (dùng cho gợi ý bạn học)</label>' +
+          '<div class="flex flex-wrap gap-gutter-xs"><input id="ft" maxlength="200" value="' + esc(b.freeTime || '') + '" placeholder="Ví dụ: tối thứ 3, thứ 5, sáng chủ nhật" class="' + ui.INPUT_CLS + ' flex-1 min-w-[220px]">' +
+          '<button type="submit" class="' + ui.BTN_PRIMARY + '">Lưu</button></div></form>'));
+      document.getElementById('pf-public').addEventListener('change', function (e) {
+        api.put('/api/me/portfolio', { isPublic: e.target.checked }).then(function (r) { me.portfolioPublic = r.isPublic; MMC.Auth.updateUser(me); ui.toast(r.isPublic ? 'Portfolio đã công khai' : 'Portfolio đã ẩn'); });
+      });
+      document.getElementById('ft-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        api.put('/api/me/portfolio', { freeTime: document.getElementById('ft').value }).then(function () { ui.toast('Đã lưu giờ rảnh'); return api.get('/api/me/buddies?refresh=1'); }).then(showBuddies, function (er) { ui.toast(er.message, 'error'); });
+      });
+    });
+  }
+  function buddyMessage(id, name) {
+    api.post('/api/me/buddies/' + id + '/greeting', {}).then(function (g) {
+      ui.modal({ title: 'Làm quen với ' + name, description: 'Gửi thành tin nhắn riêng trong Chat. Sửa lại cho giống giọng của bạn.', submitLabel: 'Gửi',
+        fields: [{ name: 'text', label: 'Tin nhắn', type: 'textarea', rows: 5, value: g.text, required: true }],
+        onSubmit: function (v) {
+          return api.post('/api/chat/dm', { username: g.username }).then(function (r) {
+            return api.post('/api/chat/channels/' + r.slug + '/messages', { body: v.text }).then(function () { ui.toast('Đã gửi'); location.href = 'chat.html#' + r.slug; });
+          });
+        } });
+    }, function (er) { ui.toast(er.message, 'error'); });
   }
 
   // ---------------- Hoạt động của tôi (dòng thời gian, dùng làm hồ sơ hoạt động) ----------------
@@ -488,7 +568,7 @@
     }
   });
 
-  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'du-an': showProjects, 'su-kien': showEvents, 'viec': showTasks, 'hoat-dong': showActivity, 'chung-nhan': showCertificates, 'tin-nhan': showMessages, 'bao-mat': showSecurity };
+  var SHOW = { 'tong-quan': showOverview, 'thong-tin': showInfo, 'ho-so': showProfile, 'bai-bao': showArticles, 'du-an': showProjects, 'su-kien': showEvents, 'viec': showTasks, 'hoat-dong': showActivity, 'chung-nhan': showCertificates, 'tin-nhan': showMessages, 'bao-mat': showSecurity, 'ban-hoc': showBuddies };
 
   function show() {
     if (!SHOW[tab]) tab = 'tong-quan';
@@ -504,9 +584,35 @@
     });
   }
 
-  window.addEventListener('hashchange', function () { tab = (location.hash || '#tong-quan').slice(1); show(); });
+  window.addEventListener('hashchange', function () { tab = (location.hash || '#tong-quan').slice(1); tab = ALIAS[tab] || tab; show(); });
   document.addEventListener('click', function (e) {
     if (e.target.id === 'new-article') { articleModal(null); return; }
+    if (e.target.closest('[data-pk-add]')) {
+      ui.modal({ title: 'Thêm passkey', description: 'Đặt tên để nhận ra thiết bị, rồi xác nhận bằng vân tay, khuôn mặt hoặc mã PIN khi máy hỏi.', submitLabel: 'Tiếp tục',
+        fields: [{ name: 'name', label: 'Tên thiết bị', value: device(navigator.userAgent), required: true }],
+        onSubmit: function (v) { return ui.passkey.register(v.name).then(function () { ui.toast('Đã thêm passkey. Lần sau bấm "Đăng nhập bằng passkey".'); showSecurity(); }); } });
+      return;
+    }
+    var pkd = e.target.closest('[data-pk-del]');
+    if (pkd) { ui.confirm('Xóa passkey này?', 'Thiết bị đó sẽ không đăng nhập bằng passkey được nữa (mật khẩu vẫn dùng được).', 'Xóa').then(function (ok) { if (ok) api.del('/api/me/passkeys/' + pkd.getAttribute('data-pk-del')).then(function () { ui.toast('Đã xóa passkey'); showSecurity(); }); }); return; }
+    var ex = e.target.closest('[data-export]');
+    if (ex) {
+      e.preventDefault();
+      ex.setAttribute('aria-busy', 'true');
+      Promise.resolve(api.download('/api/me/export', undefined, 'du-lieu-cua-toi-' + new Date().toISOString().slice(0, 10) + '.zip')).catch(function (er) { ui.toast(er.message, 'error'); }).then(function () { ex.removeAttribute('aria-busy'); });
+      return;
+    }
+    if (e.target.closest('[data-del-req]')) {
+      ui.modal({ title: 'Yêu cầu xóa tài khoản', description: 'Sau 7 ngày thông tin cá nhân bị xóa vĩnh viễn, không khôi phục được. Nên tải dữ liệu của bạn về trước.', submitLabel: 'Yêu cầu xóa',
+        fields: me.passwordRandom ? [] : [{ name: 'password', label: 'Nhập mật khẩu để xác nhận', type: 'password', required: true }],
+        onSubmit: function (v) { return api.post('/api/me/delete-request', v).then(function () { ui.toast('Đã ghi nhận. Bạn có 7 ngày để đổi ý.'); reload().then(function () { location.hash = '#bao-mat'; }); }); } });
+      return;
+    }
+    if (e.target.closest('[data-del-cancel]')) { api.del('/api/me/delete-request').then(function () { ui.toast('Đã hủy yêu cầu xóa. Tài khoản được giữ lại.'); reload(); }); return; }
+    var bdm = e.target.closest('[data-buddy-msg]');
+    if (bdm) { buddyMessage(bdm.getAttribute('data-buddy-msg'), bdm.getAttribute('data-name')); return; }
+    var bdx = e.target.closest('[data-buddy-hide]');
+    if (bdx) { api.post('/api/me/buddies/' + bdx.getAttribute('data-buddy-hide') + '/dismiss', {}).then(showBuddies); return; }
     if (e.target.closest('[data-2fa]')) { Promise.resolve(ui.twoFactorModal()).then(function () { var o = document.querySelector('.mmc-overlay'); if (o) new MutationObserver(function (_, ob) { if (!document.body.contains(o)) { ob.disconnect(); show(); } }).observe(document.body, { childList: true }); }); return; }
     var ea = e.target.closest('[data-edit-article]');
     if (ea) { articleModal(myArticles.filter(function (a) { return String(a.id) === ea.getAttribute('data-edit-article'); })[0]); return; }

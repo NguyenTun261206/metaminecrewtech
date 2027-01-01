@@ -50,7 +50,10 @@ public final class Permissions {
         g("ASSET_MANAGE", "ADMIN", "LEADER");         // Tài sản, duyệt mượn đồ
         g("STAFF_BOARD", "ADMIN", "LEADER");          // Bảng tin nội bộ ban điều phối, biên bản họp
         g("JOB_MANAGE", "ADMIN", "LEADER");           // Duyệt tin việc làm, thực tập
-        g("REWARD_MANAGE", "ADMIN", "LEADER");        // Quà, duyệt đổi quà, cộng/trừ điểm                   // Lập nhóm, giao Leader phụ trách (Leader quản lý thành viên, việc trong nhóm của mình)
+        g("REWARD_MANAGE", "ADMIN", "LEADER");
+        g("PATH_MANAGE", "ADMIN", "LEADER");          // Lộ trình học
+        g("PLANNER_LEAD", "ADMIN", "LEADER");         // AI Planner: chia việc nhóm, theo dõi kế hoạch
+        g("CHANGELOG_MANAGE", "ADMIN");               // Có gì mới        // Quà, duyệt đổi quà, cộng/trừ điểm                   // Lập nhóm, giao Leader phụ trách (Leader quản lý thành viên, việc trong nhóm của mình)
 
         for (var e : GROUPS.entrySet()) {
             if (!e.getValue().contains("ADMIN")) throw new IllegalStateException("ADMIN phải có mọi nhóm quyền: " + e.getKey());
@@ -89,6 +92,9 @@ public final class Permissions {
         LABEL.put("STAFF_BOARD", "Bảng tin nội bộ, biên bản họp");
         LABEL.put("JOB_MANAGE", "Duyệt tin việc làm, thực tập");
         LABEL.put("REWARD_MANAGE", "Điểm thưởng và đổi quà");
+        LABEL.put("PATH_MANAGE", "Lộ trình học");
+        LABEL.put("PLANNER_LEAD", "AI Planner cho nhóm");
+        LABEL.put("CHANGELOG_MANAGE", "Đăng tin Có gì mới");
         LABEL.put("PROJECT_REVIEW", "Duyệt dự án thành viên đăng");
         LABEL.put("AUDIT_VIEW", "Xem nhật ký");
         LABEL.put("COMMUNITY_MODERATE", "Duyệt bài cộng đồng, xử lý báo cáo, quản lý nhóm của mình");

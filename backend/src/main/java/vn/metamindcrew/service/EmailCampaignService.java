@@ -14,7 +14,7 @@ public final class EmailCampaignService {
     private EmailCampaignService() {}
 
     /** audience: ALL | LEADERS | GROUP:id | EVENT:id | USER:username */
-    static List<Map<String, Object>> recipients(String audience) {
+    public static List<Map<String, Object>> recipients(String audience) {
         String base = "SELECT DISTINCT u.id, u.email, u.full_name FROM users u ";
         String cond = " u.status = 'ACTIVE' AND u.email IS NOT NULL AND u.email_verified_at IS NOT NULL";
         if (audience == null) throw ApiException.badRequest("Chọn người nhận");
@@ -46,7 +46,7 @@ public final class EmailCampaignService {
         return out;
     }
 
-    static String toHtml(String body) {
+    public static String toHtml(String body) {
         StringBuilder sb = new StringBuilder();
         for (String para : body.replace("\r", "").split("\n\\s*\n")) {
             String p = MailService.esc(para.trim()).replace("\n", "<br>");
@@ -67,26 +67,35 @@ public final class EmailCampaignService {
         list.removeIf(x -> !NotificationService.wantsEmail(((Number) x.get("id")).longValue(), "NEWS"));
         if (list.isEmpty()) throw ApiException.badRequest("Không có người nhận nào (cần email đã xác thực và chưa tắt nhận email chung).");
         if (list.size() > 2000) throw ApiException.badRequest("Tối đa 2.000 người mỗi đợt");
+        long cid = sendBulk(list, subject.trim(), body, toHtml(body), body.replaceAll("\\s+", " ").trim(),
+                audienceLabel == null ? audience : audienceLabel, actorId, "thong-bao.html");
+        return Map.of("ok", true, "id", cid, "recipients", list.size(),
+                "message", "Đang gửi tới " + list.size() + " người (khoảng " + Math.max(1, list.size() / 100) + " phút). Theo dõi ở Lịch sử gửi.");
+    }
+
+    /** Thân thư đầy đủ (lời chào + nội dung + dòng cách tắt nhận) cho một người. */
+    public static String personal(String fullName, String html) {
+        return "<p>Chào " + MailService.esc(fullName == null ? "bạn" : fullName) + ",</p>" + html +
+                "<p style=\"color:#777;font-size:12px\">Bạn nhận thư này vì là thành viên Meta-mind-crew. Tắt mục \"Email chung từ ban điều phối\" trong Cài đặt thông báo nếu không muốn nhận.</p>";
+    }
+
+    /** Gửi nền cho danh sách đã lọc, ghi vào lịch sử gửi; trả mã đợt gửi. */
+    public static long sendBulk(List<Map<String, Object>> list, String subject, String rawBody, String html, String snippet, String label, Long actorId, String link) {
         long cid = Database.insert("INSERT INTO email_campaigns(subject, body, audience, recipients, created_by) VALUES (?,?,?,?,?)",
-                subject.trim(), body, audienceLabel == null ? audience : audienceLabel, list.size(), actorId);
-        String html = toHtml(body);
-        String snippet = body.replaceAll("\\s+", " ").trim();
+                subject, rawBody, label, list.size(), actorId);
         Thread.startVirtualThread(() -> {
             int ok = 0, fail = 0;
             for (var r : list) {
                 long uid = ((Number) r.get("id")).longValue();
-                boolean sent = MailService.send((String) r.get("email"), subject.trim(),
-                        "<p>Chào " + MailService.esc((String) r.get("fullName")) + ",</p>" + html +
-                        "<p style=\"color:#777;font-size:12px\">Bạn nhận thư này vì là thành viên Meta-mind-crew. Tắt mục \"Email chung từ ban điều phối\" trong Cài đặt thông báo nếu không muốn nhận.</p>");
+                boolean sent = MailService.send((String) r.get("email"), subject, personal((String) r.get("fullName"), html));
                 if (sent) ok++; else fail++;
-                NotificationService.webOnly(uid, "NEWS", subject.trim(), snippet, "thong-bao.html", actorId);
+                NotificationService.webOnly(uid, "NEWS", subject, snippet, link, actorId);
                 try { Thread.sleep(550); } catch (InterruptedException e) { break; }
                 if ((ok + fail) % 20 == 0) Database.update("UPDATE email_campaigns SET sent = ?, failed = ? WHERE id = ?", ok, fail, cid);
             }
             Database.update("UPDATE email_campaigns SET sent = ?, failed = ?, finished_at = NOW() WHERE id = ?", ok, fail, cid);
         });
-        return Map.of("ok", true, "id", cid, "recipients", list.size(),
-                "message", "Đang gửi tới " + list.size() + " người (khoảng " + Math.max(1, list.size() / 100) + " phút). Theo dõi ở Lịch sử gửi.");
+        return cid;
     }
 
     public static List<Map<String, Object>> history() {

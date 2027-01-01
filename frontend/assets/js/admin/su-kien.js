@@ -66,6 +66,7 @@
         { name: 'surveyEnabled', label: 'Gửi phiếu đánh giá sau sự kiện', type: 'checkbox', value: isNew ? true : ev.surveyEnabled !== false }
       ],
       html: isNew ? '' : '<div class="flex flex-wrap gap-gutter-sm"><button type="button" data-show-regs class="' + A.BTN_MD_SECONDARY + '">Danh sách đăng ký trên web (' + ev.registered + ')</button>' +
+        '<a href="su-kien-truc-tiep.html?id=' + ev.id + '" class="' + A.BTN_MD_SECONDARY + '">Xem trực tiếp</a>' +
         '<a href="quet-ve.html" class="' + A.BTN_MD_SECONDARY + '">Quét vé QR tại cửa</a><button type="button" data-survey class="' + A.BTN_MD_SECONDARY + '">Kết quả đánh giá' + (ev.surveyCount ? ' (' + ev.surveyCount + ')' : '') + '</button>' +
         '<button type="button" data-delete-event class="font-label text-label-md text-light-primary hover:underline">Xóa sự kiện này</button></div>',
       onSubmit: function (v) {
@@ -130,12 +131,17 @@
               '<td><button type="button" data-rm-reg="' + r.id + '" class="' + A.BTN_SM_DANGER + '">Xóa</button></td></tr>';
           }).join('') + '</tbody></table></div>' : '<p class="font-body text-body-sm text-light-on-surface-variant">Chưa có ai đăng ký trên web.</p>') +
           (list.length ? '<div class="flex flex-wrap gap-gutter-sm"><button type="button" data-export-regs class="' + A.BTN_MD_SECONDARY + '">Xuất Excel</button>' +
-            '<button type="button" data-cert-all class="' + A.BTN_MD_SECONDARY + '">Cấp chứng nhận cho tất cả</button></div>' : '')
+            '<button type="button" data-cert-all class="' + A.BTN_MD_SECONDARY + '">Cấp chứng nhận cho tất cả</button>' +
+            '<button type="button" data-remind-pv class="' + A.BTN_MD_SECONDARY + '">Xem email nhắc</button></div>' : '')
       });
       m.el.addEventListener('click', function (e) {
         var x = e.target.closest('[data-export-regs]');
         if (x) A.download(x, '/api/admin/events/' + ev.id + '/registrations/export');
         var reopen = function () { m.close(); load().then(function () { registrations(events.filter(function (y) { return y.id === ev.id; })[0] || ev); }); };
+        var rp = e.target.closest('[data-remind-pv]');
+        if (rp) A.action(rp, api.post('/api/admin/events/' + ev.id + '/reminder-preview', {})).then(function (r) {
+          ui.emailPreview('Email nhắc: ' + ev.title, r.page, 'Tự gửi người đăng ký vào ngày ' + ui.fmtDate(r.sendsOn) + ' (1 ngày trước sự kiện), mỗi người có mã vé riêng.');
+        });
         var c1 = e.target.closest('[data-cert]');
         if (c1) A.action(c1, api.post('/api/admin/events/' + ev.id + '/certificates', { userIds: [Number(c1.getAttribute('data-cert'))] }), 'Đã cấp giấy chứng nhận').then(reopen);
         var ca = e.target.closest('[data-cert-all]');

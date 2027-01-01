@@ -35,7 +35,7 @@ public final class PublicController {
 
     public static void register(Router r) {
         // version: để biết Render đã chạy bản code mới chưa; secretFile: có đọc được Secret Files (chỉ đếm số biến, không lộ tên/giá trị)
-        r.get("/api/health", ctx -> Map.of("status", "ok", "time", new Date().toInstant().toString(), "version", "v12.5", "configFromFile", vn.metamindcrew.config.AppConfig.fileKeys().size()));
+        r.get("/api/health", ctx -> Map.of("status", "ok", "time", new Date().toInstant().toString(), "version", "v16", "configFromFile", vn.metamindcrew.config.AppConfig.fileKeys().size()));
         r.get("/api/public/config", PublicController::config);
         r.get("/api/public/home", PublicController::home);
         r.get("/api/public/stats", PublicController::publicStats);
@@ -258,7 +258,20 @@ public final class PublicController {
     static Object ask(Ctx ctx) {
         SettingsService.checkMaintenance(ctx);
         ASK_LIMIT.check("ask:" + ctx.clientIp(), "Bạn hỏi quá nhanh, vui lòng đợi một chút");
-        return vn.metamindcrew.service.AssistantService.ask(ctx.str("question"), ctx.body().get("history"), ctx.user, false);
+        Object cmd = planCommand(ctx.user, ctx.str("question"));
+        if (cmd != null) return cmd;
+        return vn.metamindcrew.service.AssistantService.ask(ctx.str("question"), ctx.body().get("history"), ctx.user, false, ctx.str("page"));
+    }
+
+    /** Câu kiểu "xong bài SQL", "tuần này bận" từ người có kế hoạch đang chạy → thao tác thẳng trên kế hoạch (AI Planner). */
+    public static Map<String, Object> planCommand(AuthUser u, String q) {
+        if (u == null || q == null || !vn.metamindcrew.service.PlannerAuto.looksLikeCommand(q)) return null;
+        if (Database.count("SELECT COUNT(*) FROM plans WHERE user_id = ? AND status = 'ACTIVE'", u.id()) == 0) return null;
+        try {
+            Map<String, Object> r = vn.metamindcrew.service.PlannerAuto.command(u.id(), q);
+            if (!Boolean.TRUE.equals(r.get("ok"))) return null;
+            return Map.of("answer", "**Kế hoạch:** " + r.get("message") + " [Mở kế hoạch](ke-hoach.html)", "sources", List.of(), "suggestions", List.of("Tuần này mình còn việc gì?", "Tuần này bận", "Tiến độ kế hoạch của mình"), "planCommand", true);
+        } catch (Exception e) { return null; }
     }
 
     static Object sendMessage(Ctx ctx) {

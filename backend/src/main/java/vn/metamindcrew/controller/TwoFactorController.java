@@ -134,6 +134,7 @@ public final class TwoFactorController {
             int a = ((Number) t.get("attempts")).intValue() + 1;
             if (a >= 5) Database.update("DELETE FROM login_tickets WHERE ticket_hash = ?", sha(ticket));
             else Database.update("UPDATE login_tickets SET attempts = ? WHERE ticket_hash = ?", a, sha(ticket));
+            vn.metamindcrew.security.SessionService.logEvent(uid, false, "WRONG_2FA", ctx.clientIp(), ctx.userAgent());
             Map<String, Object> u = Database.queryOne("SELECT full_name FROM users WHERE id = ?", uid);
             AuditService.security(uid, (String) u.get("fullName"), "LOGIN_2FA_FAILED", "Nhập sai mã xác thực 2 lớp (lần " + a + "/5)", ctx.clientIp(), null);
             throw ApiException.badRequest(a >= 5 ? "Sai quá 5 lần, hãy đăng nhập lại" : "Mã xác thực chưa đúng");

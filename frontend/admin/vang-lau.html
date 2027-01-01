@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin: Thành viên vắng lâu — Meta-mind-crew</title>
+  <script>try{var t=localStorage.getItem('mmc_theme');if(t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');var l=localStorage.getItem('mmc_lang');if(l&&l!=='vi'){document.documentElement.lang=l;document.documentElement.classList.add('mmc-translating')}}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/css/tailwind.css?v=11ab73d2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://metamindcrew-api.onrender.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;icon_names=account_balance,account_balance_wallet,account_circle,add,add_a_photo,add_reaction,add_task,alarm,alternate_email,archive,arrow_back,arrow_downward,arrow_forward,arrow_outward,arrow_upward,article,assignment_ind,assignment_turned_in,assistant,auto_awesome,auto_fix_high,auto_mode,backup,badge,ballot,block,bolt,book,bookmark,brush,calendar_month,call,campaign,category,chat,chat_bubble,check,check_circle,checklist,chevron_left,chevron_right,circle,class,clear,close,close_fullscreen,cloud_off,co_present,code,comment,computer,content_copy,dark_mode,dashboard,delete,delete_forever,delete_sweep,description,desk,devices,diversity_3,do_not_disturb_on,docs,done_all,donut_large,download,draft,dynamic_feed,edit,edit_note,edit_square,email,emoji_events,error,event,event_available,event_busy,event_note,expand_more,fact_check,favorite,feed,fingerprint,flag,folder_shared,folder_zip,forum,forward_to_inbox,function,gavel,group,group_add,groups,height,help,hide,history,home,hourglass_top,how_to_reg,iframe,image,info,input,install_mobile,interests,inventory_2,join,key,keyboard_voice,label,language,leaderboard,light,light_mode,lightbulb,link,list,local_fire_department,lock,login,logout,mail,manage_accounts,mark_email_read,mark_email_unread,menu,menu_book,merge,message,mic,military_tech,mobile,monitor_heart,monitoring,music_note,navigation,network_check,new_releases,note,note_add,notification_add,notifications,notifications_active,open_in_full,open_in_new,password,pending,person,person_add,person_off,phone,picture_as_pdf,play_arrow,play_circle,post_add,print,priority,priority_high,progress_activity,psychology,public,push_pin,qr_code,qr_code_2,qr_code_scanner,quiz,radio,radio_button_unchecked,receipt_long,redeem,refresh,remove,reply,resize,restore,route,rule,schedule,school,score,script,search,select,send,sensors,settings,share,shield_lock,shield_person,slideshow,smart_display,smart_toy,smartphone,sort,source,speed,stars,start,storage,style,summarize,support_agent,switch,sync,tab,table_chart,tag,target,task,task_alt,thumb_down,thumb_up,timeline,timer,title,toggle_on,token,topic,translate,travel_explore,trending_up,tune,upcoming,upload,upload_file,verified,verified_user,video_library,videocam,visibility,visibility_off,volume_off,volume_up,volunteer_activism,warning,web,width,work,work_history,workspace_premium,workspaces&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="../assets/css/app.css?v=e1f799c3">
+  <link rel="icon" href="../assets/img/favicon-48.png" type="image/png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#760009">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MMC">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+</head>
+<body data-page="admin-vang-lau" class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div id="admin-shell" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar (Shared Admin Shell) -->
+    <aside class="hidden lg:flex w-64 xl:w-72 shrink-0 flex-col justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto border-r border-light-outline-variant bg-light-surface-container-low">
+      <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+        <!-- Brand + Admin Badge -->
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
+          <a href="../index.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+            <img src="../assets/img/logo-mmc-96.webp" alt="" width="44" height="44" decoding="async" class="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-light-outline-variant bg-black">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Meta-mind-crew</span>
+          </a>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2 py-0.5 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Admin</span>
+          </span>
+        </div>
+
+        <!-- Primary Admin Navigation -->
+        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-md">
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Tổng quan</span>
+<a href="index.html" data-perm="ANALYTICS" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span><span data-design-text-token="label-md">Tổng quan</span></a>
+<a href="luot-truy-cap.html" data-perm="ANALYTICS" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span><span data-design-text-token="label-md">Lượt truy cập</span></a>
+<a href="bao-cao.html" data-perm="LEADER_REPORT" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">summarize</span><span data-design-text-token="label-md">Báo cáo lãnh đạo</span></a>
+<a href="tin-nhan.html" data-perm="MESSAGE_MANAGE APPOINTMENT_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span><span data-design-text-token="label-md">Tin nhắn &amp; lịch hẹn</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Người dùng</span>
+<a href="thanh-vien.html" data-perm="STAFF_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span><span data-design-text-token="label-md">Quản lý thành viên</span></a>
+<a href="leader.html" data-perm="STAFF_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span><span data-design-text-token="label-md">Quản lý Leader</span></a>
+<a href="duyet-leader.html" data-perm="STAFF_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">how_to_reg</span><span data-design-text-token="label-md">Duyệt Leader</span></a>
+<a href="ung-tuyen.html" data-perm="STAFF_MANAGEMENT" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">assignment_ind</span><span data-design-text-token="label-md">Đơn ứng tuyển</span></a>
+<a href="gui-email.html" data-perm="STAFF_MANAGEMENT" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">forward_to_inbox</span><span data-design-text-token="label-md">Gửi email thành viên</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Nội dung &amp; dữ liệu</span>
+<a href="ho-so-cong-khai.html" data-perm="CONTENT_MANAGE PROFILE_REVIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span><span data-design-text-token="label-md">Hồ sơ công khai</span></a>
+<a href="du-an.html" data-perm="CONTENT_MANAGE PROJECT_REVIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">workspaces</span><span data-design-text-token="label-md">Quản lý dự án</span></a>
+<a href="duyet-bai-bao.html" data-perm="ARTICLE_REVIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">article</span><span data-design-text-token="label-md">Duyệt bài báo</span></a>
+<a href="su-kien.html" data-perm="EVENT_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">event</span><span data-design-text-token="label-md">Quản lý sự kiện</span></a>
+<a href="quet-ve.html" data-perm="EVENT_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_scanner</span><span data-design-text-token="label-md">Quét vé QR tại cửa</span></a>
+<a href="su-kien-truc-tiep.html" data-perm="EVENT_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">sensors</span><span data-design-text-token="label-md">Sự kiện trực tiếp</span></a>
+<a href="thi-sinh.html" data-perm="PROSPECT_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">school</span><span data-design-text-token="label-md">Thí sinh tiềm năng</span></a>
+<a href="kiem-tra-du-lieu.html" data-perm="DATA_CHECK" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">rule</span><span data-design-text-token="label-md">Kiểm tra dữ liệu</span></a>
+<a href="truong-hoc.html" data-perm="DATA_CHECK" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance</span><span data-design-text-token="label-md">Danh mục trường</span></a>
+<a href="nhap-lieu.html" data-perm="IMPORT_DATA" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span><span data-design-text-token="label-md">Nhập dữ liệu nhanh bằng AI</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Trí tuệ nhân tạo</span>
+<a href="quan-ly-ai.html" data-perm="AI_CONFIG" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">smart_toy</span><span data-design-text-token="label-md">Quản lý AI</span></a>
+<a href="cau-hinh-ai.html" data-perm="AI_CONFIG" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span><span data-design-text-token="label-md">Cấu hình AI</span></a>
+<a href="kiem-tra-ai.html" data-perm="AI_CHECK" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span><span data-design-text-token="label-md">Kiểm tra trợ lý AI</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Cộng đồng</span>
+<a href="khong-gian-leader.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_person</span><span data-design-text-token="label-md">Không gian Leader &amp; nhóm</span></a>
+<a href="cong-dong.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">dynamic_feed</span><span data-design-text-token="label-md">Bảng tin cộng đồng</span></a>
+<a href="chat.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span><span data-design-text-token="label-md">Chat tổng</span></a>
+<a href="thu-vien.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span><span data-design-text-token="label-md">Thư viện tài liệu</span></a>
+<a href="mentor.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">co_present</span><span data-design-text-token="label-md">Mentor 1-1</span></a>
+<a href="thu-thach.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span><span data-design-text-token="label-md">Thử thách</span></a>
+<a href="khoa-hoc.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">school</span><span data-design-text-token="label-md">Khóa học mini</span></a>
+<a href="lo-trinh.html" data-perm="PATH_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">route</span><span data-design-text-token="label-md">Lộ trình học</span></a>
+<a href="ke-hoach-nhom.html" data-perm="PLANNER_LEAD" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_note</span><span data-design-text-token="label-md">AI Planner cho nhóm</span></a>
+<a href="nhom-hoc.html" data-perm="COMMUNITY_MODERATE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span><span data-design-text-token="label-md">Nhóm học tập</span></a>
+<a href="y-tuong.html" data-perm="COMMUNITY_MODERATE CONTENT_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">lightbulb</span><span data-design-text-token="label-md">Ý tưởng cộng đồng</span></a>
+<a href="viec-lam.html" data-perm="JOB_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">work</span><span data-design-text-token="label-md">Việc làm &amp; thực tập</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Ban điều phối</span>
+<a href="noi-bo.html" data-perm="STAFF_BOARD" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_person</span><span data-design-text-token="label-md">Bảng tin nội bộ &amp; họp</span></a>
+<a href="vang-lau.html" aria-current="page" data-perm="STAFF_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-light-outline-variant bg-light-surface-container-lowest text-light-primary"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_off</span><span data-design-text-token="label-md">Thành viên vắng lâu</span></a>
+<a href="ngan-sach.html" data-perm="FINANCE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span><span data-design-text-token="label-md">Ngân sách thu chi</span></a>
+<a href="tai-san.html" data-perm="ASSET_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span><span data-design-text-token="label-md">Tài sản &amp; mượn đồ</span></a>
+<a href="doi-qua.html" data-perm="REWARD_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span><span data-design-text-token="label-md">Điểm thưởng &amp; đổi quà</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Cá nhân</span>
+<a href="thong-bao.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span><span data-design-text-token="label-md">Thông báo</span></a>
+<a href="ke-hoach.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_note</span><span data-design-text-token="label-md">Kế hoạch của tôi</span></a>
+<a href="lich.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span><span data-design-text-token="label-md">Lịch chung</span></a>
+<a href="thong-ke.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span><span data-design-text-token="label-md">Thống kê của tôi</span></a>
+<a href="diem-thuong.html" data-perm="" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span><span data-design-text-token="label-md">Điểm thưởng</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group>
+<span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Hệ thống</span>
+<a href="dieu-khien.html" data-perm="CONFIG SITE_BANNER" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">toggle_on</span><span data-design-text-token="label-md">Điều khiển hệ thống</span></a>
+<a href="co-gi-moi.html" data-perm="CHANGELOG_MANAGE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">new_releases</span><span data-design-text-token="label-md">Có gì mới</span></a>
+<a href="trang-thai.html" data-perm="CONFIG" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitor_heart</span><span data-design-text-token="label-md">Sức khỏe hệ thống</span></a>
+<a href="kiem-tra-trang.html" data-perm="CONFIG" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">speed</span><span data-design-text-token="label-md">Kiểm tra trợ năng &amp; SEO</span></a>
+<a href="sao-luu.html" data-perm="BACKUP REVISION_RESTORE" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">backup</span><span data-design-text-token="label-md">Sao lưu &amp; lịch sử</span></a>
+<a href="nhat-ky.html" data-perm="AUDIT_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span><span data-design-text-token="label-md">Nhật ký hệ thống</span></a>
+<a href="nhat-ky-thao-tac.html" data-perm="AUDIT_VIEW" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border font-label text-label-md transition-colors duration-state-change border-transparent text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span><span data-design-text-token="label-md">Nhật ký thao tác</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm pb-1 font-label text-label-sm uppercase tracking-wide text-light-outline">Khác</span>
+<a href="../index.html" target="_blank" rel="noopener" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded border border-transparent font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span><span data-design-text-token="label-md" class="flex-1">Trang công khai</span><span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">open_in_new</span><span class="sr-only">(mở thẻ mới)</span></a>
+</div>
+</nav>
+      </div>
+
+      
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar (Mobile menu + Page Title + Quick Action) -->
+      <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+        <div class="px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <button id="mobile-menu-toggle" type="button" aria-label="Mở menu quản trị" aria-expanded="false" aria-controls="mobile-nav-drawer" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+            </button>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Cổng quản trị • Meta-mind-crew</span>
+              <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface truncate">Thành viên vắng lâu</h1>
+            </div>
+          </div>
+
+          <div class="ml-auto flex flex-wrap items-center justify-end gap-gutter-sm shrink-0"><div id="days-chips" role="group" aria-label="Vắng bao lâu" class="flex flex-wrap gap-gutter-xs"></div></div>
+          <div data-account-menu="admin" class="shrink-0"></div>
+        </div>
+
+        <!-- Mobile Drawer -->
+        <div id="mobile-nav-drawer" hidden class="lg:hidden border-t border-light-outline-variant px-gutter-md py-gutter-md bg-light-surface-container-low flex flex-col gap-gutter-sm max-h-[75vh] overflow-y-auto">
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Tổng quan</span>
+<a href="index.html" data-perm="ANALYTICS" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Tổng quan</span></a>
+<a href="luot-truy-cap.html" data-perm="ANALYTICS" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Lượt truy cập</span></a>
+<a href="bao-cao.html" data-perm="LEADER_REPORT" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Báo cáo lãnh đạo</span></a>
+<a href="tin-nhan.html" data-perm="MESSAGE_MANAGE APPOINTMENT_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Tin nhắn &amp; lịch hẹn</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Người dùng</span>
+<a href="thanh-vien.html" data-perm="STAFF_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Quản lý thành viên</span></a>
+<a href="leader.html" data-perm="STAFF_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Quản lý Leader</span></a>
+<a href="duyet-leader.html" data-perm="STAFF_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Duyệt Leader</span></a>
+<a href="ung-tuyen.html" data-perm="STAFF_MANAGEMENT" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Đơn ứng tuyển</span></a>
+<a href="gui-email.html" data-perm="STAFF_MANAGEMENT" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Gửi email thành viên</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Nội dung &amp; dữ liệu</span>
+<a href="ho-so-cong-khai.html" data-perm="CONTENT_MANAGE PROFILE_REVIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Hồ sơ công khai</span></a>
+<a href="du-an.html" data-perm="CONTENT_MANAGE PROJECT_REVIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Quản lý dự án</span></a>
+<a href="duyet-bai-bao.html" data-perm="ARTICLE_REVIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Duyệt bài báo</span></a>
+<a href="su-kien.html" data-perm="EVENT_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Quản lý sự kiện</span></a>
+<a href="quet-ve.html" data-perm="EVENT_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Quét vé QR tại cửa</span></a>
+<a href="su-kien-truc-tiep.html" data-perm="EVENT_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Sự kiện trực tiếp</span></a>
+<a href="thi-sinh.html" data-perm="PROSPECT_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Thí sinh tiềm năng</span></a>
+<a href="kiem-tra-du-lieu.html" data-perm="DATA_CHECK" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Kiểm tra dữ liệu</span></a>
+<a href="truong-hoc.html" data-perm="DATA_CHECK" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Danh mục trường</span></a>
+<a href="nhap-lieu.html" data-perm="IMPORT_DATA" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Nhập dữ liệu nhanh bằng AI</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Trí tuệ nhân tạo</span>
+<a href="quan-ly-ai.html" data-perm="AI_CONFIG" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Quản lý AI</span></a>
+<a href="cau-hinh-ai.html" data-perm="AI_CONFIG" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Cấu hình AI</span></a>
+<a href="kiem-tra-ai.html" data-perm="AI_CHECK" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Kiểm tra trợ lý AI</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Cộng đồng</span>
+<a href="khong-gian-leader.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Không gian Leader &amp; nhóm</span></a>
+<a href="cong-dong.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Bảng tin cộng đồng</span></a>
+<a href="chat.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Chat tổng</span></a>
+<a href="thu-vien.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Thư viện tài liệu</span></a>
+<a href="mentor.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Mentor 1-1</span></a>
+<a href="thu-thach.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Thử thách</span></a>
+<a href="khoa-hoc.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Khóa học mini</span></a>
+<a href="lo-trinh.html" data-perm="PATH_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Lộ trình học</span></a>
+<a href="ke-hoach-nhom.html" data-perm="PLANNER_LEAD" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">AI Planner cho nhóm</span></a>
+<a href="nhom-hoc.html" data-perm="COMMUNITY_MODERATE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Nhóm học tập</span></a>
+<a href="y-tuong.html" data-perm="COMMUNITY_MODERATE CONTENT_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Ý tưởng cộng đồng</span></a>
+<a href="viec-lam.html" data-perm="JOB_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Việc làm &amp; thực tập</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Ban điều phối</span>
+<a href="noi-bo.html" data-perm="STAFF_BOARD" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Bảng tin nội bộ &amp; họp</span></a>
+<a href="vang-lau.html" aria-current="page" data-perm="STAFF_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md bg-light-surface-container-lowest border border-light-outline-variant text-light-primary"><span data-design-text-token="label-md">Thành viên vắng lâu</span></a>
+<a href="ngan-sach.html" data-perm="FINANCE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Ngân sách thu chi</span></a>
+<a href="tai-san.html" data-perm="ASSET_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Tài sản &amp; mượn đồ</span></a>
+<a href="doi-qua.html" data-perm="REWARD_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Điểm thưởng &amp; đổi quà</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Cá nhân</span>
+<a href="thong-bao.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Thông báo</span></a>
+<a href="ke-hoach.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Kế hoạch của tôi</span></a>
+<a href="lich.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Lịch chung</span></a>
+<a href="thong-ke.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Thống kê của tôi</span></a>
+<a href="diem-thuong.html" data-perm="" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Điểm thưởng</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Hệ thống</span>
+<a href="dieu-khien.html" data-perm="CONFIG SITE_BANNER" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Điều khiển hệ thống</span></a>
+<a href="co-gi-moi.html" data-perm="CHANGELOG_MANAGE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Có gì mới</span></a>
+<a href="trang-thai.html" data-perm="CONFIG" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Sức khỏe hệ thống</span></a>
+<a href="kiem-tra-trang.html" data-perm="CONFIG" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Kiểm tra trợ năng &amp; SEO</span></a>
+<a href="sao-luu.html" data-perm="BACKUP REVISION_RESTORE" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Sao lưu &amp; lịch sử</span></a>
+<a href="nhat-ky.html" data-perm="AUDIT_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Nhật ký hệ thống</span></a>
+<a href="nhat-ky-thao-tac.html" data-perm="AUDIT_VIEW" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Nhật ký thao tác</span></a>
+</div>
+<div class="flex flex-col gap-0.5" data-nav-group><span class="px-gutter-sm font-label text-label-sm uppercase tracking-wide text-light-outline">Khác</span>
+<a href="../index.html" target="_blank" rel="noopener" class="px-gutter-sm py-2 rounded font-label text-label-md text-light-on-surface-variant"><span data-design-text-token="label-md">Trang công khai ↗</span></a>
+</div>
+</div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-gutter-md md:p-gutter-xl flex flex-col gap-gutter-xl max-w-7xl w-full mx-auto">
+<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Thành viên lâu không vào web. Gửi lời hỏi thăm: tin nhắn riêng trong Chat kèm thông báo, có sẵn nội dung gợi ý để sửa. Leader chỉ thấy thành viên nhóm mình và người chưa vào nhóm.</p>
+<ul id="vang-lau-app" class="flex flex-col gap-gutter-sm"><div role="status" class="mmc-skel"><span class="sr-only">Đang tải dữ liệu…</span><i></i><i></i><i></i><i></i></div></ul>
+</main>
+    </div>
+  </div>
+
+  <script src="../assets/js/config.js?v=c784f679"></script>
+  <script src="../assets/js/api.js?v=cc49fa70"></script>
+  <script src="../assets/js/common.js?v=28cf477d"></script>
+  <script src="../assets/js/i18n.js?v=d9d6e720"></script>
+  <script src="../assets/js/admin-common.js?v=ca83a05f"></script>
+  <script src="../assets/js/admin/vang-lau.js?v=a2d0026b"></script>
+
+
+</body></html>

@@ -36,6 +36,16 @@ public final class ConfigDefaults {
         c("leader_profile_direct", true, "BOOL", "SWITCH", "Leader tự đăng hồ sơ Giới thiệu", "Leader và Admin sửa hồ sơ trên trang Giới thiệu là hiện ngay, không cần duyệt. Leader mới được phân quyền tự có hồ sơ cơ bản.");
         c("email_verify_required", true, "BOOL", "SWITCH", "Bắt buộc xác thực email", "Thành viên mới phải nhập mã gửi qua email trước khi đăng bài, bình luận, chat, đăng ký sự kiện (chỉ khi đã bật gửi email RESEND_API_KEY)");
         c("google_login", true, "BOOL", "SWITCH", "Đăng nhập bằng Google", "Hiện nút Google ở trang đăng nhập (cần biến GOOGLE_CLIENT_ID)");
+        c("buddy_weekly", true, "BOOL", "SWITCH", "Gợi ý bạn học hằng tuần", "9:00 thứ Hai gợi ý mỗi thành viên 3 người nên kết nối (cùng kỹ năng, trường, nhóm, giờ rảnh)");
+        c("inactive_weekly", true, "BOOL", "SWITCH", "Báo thành viên vắng lâu", "9:00 thứ Hai báo Leader số thành viên vắng hơn 3 tuần để gửi lời hỏi thăm");
+        c("planner_enabled", true, "BOOL", "SWITCH", "AI Planner", "Trang Kế hoạch của tôi: lập kế hoạch học theo tuần, tự dời lịch, nhắc việc 19:00, nhìn lại tuần Chủ nhật");
+        c("planner_weekly_email", true, "BOOL", "SWITCH", "Email kế hoạch thứ Hai", "7:00 thứ Hai gửi email việc tuần mới, mỗi việc có nút \"Đã xong\" bấm từ email");
+        c("planner_auto_template", true, "BOOL", "SWITCH", "AI tự đề xuất mẫu kế hoạch", "Thứ Hai AI soạn mẫu kế hoạch từ các kế hoạch thành viên đã hoàn thành (chưa đăng, chờ duyệt)");
+        c("ai_planner", true, "BOOL", "SWITCH", "AI lập kế hoạch", "AI xếp kế hoạch, viết nhìn lại tuần, chia việc nhóm (tắt thì lập theo quy tắc)");
+        c("ai_buddy", true, "BOOL", "SWITCH", "AI soạn lời chào bạn học", "Nút \"AI soạn lời chào\" khi gợi ý bạn học (tắt thì dùng câu mẫu)");
+        c("ai_care_message", true, "BOOL", "SWITCH", "AI soạn lời hỏi thăm", "Gợi ý tin nhắn hỏi thăm thành viên vắng lâu cho Leader (tắt thì dùng câu mẫu)");
+        c("weekly_newsletter", true, "BOOL", "SWITCH", "Bản tin email hằng tuần", "8:00 sáng thứ Hai gửi thành viên email tóm tắt dự án, sự kiện và bài nổi bật trong tuần (cần RESEND_API_KEY; thành viên tắt được trong Cài đặt thông báo)");
+        c("event_reminder_email", true, "BOOL", "SWITCH", "Email nhắc sự kiện kèm vé", "1 ngày trước sự kiện gửi người đăng ký email có giờ, địa điểm, mã vé QR và nút thêm vào Google Calendar");
         c("chat_bot_mentions", true, "BOOL", "SWITCH", "Gọi trợ lý AI bằng @tro-ly trong chat", "Thành viên gõ @tro-ly kèm câu hỏi ở các kênh chat để trợ lý trả lời công khai");
 
         // ---- AI ----

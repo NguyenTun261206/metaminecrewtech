@@ -51,7 +51,7 @@
       '<button type="button" id="em-ai" class="' + A.BTN_SM + ' self-start">Soạn bằng AI</button></div></details>' +
       '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Tiêu đề *</span><input id="em-subject" maxlength="200" class="' + INP + '"></label>' +
       '<label class="flex flex-col gap-1"><span class="font-label text-label-md">Nội dung *</span><textarea id="em-body" rows="10" maxlength="10000" class="' + INP + '" placeholder="Viết như tin nhắn bình thường. Cách một dòng trống để sang đoạn mới, **chữ** để in đậm. Lời chào \'Chào <tên>\' được thêm tự động."></textarea></label>' +
-      '<div class="flex flex-wrap gap-gutter-sm justify-end"><button type="button" id="em-test" class="' + ui.BTN_SECONDARY + '">Gửi thử cho tôi</button><button type="button" id="em-send" class="' + ui.BTN_PRIMARY + '"' + (cfg.mailEnabled ? '' : ' disabled') + '>Gửi email</button></div>';
+      '<div class="flex flex-wrap gap-gutter-sm justify-end"><button type="button" id="em-preview" class="' + ui.BTN_SECONDARY + '">Xem trước</button><button type="button" id="em-test" class="' + ui.BTN_SECONDARY + '">Gửi thử cho tôi</button><button type="button" id="em-send" class="' + ui.BTN_PRIMARY + '"' + (cfg.mailEnabled ? '' : ' disabled') + '>Gửi email</button></div>';
     targetField();
   }
   function loadHistory() {
@@ -63,6 +63,24 @@
       }).join('') : '<li class="font-body text-body-sm text-light-on-surface-variant">Chưa gửi đợt nào.</li>');
     });
   }
+  function loadNewsletter() {
+    return api.get('/api/admin/newsletter/preview').then(function (d) {
+      var c = d.counts, parts = [];
+      if (c.projects) parts.push(c.projects + ' dự án mới');
+      if (c.events) parts.push(c.events + ' sự kiện sắp tới');
+      if (c.posts) parts.push(c.posts + ' bài nổi bật');
+      if (c.articles) parts.push(c.articles + ' bài báo');
+      if (c.newMembers) parts.push(c.newMembers + ' thành viên mới');
+      ui.renderInto('newsletter-box',
+        '<p class="font-body text-body-sm text-light-on-surface">' + (d.enabled ? 'Tự gửi <b>' + esc(d.nextRun) + '</b> mỗi tuần' : 'Đang <b>tắt</b> tự gửi (bật ở Điều khiển hệ thống)') +
+          (d.sentThisWeek ? ' · tuần này <b>đã gửi</b>' : '') + '.</p>' +
+        '<p class="font-body text-body-sm text-light-on-surface-variant">' + (d.empty ? '7 ngày qua chưa có dự án, sự kiện hay bài nổi bật nào nên bản tin sẽ không gửi.' : 'Tuần này có: ' + esc(parts.join(', ')) + '.') +
+          ' Người nhận: <b>' + d.recipients + '</b>.</p>' +
+        '<div class="flex flex-wrap gap-gutter-xs"><button type="button" id="nl-preview" class="' + A.BTN_SM + '">Xem trước</button>' +
+        '<button type="button" id="nl-test" class="' + A.BTN_SM + '"' + (d.mailEnabled ? '' : ' disabled') + '>Gửi thử cho tôi</button>' +
+        '<button type="button" id="nl-send" data-n="' + d.recipients + '" class="' + A.BTN_SM + '"' + (d.mailEnabled && !d.empty && !d.sentThisWeek ? '' : ' disabled') + '>Gửi ngay</button></div>');
+    });
+  }
   function payload(aud) {
     return { audience: aud, audienceLabel: aud.indexOf('USER:') === 0 && aud !== audience() ? 'Gửi thử' : audienceLabel(), subject: document.getElementById('em-subject').value.trim(), body: document.getElementById('em-body').value };
   }
@@ -72,6 +90,18 @@
     var ai = e.target.closest('#em-ai');
     if (ai) return A.action(ai, api.post('/api/ai/assist', { kind: 'email_draft', idea: document.getElementById('em-idea').value })).then(function (r) {
       document.getElementById('em-subject').value = r.subject || ''; document.getElementById('em-body').value = r.body || ''; ui.toast('AI đã soạn, bạn đọc lại trước khi gửi');
+    });
+    var pv = e.target.closest('#em-preview');
+    if (pv) return A.action(pv, api.post('/api/admin/email/render', { subject: document.getElementById('em-subject').value, body: document.getElementById('em-body').value })).then(function (r) {
+      ui.emailPreview('Xem trước: ' + r.subject, r.page);
+    });
+    var nlv = e.target.closest('#nl-preview');
+    if (nlv) return A.action(nlv, api.get('/api/admin/newsletter/preview')).then(function (r) { ui.emailPreview('Xem trước: ' + r.subject, r.page, 'Nội dung tự lấy từ 7 ngày qua. Lời chào dùng tên từng người.'); });
+    var nlt = e.target.closest('#nl-test');
+    if (nlt) return A.action(nlt, api.post('/api/admin/newsletter/send', { test: true })).then(function (r) { ui.toast(r.message); });
+    var nls = e.target.closest('#nl-send');
+    if (nls) return ui.confirm('Gửi bản tin tuần ngay?', 'Gửi tới ' + nls.getAttribute('data-n') + ' người. Mỗi tuần chỉ nên gửi một lần.', 'Gửi').then(function (ok) {
+      if (ok) A.action(nls, api.post('/api/admin/newsletter/send', {})).then(function (r) { ui.toast(r.message); loadNewsletter(); loadHistory(); setTimeout(loadHistory, 15000); });
     });
     var test = e.target.closest('#em-test');
     if (test) { var me = MMC.Auth.user(); return A.action(test, api.post('/api/admin/email/send', payload('USER:' + me.username))).then(function (r) { ui.toast(r.message); loadHistory(); }); }
@@ -93,5 +123,6 @@
       render();
     });
     ui.load('email-history', loadHistory);
+    ui.load('newsletter-box', loadNewsletter);
   });
 })();

@@ -18,6 +18,10 @@
       '<div class="flex flex-wrap items-center justify-between gap-gutter-xs"><span class="font-title text-title-md">' + esc(fmt(b.startAt)) + ' · ' + b.minutes + ' phút</span><span class="font-label text-label-sm ' + st[1] + '">' + st[0] + '</span></div>' +
       '<span class="font-body text-body-sm text-light-on-surface-variant">' + (asMentor ? 'Người hỏi: ' : 'Mentor: ') + '<a data-no-i18n href="' + ROOT + 'ho-so.html?u=' + encodeURIComponent(b.otherUsername) + '" class="text-light-secondary hover:underline">' + esc(b.otherName) + '</a></span>' +
       '<p class="font-body text-body-md whitespace-pre-line">' + esc(b.topic) + '</p>' +
+      (asMentor && b.plan ? '<div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm flex flex-col gap-1"><span class="font-label text-label-md inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">event_note</span>Kế hoạch người hỏi chia sẻ</span>' +
+        '<span><b>' + esc(b.plan.goal) + '</b> · tuần ' + b.plan.week + '/' + b.plan.weeks + ' · ' + b.plan.percent + '%</span>' +
+        (b.plan.stuck.length ? '<span class="text-light-error">Đang kẹt: ' + b.plan.stuck.map(esc).join('; ') + '</span>' : '') +
+        (b.plan.next.length ? '<span class="text-light-on-surface-variant">Việc sắp tới: ' + b.plan.next.map(esc).join('; ') + '</span>' : '') + '</div>' : '') +
       (b.reply ? '<p class="font-body text-body-sm text-light-on-surface-variant">Trả lời: ' + esc(b.reply) + '</p>' : '') +
       (b.meetLink && b.status === 'ACCEPTED' ? '<a href="' + esc(b.meetLink) + '" target="_blank" rel="noopener" class="self-start inline-flex items-center gap-1 font-label text-label-md text-light-secondary hover:underline"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">videocam</span>Vào phòng họp</a>' : '') +
       (acts ? '<div class="flex flex-wrap gap-gutter-xs pt-1">' + acts + '</div>' : '') + '</li>';
@@ -58,7 +62,7 @@
       ui.modal({ title: 'Đặt lịch hỏi ' + m.fullName, submitLabel: 'Gửi yêu cầu', description: m.availability ? 'Thời gian rảnh của mentor: ' + m.availability : 'Mentor xác nhận thì lịch tự vào Lịch chung của cả hai.',
         fields: [{ name: 'startAt', label: 'Thời gian', type: 'datetime-local', required: true, value: local },
           { name: 'minutes', label: 'Thời lượng', type: 'select', value: '30', options: [{ value: '30', label: '30 phút' }, { value: '45', label: '45 phút' }, { value: '60', label: '60 phút' }] },
-          { name: 'topic', label: 'Bạn muốn hỏi gì? (càng cụ thể càng tốt)', type: 'textarea', rows: 4, required: true }],
+          { name: 'topic', label: 'Bạn muốn hỏi gì? (càng cụ thể càng tốt)', type: 'textarea', rows: 4, required: true, value: PRE.topic || '' }],
         onSubmit: function (v) { v.minutes = Number(v.minutes); return api.post('/api/mentors/' + m.id + '/book', v).then(function (r) { ui.toast(r.message); load(); }); } });
       return;
     }
@@ -86,5 +90,14 @@
       onSubmit: function (v) { return api.put('/api/mentors/me', v).then(function (r) { ui.toast(r.message); load(); }); } });
     setTimeout(function () { var s = document.getElementById('mentor-stop'); if (s) s.addEventListener('click', function () { api.del('/api/mentors/me').then(function () { ui.toast('Đã tạm ngừng'); document.querySelector('.mmc-overlay [data-close]').click(); load(); }); }); }, 50);
   });
-  ui.load('mentor-app', load);
+  // Mở từ AI Planner: ?mentor=ID&topic=… tự mở hộp đặt lịch với lời nhắn soạn sẵn
+  var PRE = { id: new URLSearchParams(location.search).get('mentor'), topic: new URLSearchParams(location.search).get('topic') };
+  ui.load('mentor-app', function () {
+    return load().then(function () {
+      if (!PRE.id) return;
+      var b = app.querySelector('[data-book="' + PRE.id.replace(/\D/g, '') + '"]');
+      if (b) { b.scrollIntoView({ block: 'center' }); b.click(); }
+      PRE.id = null; setTimeout(function () { PRE.topic = null; }, 500);
+    });
+  });
 })();

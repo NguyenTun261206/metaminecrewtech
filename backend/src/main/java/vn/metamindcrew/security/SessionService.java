@@ -29,8 +29,17 @@ public final class SessionService {
         Database.update("INSERT INTO sessions(user_id, token_hash, ip, user_agent, expires_at) VALUES (?,?,?,?, NOW() + make_interval(hours => ?))",
                 userId, sha256(token), ip, userAgent == null ? null : userAgent.substring(0, Math.min(300, userAgent.length())), ttl);
         vn.metamindcrew.service.NotificationService.deviceLogin(userId, userAgent, ip);
+        logEvent(userId, true, "OK", ip, userAgent);
         cleanup();
         return token;
+    }
+
+    /** Nhật ký đăng nhập của chính người dùng (giữ 90 ngày). Lỗi ghi nhật ký không ảnh hưởng đăng nhập. */
+    public static void logEvent(long userId, boolean success, String reason, String ip, String userAgent) {
+        try {
+            Database.update("INSERT INTO login_events(user_id, success, reason, ip, device) VALUES (?,?,?,?,?)",
+                    userId, success, reason, ip, vn.metamindcrew.service.NotificationService.deviceLabel(userAgent == null ? "" : userAgent));
+        } catch (Exception ignored) { }
     }
 
     /** Trả về người dùng của phiên còn hiệu lực (tài khoản đang hoạt động), ngược lại null. */

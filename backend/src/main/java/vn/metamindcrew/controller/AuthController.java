@@ -26,7 +26,7 @@ public final class AuthController {
 
     static final String USER_FIELDS = "id, full_name, username, email, role, status, school, major, title, permissions, avatar_url, lang, " +
             "must_change_pw, last_login_at, password_changed_at, locked_until, created_at, " +
-            "email_verified_at IS NOT NULL AS email_verified, password_random, google_sub IS NOT NULL AS google_linked";
+            "email_verified_at IS NOT NULL AS email_verified, password_random, google_sub IS NOT NULL AS google_linked, delete_requested_at, portfolio_public";
 
     private AuthController() {}
 
@@ -106,10 +106,14 @@ public final class AuthController {
             if (fails >= max) {
                 Database.update("UPDATE users SET failed_login_attempts = 0, locked_until = NOW() + make_interval(mins => ?) WHERE id = ?", minutes, id);
                 SessionService.removeAllForUser(id, null);
+                SessionService.logEvent(id, false, "LOCKED", ctx.clientIp(), ctx.userAgent());
+                vn.metamindcrew.service.NotificationService.notify(id, "SECURITY", "Tài khoản tạm khóa " + minutes + " phút vì nhập sai mật khẩu " + max + " lần",
+                        "Có người vừa thử đăng nhập tài khoản của bạn từ IP " + ctx.clientIp() + ". Nếu không phải bạn, hãy đổi mật khẩu và bật xác thực 2 lớp.", "tai-khoan.html#bao-mat", null);
                 AuditService.security(id, name, "LOGIN_LOCKED", "Tạm khóa @" + u.get("username") + " " + minutes + " phút do nhập sai mật khẩu " + max + " lần", ctx.clientIp(), Map.of("minutes", minutes));
                 throw new ApiException(423, "Nhập sai quá " + max + " lần, tài khoản tạm khóa " + minutes + " phút");
             }
             Database.update("UPDATE users SET failed_login_attempts = ? WHERE id = ?", fails, id);
+            SessionService.logEvent(id, false, "WRONG_PASSWORD", ctx.clientIp(), ctx.userAgent());
             AuditService.security(id, name, "LOGIN_FAILED", "Đăng nhập sai mật khẩu @" + u.get("username") + " (lần " + fails + "/" + max + ")", ctx.clientIp(), null);
             throw new ApiException(401, "Sai tên đăng nhập hoặc mật khẩu" + (max - fails <= 2 ? " (còn " + (max - fails) + " lần thử trước khi tạm khóa)" : ""));
         }

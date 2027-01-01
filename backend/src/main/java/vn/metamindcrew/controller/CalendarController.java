@@ -96,6 +96,20 @@ public final class CalendarController {
                         (String) a.get("detail"), "admin/tin-nhan.html", true));
             }
         }
+        // AI Planner: việc trong kế hoạch đang chạy (sự kiện đã có ở trên)
+        for (var it : Database.query("SELECT i.id, i.title, i.due_date, i.slot, i.hours, i.status, i.kind FROM plan_items i JOIN plans p ON p.id = i.plan_id " +
+                "WHERE p.user_id = ? AND p.status = 'ACTIVE' AND i.status <> 'SKIPPED' AND i.kind <> 'EVENT' AND i.due_date BETWEEN ? AND ? ORDER BY i.due_date, i.sort_order", u.id(), from, to)) {
+            String slot = Objects.toString(it.get("slot"), "");
+            String st = slot.startsWith("Sáng") ? "08:00" : slot.startsWith("Chiều") ? "14:00" : slot.startsWith("Tối") ? "19:30" : null;
+            String en = null;
+            if (st != null) {
+                java.time.LocalTime t = java.time.LocalTime.parse(st).plusMinutes(Math.round(((Number) it.get("hours")).doubleValue() * 60));
+                en = t.toString().substring(0, 5);
+            }
+            Map<String, Object> m = item("PLAN", it.get("id"), "Kế hoạch: " + it.get("title"), it.get("dueDate"), st, en, "AI Planner", "ke-hoach.html", true);
+            m.put("done", "DONE".equals(it.get("status")));
+            out.add(m);
+        }
         out.sort(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("date"))).thenComparing(m -> Objects.toString(m.get("start"), "")));
         return out;
     }

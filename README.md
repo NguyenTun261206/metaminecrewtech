@@ -264,6 +264,65 @@ Thứ tự dựng giao diện: `python3 design/build_frontend.py` → build Tail
 
 Kiểm tra: `python3 tests/api_v11.py`.
 
+## 7k. Bản v16 – AI Planner tự động hóa
+
+- **Mẫu kế hoạch**: Admin/Leader (quyền lộ trình) để AI lập mẫu từ một mục tiêu, hoặc tạo từ kế hoạch thành viên đã hoàn thành; thứ Hai 7:00 AI tự đề xuất mẫu mới (chưa đăng, báo Admin duyệt). Thành viên bấm **Dùng mẫu này**, việc xếp theo buổi rảnh của họ; tài nguyên đã bị xóa/ẩn tự đổi thành tự học.
+- **Học cặp**: mời một người theo cùng kế hoạch (người nhận có bản giống hệt), hai người thấy tiến độ của nhau; 20:00 ai chậm hơn ≥ 15% hoặc 3 ngày chưa tick được nhắc.
+- **Email thứ Hai** (7:00): danh sách việc tuần mới, mỗi việc có nút **Đã xong** bấm thẳng từ email (liên kết ký HMAC, hết hạn 10 ngày, không cần đăng nhập). Tắt ở trang Kế hoạch.
+- **Mentor**: người hỏi bật "Cho mentor xem kế hoạch" thì mentor thấy mục tiêu, tiến độ, chỗ kẹt ngay trong lịch hẹn. Kẹt quá 3 ngày → 10:00 gợi ý đúng mentor, mở sẵn hộp đặt lịch có lời nhắn.
+- **Tự lái** (mỗi người tự bật): 3:00 AI tự đặt chỗ việc trong 14 ngày tới (sự kiện không cần biểu mẫu, gửi đơn dự án, rủ bạn học) và báo lại; xong kế hoạch thì AI lập sẵn kế hoạch tiếp theo (nháp).
+- **Lệnh bằng câu nói**: ô "Nói với AI Planner" (gõ hoặc micro), chatbot và bot Telegram hiểu "xong SQL cơ bản", "tuần sau thêm 2 giờ ôn SQL", "dời Workshop sang tuần 5", "tuần này bận", "bỏ qua …". AI hiểu câu tự do; chưa có AI thì dùng quy tắc.
+- **Thống kê** ở trang AI Planner cho nhóm: đang chạy, tỉ lệ hoàn thành, tiến độ trung bình, mục tiêu phổ biến, tài nguyên dùng nhiều, chỗ hay kẹt. Nút **Chạy ngay việc tự động** (quyền CONFIG).
+- Công tắc mới: `planner_weekly_email`, `planner_auto_template`. Kiểm tra: `tests/api_v16.py` (với `/tmp/run_mail.sh`).
+
+## 7j. Bản v15 – AI Planner
+
+- Trang **Kế hoạch của tôi** (`ke-hoach.html`, cũng có trong trang quản trị › Cá nhân): nhập mục tiêu, trình độ, buổi rảnh, hạn chót → AI xếp kế hoạch theo tuần, chỉ từ tài nguyên có thật (bước lộ trình, khóa học, tài liệu, thử thách, sự kiện giữ đúng ngày giờ, mentor, dự án đang tìm người, việc làm, bạn học cùng mục tiêu). Chưa có khóa AI thì xếp theo quy tắc. Mỗi tuần không vượt số giờ rảnh.
+- **Đặt tất cả**: đăng ký sự kiện (kèm vé QR), gửi đơn dự án, rủ bạn học; sự kiện cần biểu mẫu và lịch mentor thì mở trang tương ứng.
+- Theo dõi: tick việc (đồng bộ hai chiều với Lộ trình học), tiến độ %, dự báo ngày xong, chuỗi ngày học, **Bị kẹt** (trợ lý gợi ý + mentor đúng kỹ năng + đăng câu hỏi lên Cộng đồng), **Tuần này bận**, thêm/bỏ việc.
+- Tự động: 3:00 dời việc trễ, 19:00 nhắc việc ngày mai, Chủ nhật 8:00 nhìn lại tuần. Việc có trên Lịch chung và file .ics; Telegram `/kehoach`; chatbot trả lời theo kế hoạch của người hỏi; hoàn thành thì hiện trên portfolio.
+- Leader/Admin: trang **AI Planner cho nhóm** – AI chia việc theo kỹ năng rồi giao vào bảng việc nhóm; bảng tiến độ (chỉ thành viên bật chia sẻ); Admin/Leader có quyền lộ trình xem **mục tiêu chưa có lộ trình** và để AI soạn nháp lộ trình (chưa đăng).
+- Công tắc ở Điều khiển hệ thống: `planner_enabled`, `ai_planner`. Giới hạn 8 lần lập kế hoạch mỗi ngày mỗi người. Quyền mới `PLANNER_LEAD`.
+- Kiểm tra: `tests/api_v15.py` (với `/tmp/run.sh`, phần AI cần máy chủ AI giả).
+
+## 7i. Bản v14
+
+| Hạng mục | Nội dung |
+|---|---|
+| Passkey | Đăng nhập bằng vân tay / Face ID / Windows Hello (WebAuthn, kiểm tra chữ ký ES256/RS256 trên máy chủ, không thư viện ngoài). Thêm/xóa ở Tài khoản › Bảo mật |
+| Dữ liệu của tôi | Tải gói .zip dữ liệu cá nhân; yêu cầu xóa tài khoản, sau 7 ngày ẩn danh hóa (hủy được trong 7 ngày) |
+| Lộ trình học | Trang `lo-trinh.html`; Admin/Leader soạn ở Admin › Lộ trình học (quyền `PATH_MANAGE`) |
+| Bạn học | Thứ Hai 9:00 gợi ý 3 người (kỹ năng, trường, ngành, nhóm, giờ rảnh), AI soạn lời chào, gửi thành tin nhắn riêng |
+| Portfolio | `/@ten-dang-nhap` (rewrite trong `render.yaml`), bật ở Tài khoản › Bạn học & portfolio, lưu PDF |
+| Sự kiện trực tiếp | Admin › Sự kiện trực tiếp: tự cập nhật 5 giây, người tới theo 10 phút, nhắn người chưa tới |
+| Vắng lâu | Admin › Thành viên vắng lâu: gợi ý lời hỏi thăm, gửi tin nhắn riêng; báo Leader mỗi thứ Hai |
+| Có gì mới | Admin › Có gì mới (AI viết lại từ ghi chú); hộp nhắc góc dưới cho người chưa xem; trang `co-gi-moi.html` |
+| Sao lưu Google Drive | Bản sao lưu Chủ nhật gửi lên Drive (`GOOGLE_DRIVE_*`), giữ 8 bản mới nhất |
+| Trạng thái | Trang công khai `tinh-trang.html`: thành phần, 30 ngày, sự cố (đo mỗi 15 phút) |
+| Trợ lý web | Nút hành động (đăng ký sự kiện, bắt đầu lộ trình…), hiểu trang đang xem, nói để hỏi / đọc to, "Gặp người thật" chuyển cho ban điều phối |
+| Bot Telegram | Hỏi trợ lý ngay trong Telegram (nhớ lịch sử), lệnh /sukien /ve /thongbao /duan /lotrinh /tim /baocao /moi, nút gợi ý và nút mở web, trả lời trong nhóm khi được nhắc tên, giới hạn 20 tin/10 phút |
+
+## 7h. Bản v13
+
+| Hạng mục | Nội dung |
+|---|---|
+| Nhật ký đăng nhập | Tài khoản › Bảo mật: 30 lượt đăng nhập gần nhất (thiết bị, IP, đúng/sai), đếm lần sai trong 7 ngày, đăng xuất từng thiết bị. Bị tạm khóa do sai mật khẩu → thông báo + email cho chủ tài khoản. Nhật ký giữ 90 ngày |
+| Bản tin tuần | 8:00 thứ Hai tự gửi email tóm tắt dự án mới, sự kiện 2 tuần tới, bài cộng đồng nổi bật, bài báo; mỗi tuần tối đa 1 lần, tuần trống không gửi. Admin › Gửi email thành viên: xem trước, gửi thử, gửi ngay. Công tắc `weekly_newsletter` |
+| Số liệu cộng đồng | Trang công khai `so-lieu.html`: thành viên theo trường, tỉnh/thành, loại trường; dự án theo lĩnh vực, tình trạng; tăng trưởng 12 tháng; hoạt động 6 tháng. Chỉ số tổng hợp |
+| Email nhắc sự kiện | 1 ngày trước sự kiện: email riêng từng người đăng ký (kể cả không có tài khoản) gồm giờ, địa điểm, mã vé, nút Google Calendar. Admin xem trước ở Quản lý sự kiện › Đăng ký. Công tắc `event_reminder_email` |
+| Xem trước email | Nút Xem trước ở Gửi email thành viên: khung đúng như hộp thư, chuyển cỡ Máy tính / Điện thoại |
+
+## 7g. Bản v12.7 (rà lỗi toàn hệ thống)
+
+| Hạng mục | Nội dung |
+|---|---|
+| Rà soát | Gọi thử 145 API GET và 242 API ghi với 3 vai trò, dữ liệu sai kiểu; mở 82 trang × 4 vai trò × 2 cỡ màn |
+| Lỗi dữ liệu | Lỗi khóa ngoại / thiếu trường / sai định dạng trả 400–409 kèm lời nhắn rõ thay vì 500 |
+| Khởi động | Các bước chuyển đổi dữ liệu (danh mục trường, mô hình AI, hồ sơ Leader) chạy xong trước khi nhận yêu cầu; một bước lỗi không làm dừng máy chủ |
+| Email | Khung thư có logo và màu Meta-mind-crew, kèm bản chữ thuần (ít vào Spam); `MAIL_REPLY_TO` tùy chọn |
+| Bảo mật | API riêng tư `Cache-Control: no-store`, `X-Frame-Options: DENY`; trang tĩnh thêm HSTS và Permissions-Policy |
+| Trang 404 | `404.html` có logo và đường về trang chủ |
+
 ## 7f. Nâng cấp v12
 
 | Chức năng | Ở đâu | Ghi chú |
@@ -279,7 +338,7 @@ Kiểm tra: `python3 tests/api_v11.py`.
 | Leader tự lên trang Giới thiệu | Menu tài khoản › Hồ sơ trên trang Giới thiệu (cả trong trang quản trị) | Được phân quyền Leader là tự có hồ sơ cơ bản (trigger `mmc_leader_profile`), Leader/Admin sửa là hiện ngay; hạ quyền thì ẩn; công tắc "Leader tự đăng hồ sơ Giới thiệu" |
 | Trợ lý AI nâng cấp | Nút "Hỏi trợ lý", kênh #tro-ly-ai; Admin › Cấu hình AI (câu hỏi thường gặp, phản hồi 👎) | `AssistantService`: tìm đúng dữ liệu liên quan (11 nguồn) kèm đường dẫn, nhớ 6 lượt trước, sổ tay cách dùng web, biết người đang hỏi; không có AI vẫn trả lời từ sổ tay/dữ liệu |
 
-Kiểm tra: `python3 tests/api_v12.py` (cần máy chủ chạy với email giả lập, xem đầu file), `python3 tests/api_v12b.py`, `python3 tests/api_v12c.py`.
+Kiểm tra: `python3 tests/api_v12.py` (cần máy chủ chạy với email giả lập, xem đầu file), `python3 tests/api_v12b.py`, `python3 tests/api_v12c.py`, `python3 tests/api_v13.py` (email giả lập, chờ khoảng 2 phút cho bộ lập lịch), `python3 tests/api_v14.py` (Drive giả lập), `python3 tests/api_v14b.py` (Telegram giả lập).
 
 ## 8. Sửa giao diện
 

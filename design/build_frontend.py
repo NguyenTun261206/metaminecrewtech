@@ -108,6 +108,13 @@ FOOTER_TPL = HOME[_fs:_fe].replace(' id="lien-he"', ' id="site-footer"', 1)
 FOOTER_TPL = FOOTER_TPL.replace('<span data-design-text-token="body-sm">Đăng ký vào cộng đồng</span></a></li>',
     '<span data-design-text-token="body-sm">Đăng ký vào cộng đồng</span></a></li>\n              <li><a href="ung-tuyen.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Ứng tuyển, xin xếp nhóm</span></a></li>', 1)
 
+# v13: trang Cộng đồng trong số liệu
+FOOTER_TPL = FOOTER_TPL.replace('<span data-design-text-token="body-sm">Bài báo liên quan đến thành viên</span></a></li>',
+    '<span data-design-text-token="body-sm">Bài báo liên quan đến thành viên</span></a></li>\n              <li><a href="so-lieu.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Cộng đồng trong số liệu</span></a></li>'
+    '\n              <li><a href="lo-trinh.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Lộ trình học</span></a></li>'
+    '\n              <li><a href="co-gi-moi.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Có gì mới</span></a></li>'
+    '\n              <li><a href="tinh-trang.html" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"><span data-design-text-token="body-sm">Tình trạng hệ thống</span></a></li>', 1)
+
 DESK_ACTIVE = 'aria-current="page" class="font-label text-label-md text-light-primary border-b-2 border-light-primary py-1 whitespace-nowrap"'
 DESK_IDLE = 'class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change py-1 whitespace-nowrap"'
 MOB_ACTIVE = 'aria-current="page" class="px-gutter-sm py-2 rounded bg-light-surface-container-low font-label text-label-lg text-light-primary"'
@@ -498,7 +505,7 @@ def main():
         write("admin/" + name, html)
     # SEO: robots.txt + sitemap các trang tĩnh (trang dự án/thành viên có sitemap động ở backend /api/public/sitemap.xml)
     site = "https://duannguyentuan.id.vn"
-    static_pages = ["", "gioi-thieu.html", "du-an.html", "bai-bao.html", "su-kien.html", "lien-he.html", "ung-tuyen.html", "dang-ky.html"]
+    static_pages = ["", "gioi-thieu.html", "du-an.html", "bai-bao.html", "su-kien.html", "lien-he.html", "ung-tuyen.html", "dang-ky.html", "so-lieu.html", "lo-trinh.html", "co-gi-moi.html", "tinh-trang.html"]
     write_raw("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               "".join("<url><loc>%s/%s</loc></url>\n" % (site, p) for p in static_pages) + "</urlset>\n")
     write_raw("robots.txt", "User-agent: *\nDisallow: /admin/\nDisallow: /tai-khoan.html\nSitemap: %s/sitemap.xml\n"
@@ -587,6 +594,7 @@ def optimize():
     sw = open(os.path.join(HERE, "pwa", "sw.js"), encoding="utf-8").read().replace("__VERSION__", swv)
     open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8", newline="\n").write(sw)
     shutil.copyfile(os.path.join(HERE, "pwa", "offline.html"), os.path.join(OUT, "offline.html"))
+    shutil.copyfile(os.path.join(HERE, "pwa", "404.html"), os.path.join(OUT, "404.html"))
     print("Tối ưu tải trang: %d trang, %d biểu tượng, service worker %s" % (n, len(icons), swv))
 
 
@@ -598,7 +606,7 @@ BOOT = ("<script>try{var t=localStorage.getItem('mmc_theme');if(t==='dark'||(t==
 
 SEO_DESC = ("Meta-mind-crew: cộng đồng sinh viên đa lĩnh vực kết nối liên trường, cùng làm dự án thực tế, "
             "chia sẻ kiến thức, mentor 1-1, thử thách và khóa học mini.")
-DETAIL_PAGES = ("du-an-chi-tiet.html", "thanh-vien-chi-tiet.html")
+DETAIL_PAGES = ("du-an-chi-tiet.html", "thanh-vien-chi-tiet.html", "portfolio.html")
 
 
 LOGO_RE = re.compile(r'<span class="inline-flex items-center justify-center (w-\d+ h-\d+) rounded border border-dashed[^"]*"( title="Meta-mind-crew")?>M</span>')

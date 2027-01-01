@@ -98,8 +98,15 @@ public class HttpApp {
         } catch (ApiException e) {
             sendError(ex, e.status, e.getMessage());
         } catch (Database.DbException e) {
+            String st = e.sqlState == null ? "" : e.sqlState;
             if (e.isUniqueViolation()) {
                 sendError(ex, 409, "Dữ liệu bị trùng (tên đăng nhập, email hoặc mã đã tồn tại)");
+            } else if (st.equals("23503")) {             // khóa ngoại: thứ được nhắc tới không tồn tại / đang được dùng
+                sendError(ex, st.equals("23503") && "DELETE".equals(ctx.method) ? 409 : 404,
+                        "DELETE".equals(ctx.method) ? "Không xóa được vì dữ liệu này đang được nơi khác dùng" : "Dữ liệu liên quan không tồn tại hoặc đã bị xóa");
+            } else if (st.equals("23502") || st.equals("23514") || st.startsWith("22")) {   // thiếu trường bắt buộc, vi phạm ràng buộc, sai định dạng/quá dài
+                System.err.println("[DB] " + ctx.method + " " + ctx.path + ": " + e.getMessage());
+                sendError(ex, 400, "Dữ liệu gửi lên không hợp lệ (thiếu thông tin, sai định dạng hoặc quá dài)");
             } else {
                 System.err.println("[DB] " + ctx.method + " " + ctx.path + ": " + e.getMessage());
                 sendError(ex, 500, "Lỗi cơ sở dữ liệu, vui lòng thử lại sau");
@@ -126,6 +133,11 @@ public class HttpApp {
         h.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
         h.set("Access-Control-Max-Age", "86400");
         h.set("X-Content-Type-Options", "nosniff");
+        h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+        h.set("X-Frame-Options", "DENY");                 // API không bao giờ cần hiện trong khung của trang khác
+        String path = ex.getRequestURI().getPath();
+        if (path.startsWith("/api/") && !path.startsWith("/api/public/") && !path.startsWith("/api/media/"))
+            h.set("Cache-Control", "no-store");           // dữ liệu riêng tư (đã đăng nhập) không lưu trong bộ nhớ đệm trình duyệt/proxy
     }
 
     private void serveStatic(Ctx ctx) throws IOException {
@@ -142,6 +154,7 @@ public class HttpApp {
         // Đường dẫn đẹp: /du-an/ten-du-an, /thanh-vien/ten-thanh-vien (giống cấu hình rewrite trên Render)
         if (p.matches("^/du-an/[A-Za-z0-9-]+/?$")) p = "/du-an-chi-tiet.html";
         else if (p.matches("^/thanh-vien/[A-Za-z0-9-]+/?$")) p = "/thanh-vien-chi-tiet.html";
+        else if (p.matches("^/@[A-Za-z0-9._-]+/?$")) p = "/portfolio.html";
         Path file = staticDir.resolve(p.substring(1)).normalize();
         if (!file.startsWith(staticDir)) throw ApiException.forbidden();
         if (!Files.isRegularFile(file)) {

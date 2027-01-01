@@ -32,8 +32,10 @@
         row('Thông báo Telegram', h.telegram ? 'Đã bật bot' : 'Chưa bật (TELEGRAM_BOT_TOKEN)', h.telegram) +
         row('Đệm trang công khai', h.publicCache + ' trang đang đệm') +
         row('Lỗi giao diện 24 giờ', h.clientErrors24h + ' lần', h.clientErrors24h < 20) +
-        row('Sao lưu gần nhất', h.lastBackup ? esc(A.fmtDateTime(h.lastBackup.createdAt)) : 'Chưa có', !!h.lastBackup) + '</ul>' +
-        '<p class="font-body text-body-sm text-light-on-surface-variant">Máy chủ tự kiểm tra mỗi giờ và báo vào chuông của Admin khi có cảnh báo.</p>';
+        row('Sao lưu gần nhất', h.lastBackup ? esc(A.fmtDateTime(h.lastBackup.createdAt)) : 'Chưa có', !!h.lastBackup) +
+        row('Sao lưu lên Google Drive', h.drive === 'OAUTH' ? 'Đã bật (tài khoản Gmail)' : h.drive === 'SERVICE_ACCOUNT' ? 'Đã bật (service account)' : 'Chưa bật (GOOGLE_DRIVE_*)', !!h.drive) +
+        (h.driveLastError ? '<li class="py-2 font-body text-body-sm text-light-primary break-words">Lần gửi Drive gần nhất lỗi: ' + esc(h.driveLastError) + '</li>' : (h.driveLastAt ? '<li class="py-2 font-body text-body-sm text-light-secondary">Gửi Drive thành công lúc ' + esc(A.fmtDateTime(h.driveLastAt)) + '</li>' : '')) + '</ul>' +
+        '<p class="font-body text-body-sm text-light-on-surface-variant">Máy chủ tự kiểm tra mỗi giờ và báo vào chuông của Admin khi có cảnh báo. Trang công khai cho mọi người: <a class="underline text-light-secondary" href="../tinh-trang.html" target="_blank" rel="noopener">Tình trạng hệ thống</a>.</p>';
     });
   }
   // Lỗi giao diện do trình duyệt người dùng gửi về

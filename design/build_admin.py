@@ -29,6 +29,7 @@ GROUPS = [
         ("duyet-bai-bao.html", "Duyệt bài báo", "article", "ARTICLE_REVIEW", "duyet-bai-bao"),
         ("su-kien.html", "Quản lý sự kiện", "event", "EVENT_MANAGE", "su-kien"),
         ("quet-ve.html", "Quét vé QR tại cửa", "qr_code_scanner", "EVENT_MANAGE", "quet-ve"),
+        ("su-kien-truc-tiep.html", "Sự kiện trực tiếp", "sensors", "EVENT_MANAGE", "su-kien-truc-tiep"),
         ("thi-sinh.html", "Thí sinh tiềm năng", "school", "PROSPECT_MANAGE", "thi-sinh"),
         ("kiem-tra-du-lieu.html", "Kiểm tra dữ liệu", "rule", "DATA_CHECK", "kiem-tra-du-lieu"),
         ("truong-hoc.html", "Danh mục trường", "account_balance", "DATA_CHECK", "truong-hoc"),
@@ -47,24 +48,29 @@ GROUPS = [
         ("mentor.html", "Mentor 1-1", "co_present", "COMMUNITY_MODERATE", "mentor"),
         ("thu-thach.html", "Thử thách", "emoji_events", "COMMUNITY_MODERATE", "thu-thach"),
         ("khoa-hoc.html", "Khóa học mini", "school", "COMMUNITY_MODERATE", "khoa-hoc"),
+        ("lo-trinh.html", "Lộ trình học", "route", "PATH_MANAGE", "lo-trinh"),
+        ("ke-hoach-nhom.html", "AI Planner cho nhóm", "event_note", "PLANNER_LEAD", "ke-hoach-nhom"),
         ("nhom-hoc.html", "Nhóm học tập", "groups", "COMMUNITY_MODERATE", "nhom-hoc"),
         ("y-tuong.html", "Ý tưởng cộng đồng", "lightbulb", "COMMUNITY_MODERATE CONTENT_MANAGE", "y-tuong"),
         ("viec-lam.html", "Việc làm & thực tập", "work", "JOB_MANAGE", "viec-lam"),
     ]),
     ("Ban điều phối", [
         ("noi-bo.html", "Bảng tin nội bộ & họp", "shield_person", "STAFF_BOARD", "noi-bo"),
+        ("vang-lau.html", "Thành viên vắng lâu", "person_off", "STAFF_VIEW", "vang-lau"),
         ("ngan-sach.html", "Ngân sách thu chi", "account_balance_wallet", "FINANCE", "ngan-sach"),
         ("tai-san.html", "Tài sản & mượn đồ", "inventory_2", "ASSET_MANAGE", "tai-san"),
         ("doi-qua.html", "Điểm thưởng & đổi quà", "redeem", "REWARD_MANAGE", "doi-qua"),
     ]),
     ("Cá nhân", [
         ("thong-bao.html", "Thông báo", "notifications", "", "thong-bao"),
+        ("ke-hoach.html", "Kế hoạch của tôi", "event_note", "", "ke-hoach"),
         ("lich.html", "Lịch chung", "calendar_month", "", "lich"),
         ("thong-ke.html", "Thống kê của tôi", "monitoring", "", "thong-ke"),
         ("diem-thuong.html", "Điểm thưởng", "redeem", "", "diem-thuong"),
     ]),
     ("Hệ thống", [
         ("dieu-khien.html", "Điều khiển hệ thống", "toggle_on", "CONFIG SITE_BANNER", "dieu-khien"),
+        ("co-gi-moi.html", "Có gì mới", "new_releases", "CHANGELOG_MANAGE", "co-gi-moi"),
         ("trang-thai.html", "Sức khỏe hệ thống", "monitor_heart", "CONFIG", "trang-thai"),
         ("kiem-tra-trang.html", "Kiểm tra trợ năng & SEO", "speed", "CONFIG", "kiem-tra-trang"),
         ("sao-luu.html", "Sao lưu & lịch sử", "backup", "BACKUP REVISION_RESTORE", "sao-luu"),
@@ -363,7 +369,7 @@ def build(stitch):
     pages["thu-vien.html"] = ("Thư viện tài liệu", "", admin_main("thu-vien"), "thu-vien")
     pages["thong-bao.html"] = ("Thông báo", "", admin_main("thong-bao"), "thong-bao")
     pages["lich.html"] = ("Lịch chung", "", admin_main("lich"), "lich")
-    for k, t in (("mentor", "Mentor 1-1"), ("thu-thach", "Thử thách"), ("khoa-hoc", "Khóa học mini"), ("nhom-hoc", "Nhóm học tập"), ("y-tuong", "Ý tưởng cộng đồng"), ("viec-lam", "Việc làm & thực tập"), ("thong-ke", "Thống kê của tôi"), ("diem-thuong", "Điểm thưởng & đổi quà")):
+    for k, t in (("mentor", "Mentor 1-1"), ("thu-thach", "Thử thách"), ("khoa-hoc", "Khóa học mini"), ("nhom-hoc", "Nhóm học tập"), ("y-tuong", "Ý tưởng cộng đồng"), ("viec-lam", "Việc làm & thực tập"), ("thong-ke", "Thống kê của tôi"), ("diem-thuong", "Điểm thưởng & đổi quà"), ("ke-hoach", "Kế hoạch của tôi")):
         pages[k + ".html"] = (t, "", admin_main(k), k)
     pages["doi-qua.html"] = ("Điểm thưởng & đổi quà", button("points-adjust", "tune", "Cộng / trừ điểm", False) + button("reward-new", "add", "Thêm quà"),
         '<div id="dq-tabs" role="group" aria-label="Xem" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("doi-qua-app", "div", "flex flex-col gap-gutter-sm"), "doi-qua")
@@ -378,7 +384,9 @@ def build(stitch):
     pages["gui-email.html"] = ("Gửi email thành viên", "",
         '<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">' +
         card("Soạn email", "Chỉ gửi tới email đã xác thực và người chưa tắt \"Email chung từ ban điều phối\". Mỗi người cũng nhận thông báo trên web.", loading("email-compose"), extra=" lg:col-span-2") +
-        card("Lịch sử gửi", "30 đợt gần nhất", loading("email-history", "ul", "flex flex-col gap-gutter-sm")) + '</div>', "gui-email")
+        '<div class="flex flex-col gap-gutter-lg">' +
+        card("Bản tin tuần", "Email tự tóm tắt dự án, sự kiện, bài nổi bật trong 7 ngày qua, gửi sáng thứ Hai.", loading("newsletter-box", "div", "flex flex-col gap-gutter-sm")) +
+        card("Lịch sử gửi", "30 đợt gần nhất", loading("email-history", "ul", "flex flex-col gap-gutter-sm")) + '</div></div>', "gui-email")
     pages["kiem-tra-trang.html"] = ("Kiểm tra trợ năng & SEO", "", loading("kiem-tra-app", "div", "flex flex-col gap-gutter-md"), "kiem-tra-trang")
     pages["ung-tuyen.html"] = ("Đơn ứng tuyển", "",
         '<div id="app-tabs" role="group" aria-label="Trạng thái đơn" class="flex flex-wrap gap-gutter-xs"></div>\n' + loading("app-list", "ul"), "ung-tuyen")
@@ -396,13 +404,25 @@ def build(stitch):
     pages["quet-ve.html"] = ("Quét vé QR tại cửa", "",
         '<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Mở trang này trên điện thoại, bật camera và quét vé QR của người tham gia (vé ở Tài khoản › Sự kiện). Mỗi lượt quét tự điểm danh và cấp chứng nhận nếu sự kiện bật chứng nhận.</p>\n' +
         loading("quet-ve-app", "div", "flex flex-col gap-gutter-md"), "quet-ve")
+    pages["su-kien-truc-tiep.html"] = ("Sự kiện trực tiếp", '<label class="flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant">Sự kiện <select id="live-event" class="h-10 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface max-w-[260px]"></select></label>',
+        loading("live-app", "div", "flex flex-col gap-gutter-lg"), "su-kien-truc-tiep")
+    pages["lo-trinh.html"] = ("Lộ trình học", button("path-new", "add", "Tạo lộ trình"), loading("path-admin", "div", "flex flex-col gap-gutter-md"), "lo-trinh")
+    pages["ke-hoach-nhom.html"] = ("AI Planner cho nhóm", "",
+        '<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Nhập mục tiêu chung, AI chia việc theo kỹ năng từng người rồi giao vào bảng việc nhóm. Theo dõi tiến độ kế hoạch của thành viên (chỉ người bật chia sẻ). Admin xem những mục tiêu thành viên hay đặt mà web chưa có lộ trình.</p>\n' +
+        loading("plan-lead", "div", "flex flex-col gap-gutter-lg"), "ke-hoach-nhom")
+    pages["vang-lau.html"] = ("Thành viên vắng lâu", '<div id="days-chips" role="group" aria-label="Vắng bao lâu" class="flex flex-wrap gap-gutter-xs"></div>',
+        '<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Thành viên lâu không vào web. Gửi lời hỏi thăm: tin nhắn riêng trong Chat kèm thông báo, có sẵn nội dung gợi ý để sửa. Leader chỉ thấy thành viên nhóm mình và người chưa vào nhóm.</p>\n' +
+        loading("vang-lau-app", "ul", "flex flex-col gap-gutter-sm"), "vang-lau")
+    pages["co-gi-moi.html"] = ("Có gì mới", button("cl-new", "add", "Đăng tin mới"),
+        '<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Tin đăng ở đây hiện thành hộp "Có gì mới" cho mọi người khi mở web lần tới, và ở trang Có gì mới công khai. Tin "Chỉ ban điều phối" chỉ Admin, Leader thấy.</p>\n' +
+        loading("cl-admin", "ul", "flex flex-col gap-gutter-sm"), "co-gi-moi")
     pages["khong-gian-leader.html"] = ("Không gian Leader & nhóm", '<div id="scope-chips" class="flex flex-wrap gap-gutter-xs"></div>', leader_admin_main(), "khong-gian-leader")
 
     out = {}
     for f, title, icon, perm, script in PAGES:
         v = pages[f]
         out[f] = v if isinstance(v, str) else frame(tq, f, v[0], v[1], v[2], v[3])
-        if script in ("khong-gian-leader", "cong-dong", "chat", "thu-vien", "thong-bao", "lich", "mentor", "thu-thach", "khoa-hoc", "nhom-hoc", "y-tuong", "viec-lam", "thong-ke", "diem-thuong"):   # dùng chung mã với trang công khai
+        if script in ("khong-gian-leader", "cong-dong", "chat", "thu-vien", "thong-bao", "lich", "mentor", "thu-thach", "khoa-hoc", "nhom-hoc", "y-tuong", "viec-lam", "thong-ke", "diem-thuong", "ke-hoach"):   # dùng chung mã với trang công khai
             out[f] = out[f].replace('<script src="../assets/js/admin/%s.js"></script>' % script, '<script src="../assets/js/pages/%s.js"></script>' % script)
         if script == "tong-quan":   # biểu đồ trực quan dưới trang Tổng quan
             out[f] = out[f].replace('<script src="../assets/js/admin/tong-quan.js"></script>', '<script src="../assets/js/admin/tong-quan.js"></script>\n  <script src="../assets/js/admin/bieu-do.js"></script>')

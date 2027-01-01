@@ -17,7 +17,48 @@ public final class AssistantController {
 
     private AssistantController() {}
 
+    /**
+     * "Gặp người thật": chuyển câu hỏi trợ lý chưa trả lời được cho ban điều phối (mục Tin nhắn gửi Admin).
+     * Đã đăng nhập: câu trả lời về mục Tin nhắn với Admin. Khách: cần tên và email để được liên hệ lại.
+     */
+    static Object handoff(Ctx ctx) {
+        HANDOFF_LIMIT.check("handoff:" + ctx.clientIp(), "Bạn đã gửi nhiều yêu cầu, vui lòng đợi ban điều phối trả lời");
+        String q = ctx.str("question");
+        if (q == null || q.trim().length() < 5) throw ApiException.badRequest("Viết rõ câu hỏi (ít nhất 5 ký tự)");
+        if (q.length() > 1500) throw ApiException.badRequest("Câu hỏi tối đa 1.500 ký tự");
+        StringBuilder transcript = new StringBuilder();
+        var h = ctx.body().path("history");
+        if (h.isArray()) for (int i = Math.max(0, h.size() - 6); i < h.size(); i++) {
+            String t = h.get(i).path("text").asText("").trim();
+            if (t.isEmpty()) continue;
+            transcript.append("\n").append("assistant".equals(h.get(i).path("role").asText()) || "bot".equals(h.get(i).path("role").asText()) ? "Trợ lý: " : "Hỏi: ")
+                    .append(t.length() > 300 ? t.substring(0, 300) + "…" : t);
+        }
+        String content = "[Từ khung trợ lý] " + q.trim() + (transcript.length() > 0 ? "\n\nTrò chuyện trước đó:" + transcript : "");
+        if (content.length() > 2000) content = content.substring(0, 2000);
+        AuthUser u = ctx.user;
+        String name, title = null, avatar = null;
+        Long uid = null;
+        if (u != null) {
+            Map<String, Object> me = Database.queryOne("SELECT full_name, title, avatar_url FROM users WHERE id = ?", u.id());
+            name = (String) me.get("fullName"); title = (String) me.get("title"); avatar = (String) me.get("avatarUrl"); uid = u.id();
+        } else {
+            String gn = ctx.str("name"), email = ctx.str("email");
+            if (gn == null || gn.trim().length() < 2 || gn.length() > 80) throw ApiException.badRequest("Cho biết tên của bạn");
+            if (email == null || !email.trim().matches("^[^@\\s]{1,64}@[^@\\s]{1,120}\\.[a-zA-Z]{2,}$")) throw ApiException.badRequest("Email chưa đúng, ban điều phối cần email để trả lời bạn");
+            name = gn.trim() + " (khách)"; title = email.trim().toLowerCase();
+        }
+        Database.update("INSERT INTO admin_messages(sender_id, sender_name, sender_title, sender_avatar, content) VALUES (?,?,?,?,?)", uid, name, title, avatar, content);
+        vn.metamindcrew.service.NotificationService.notifyMany(vn.metamindcrew.service.NotificationService.admins(), "MESSAGE", name + " cần ban điều phối hỗ trợ",
+                vn.metamindcrew.service.NotificationService.snippet(q.trim(), 140), "admin/tin-nhan.html", uid);
+        AuditService.action(ctx, "ASSISTANT_HANDOFF", "MESSAGE", null, Map.of(), "Chuyển câu hỏi từ trợ lý cho ban điều phối");
+        return Map.of("ok", true, "message", u != null ? "Đã chuyển cho ban điều phối. Câu trả lời sẽ về Tài khoản của tôi › Tin nhắn với Admin." : "Đã chuyển cho ban điều phối, họ sẽ trả lời qua email " + title + ".");
+    }
+
+    static final RateLimiter HANDOFF_LIMIT = new RateLimiter(5, 60 * 60_000L);
+
     public static void register(Router r) {
+        r.post("/api/assistant/handoff", AssistantController::handoff);
         r.post("/api/assistant/feedback", ctx -> {
             FB_LIMIT.check("afb:" + ctx.clientIp(), "Bạn gửi phản hồi quá nhanh");
             AssistantService.feedback(ctx.str("question"), ctx.str("answer"), Boolean.TRUE.equals(ctx.bool("helpful")), ctx.str("note"), ctx.str("engine"), ctx.user);

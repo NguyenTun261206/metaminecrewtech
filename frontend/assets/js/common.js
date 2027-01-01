@@ -195,6 +195,59 @@
   /**
    * Mở hộp thoại. opts: {title, description, fields[], html, submitLabel, onSubmit(values) → Promise, cancelLabel, danger}
    */
+  /** Xem trước thư trong khung cách ly (không chạy script), chuyển cỡ Máy tính / Điện thoại. */
+  function emailPreview(title, page, description) {
+    var ov = modal({ title: title, description: description || 'Đúng như người nhận thấy trong hộp thư. Lời chào dùng tên từng người.', wide: true, cancelLabel: 'Đóng',
+      html: '<div role="group" aria-label="Cỡ màn hình" class="flex gap-gutter-xs">' +
+        '<button type="button" data-w="600" aria-pressed="true" class="mmc-pv-btn inline-flex items-center gap-1 h-9 px-3 rounded border border-light-outline-variant font-label text-label-sm"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">computer</span>Máy tính</button>' +
+        '<button type="button" data-w="375" aria-pressed="false" class="mmc-pv-btn inline-flex items-center gap-1 h-9 px-3 rounded border border-light-outline-variant font-label text-label-sm"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">smartphone</span>Điện thoại</button></div>' +
+        '<div class="rounded border border-light-outline-variant bg-light-surface-container-low p-2 overflow-auto flex justify-center"><iframe title="Xem trước email" sandbox="allow-popups" ' +
+        'style="width:600px;max-width:100%;height:60vh;border:0;background:#fff;border-radius:6px"></iframe></div>' });
+    var dlg = ov.el, fr = dlg.querySelector('iframe');
+    fr.srcdoc = page;
+    dlg.querySelectorAll('[data-w]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        dlg.querySelectorAll('[data-w]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); x.classList.toggle('bg-light-secondary-container', x === b); });
+        fr.style.width = b.getAttribute('data-w') + 'px';
+      });
+    });
+    dlg.querySelector('[data-w="600"]').classList.add('bg-light-secondary-container');
+    return ov;
+  }
+
+  // ---------------- Passkey (WebAuthn) ----------------
+  function b64uToBuf(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+  function bufToB64u(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function pkError(e) {
+    if (e && e.name === 'NotAllowedError') return new Error('Đã hủy hoặc hết thời gian xác nhận trên thiết bị.');
+    if (e && e.name === 'InvalidStateError') return new Error('Thiết bị này đã có passkey cho tài khoản của bạn.');
+    if (e && e.name === 'SecurityError') return new Error('Trình duyệt chặn passkey trên địa chỉ này (cần HTTPS).');
+    return e instanceof Error ? e : new Error('Không dùng được passkey trên thiết bị này.');
+  }
+  var passkey = {
+    supported: function () { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create); },
+    register: function (name) {
+      return api.post('/api/auth/passkey/register/options', {}).then(function (o) {
+        return navigator.credentials.create({ publicKey: {
+          challenge: b64uToBuf(o.challenge), rp: o.rp, user: { id: b64uToBuf(o.user.id), name: o.user.name, displayName: o.user.displayName },
+          pubKeyCredParams: o.pubKeyCredParams, timeout: o.timeout, attestation: o.attestation, authenticatorSelection: o.authenticatorSelection,
+          excludeCredentials: (o.excludeCredentials || []).map(function (c) { return { type: 'public-key', id: b64uToBuf(c.id) }; }) } })
+          .catch(function (e) { throw pkError(e); });
+      }).then(function (cred) {
+        return api.post('/api/auth/passkey/register', { clientDataJSON: bufToB64u(cred.response.clientDataJSON), attestationObject: bufToB64u(cred.response.attestationObject), name: name || '' });
+      });
+    },
+    login: function () {
+      return api.post('/api/auth/passkey/login/options', {}, { auth: false }).then(function (o) {
+        return navigator.credentials.get({ publicKey: { challenge: b64uToBuf(o.challenge), timeout: o.timeout, userVerification: o.userVerification, allowCredentials: [] } })
+          .catch(function (e) { throw pkError(e); });
+      }).then(function (c) {
+        return api.post('/api/auth/passkey/login', { id: c.id, clientDataJSON: bufToB64u(c.response.clientDataJSON), authenticatorData: bufToB64u(c.response.authenticatorData),
+          signature: bufToB64u(c.response.signature), userHandle: c.response.userHandle ? bufToB64u(c.response.userHandle) : null }, { auth: false });
+      });
+    }
+  };
+
   function modal(opts) {
     var overlay = document.createElement('div');
     overlay.className = 'mmc-overlay';
@@ -357,6 +410,7 @@
       item('data-acc="google"', 'account_circle', u.googleLinked ? 'Tài khoản Google (đã gắn)' : 'Gắn tài khoản Google') +
       (staff ? item('data-acc="intro"', 'badge', 'Hồ sơ trên trang Giới thiệu') : '') +
       item('href="' + (admin ? '' : prefix) + 'thong-bao.html"', 'notifications', 'Thông báo') + item('href="' + (admin ? '' : prefix) + 'lich.html"', 'calendar_month', 'Lịch chung') + item('href="' + (admin ? '' : prefix) + 'thong-bao.html#cai-dat"', 'tune', 'Cài đặt thông báo');
+    items += item('href="' + (admin ? '' : prefix) + 'ke-hoach.html"', 'event_note', 'Kế hoạch của tôi (AI Planner)');
     items += item('href="' + (admin ? '' : prefix) + 'thong-ke.html"', 'monitoring', 'Thống kê của tôi') + item('href="' + (admin ? '' : prefix) + 'diem-thuong.html"', 'redeem', 'Điểm thưởng & đổi quà');
     if (!isStandalone()) items += item('data-install-app', 'install_mobile', 'Cài ứng dụng lên máy');
     if (!admin) items += item('href="' + prefix + 'tai-khoan.html"', 'person', 'Tài khoản của tôi');
@@ -1367,7 +1421,7 @@
   MMC.ui = {
     uploadImage: uploadImage, imageField: imageField, bindImageFields: bindImageFields,
     esc: esc, safeUrl: safeUrl, fmtDate: fmtDate, fmtTime: fmtTime, fmtNumber: fmtNumber, fmtRelative: fmtRelative,
-    initials: initials, avatar: avatar, toast: toast, modal: modal, confirm: confirmDialog, showSecret: showSecret,
+    initials: initials, avatar: avatar, toast: toast, modal: modal, emailPreview: emailPreview, passkey: passkey, confirm: confirmDialog, showSecret: showSecret,
     renderInto: renderInto, mediaUrl: mediaUrl, errorBox: errorBox, emptyBox: emptyBox, load: load, logout: logout,
     INPUT_CLS: INPUT_CLS, BTN_PRIMARY: BTN_PRIMARY, BTN_SECONDARY: BTN_SECONDARY, richText: richText, md: md, siteRoot: siteRoot, attachMention: attachMention,
     loadQrLib: loadQrLib, loadGis: loadGis, verifyEmailModal: verifyEmailModal, introProfileModal: introProfileModal, googleModal: googleModal, attachSchoolPicker: attachSchoolPicker, mountAccountMenu: mountAccountMenu, profileModal: profileModal, passwordModal: passwordModal, twoFactorModal: twoFactorModal, bellHtml: bellHtml, openSearch: openSearch, setTheme: setTheme, noti: { itemHtml: notiItemHtml, markRead: markRead, setCount: setBellCount, catLabel: NOTI_CAT_LABEL, ding: ding },
@@ -1382,6 +1436,40 @@
     }
   };
 
+  /** "Có gì mới": hộp nhỏ góc dưới khi có tin mới kể từ lần xem trước (đã đăng nhập: lưu trên máy chủ; khách: lưu trên trình duyệt). */
+  function whatsNew() {
+    var KEY = 'mmc_cl_seen';
+    var local = function () { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
+    var setLocal = function (id) { try { localStorage.setItem(KEY, String(id)); } catch (e) { /* bỏ qua */ } };
+    MMC.whatsNew = { markSeen: function (id) {
+      setLocal(Math.max(local(), id));
+      if (!!Auth.token()) api.post('/api/changelog/seen', { id: id }).catch(function () {});
+      var box = document.getElementById('mmc-whatsnew'); if (box) box.remove();
+    } };
+    if (/co-gi-moi\.html|dang-nhap|dang-ky|quen-mat-khau|xac-thuc-email/.test(location.pathname)) return;
+    setTimeout(function () {
+      api.get('/api/changelog').then(function (d) {
+        if (!d.latest) return;
+        var seen = !!Auth.token() && d.seen != null ? Math.max(d.seen, local()) : local();
+        if (!!!Auth.token() && !local()) { setLocal(d.latest); return; }     // khách lần đầu: không làm phiền
+        if (d.latest <= seen) return;
+        var fresh = d.entries.filter(function (e) { return e.id > seen; });
+        var root = siteRoot();
+        var box = document.createElement('aside');
+        box.id = 'mmc-whatsnew';
+        box.setAttribute('aria-label', 'Có gì mới');
+        box.className = 'fixed z-40 left-4 ' + (/\/admin\//.test(location.pathname) ? 'bottom-20 lg:bottom-4' : 'bottom-4') + ' max-w-[340px] w-[calc(100%-2rem)] p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg flex flex-col gap-gutter-xs';
+        box.innerHTML = '<div class="flex items-start justify-between gap-gutter-sm"><span class="inline-flex items-center gap-1 font-label text-label-md text-light-primary"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">new_releases</span>Có gì mới' +
+          (fresh.length > 1 ? ' (' + fresh.length + ')' : '') + '</span><button type="button" data-wn-close aria-label="Đóng" class="w-8 h-8 -mt-1 -mr-1 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button></div>' +
+          '<p class="font-title text-title-md text-light-on-surface">' + esc(fresh[0].title) + '</p>' +
+          '<p class="font-body text-body-sm text-light-on-surface-variant line-clamp-3">' + esc(fresh[0].body.replace(/^[-*]\s*/gm, '').replace(/\n+/g, ' · ')) + '</p>' +
+          '<a href="' + root + 'co-gi-moi.html" data-wn-open class="self-start font-label text-label-md text-light-secondary hover:underline">Xem chi tiết</a>';
+        document.body.appendChild(box);
+        box.addEventListener('click', function (e) { if (e.target.closest('[data-wn-close]') || e.target.closest('[data-wn-open]')) MMC.whatsNew.markSeen(d.latest); });
+      }).catch(function () {});
+    }, 1800);
+  }
+
   document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
   initMobileMenu();
   initPasswordToggles();
@@ -1394,4 +1482,5 @@
   trackVisit();
   maintenanceBanner();
   verifyBanner();
+  whatsNew();
 })();

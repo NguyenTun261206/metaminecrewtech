@@ -27,6 +27,30 @@
   var current = MMC.Auth.user();
   if (current) show('Bạn đang đăng nhập với tài khoản @' + current.username + '.', false);
 
+  // Passkey: vân tay / Face ID / Windows Hello, không cần gõ mật khẩu
+  if (ui.passkey && ui.passkey.supported()) {
+    var sub = form.querySelector('button[type=submit]');
+    var pk = document.createElement('button');
+    pk.type = 'button'; pk.id = 'passkey-login';
+    pk.className = 'w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low';
+    pk.innerHTML = '<span class="material-symbols-outlined text-[20px]" aria-hidden="true">fingerprint</span>Đăng nhập bằng passkey';
+    sub.insertAdjacentElement('afterend', pk);
+    var hint = document.createElement('p');
+    hint.className = 'font-body text-body-sm text-light-on-surface-variant text-center -mt-gutter-xs';
+    hint.textContent = 'Dùng vân tay, Face ID hoặc mã PIN máy. Thêm passkey ở Tài khoản › Bảo mật.';
+    pk.insertAdjacentElement('afterend', hint);
+    pk.addEventListener('click', function () {
+      var agree = document.getElementById('login-terms');
+      if (agree && !agree.checked) return show('Bạn cần đồng ý với Điều khoản sử dụng trước khi đăng nhập.', true);
+      pk.disabled = true;
+      ui.passkey.login().then(function (session) {
+        MMC.Auth.save(session, true);
+        show('Đăng nhập thành công. Đang chuyển trang…', false);
+        setTimeout(function () { location.href = destination(session.user); }, 600);
+      }, function (err) { show(err.message, true); pk.disabled = false; });
+    });
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var username = form.elements['username'].value.trim();

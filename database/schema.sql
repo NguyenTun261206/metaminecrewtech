@@ -1406,3 +1406,221 @@ CREATE TABLE IF NOT EXISTS assistant_feedback (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_assistant_feedback_open ON assistant_feedback(helpful, handled, created_at DESC);
+
+-- =====================================================================
+--  v13: nhật ký đăng nhập, bản tin tuần, email nhắc sự kiện
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS login_events (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    success         BOOLEAN NOT NULL,
+    reason          VARCHAR(40),                  -- OK | WRONG_PASSWORD | LOCKED | WRONG_2FA
+    ip              VARCHAR(64),
+    device          VARCHAR(80),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_login_events_user ON login_events(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS newsletters (
+    week_key        VARCHAR(10) PRIMARY KEY,      -- vd 2027-W02: mỗi tuần gửi tối đa một lần
+    campaign_id     BIGINT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE event_registrations ADD COLUMN IF NOT EXISTS reminder_emailed_at TIMESTAMPTZ;
+
+-- =====================================================================
+--  v14: passkey, xóa tài khoản, lộ trình học, ghép bạn học, portfolio,
+--       có gì mới, lịch sử trạng thái hệ thống
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS passkeys (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    credential_id   VARCHAR(512) NOT NULL UNIQUE,   -- base64url
+    public_key      TEXT NOT NULL,                  -- X.509 SubjectPublicKeyInfo, base64
+    alg             INT NOT NULL,                   -- -7 ES256, -257 RS256
+    sign_count      BIGINT NOT NULL DEFAULT 0,
+    name            VARCHAR(80),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_used_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys(user_id);
+CREATE TABLE IF NOT EXISTS webauthn_challenges (
+    challenge       VARCHAR(100) PRIMARY KEY,
+    user_id         BIGINT REFERENCES users(id) ON DELETE CASCADE,
+    kind            VARCHAR(10) NOT NULL,           -- REG | AUTH
+    expires_at      TIMESTAMPTZ NOT NULL
+);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS delete_requested_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS portfolio_public BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS free_time VARCHAR(200);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS changelog_seen_id BIGINT NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS learning_paths (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    description     TEXT,
+    level           VARCHAR(20) NOT NULL DEFAULT 'BASIC',   -- BASIC | MID | ADVANCED
+    is_published    BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS learning_path_steps (
+    id              BIGSERIAL PRIMARY KEY,
+    path_id         BIGINT NOT NULL REFERENCES learning_paths(id) ON DELETE CASCADE,
+    sort_order      INT NOT NULL DEFAULT 0,
+    kind            VARCHAR(12) NOT NULL DEFAULT 'LINK',    -- COURSE | CHALLENGE | PROJECT | DOC | LINK
+    ref_id          BIGINT,
+    title           VARCHAR(200) NOT NULL,
+    url             VARCHAR(500),
+    note            VARCHAR(500)
+);
+CREATE INDEX IF NOT EXISTS idx_lp_steps_path ON learning_path_steps(path_id, sort_order);
+CREATE TABLE IF NOT EXISTS learning_path_progress (
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    step_id         BIGINT NOT NULL REFERENCES learning_path_steps(id) ON DELETE CASCADE,
+    done_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, step_id)
+);
+
+CREATE TABLE IF NOT EXISTS buddy_suggestions (
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    week_key        VARCHAR(10) NOT NULL,
+    buddy_id        BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    score           INT NOT NULL,
+    reasons         JSONB,
+    dismissed       BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (user_id, week_key, buddy_id)
+);
+
+CREATE TABLE IF NOT EXISTS changelog (
+    id              BIGSERIAL PRIMARY KEY,
+    version         VARCHAR(30),
+    title           VARCHAR(200) NOT NULL,
+    body            TEXT NOT NULL,
+    audience        VARCHAR(10) NOT NULL DEFAULT 'ALL',     -- ALL | STAFF
+    is_published    BOOLEAN NOT NULL DEFAULT TRUE,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS status_checks (
+    id              BIGSERIAL PRIMARY KEY,
+    checked_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    db_ok           BOOLEAN NOT NULL,
+    db_ms           INT,
+    mail_ok         BOOLEAN,
+    ai_ok           BOOLEAN,
+    note            VARCHAR(300)
+);
+CREATE INDEX IF NOT EXISTS idx_status_checks_time ON status_checks(checked_at DESC);
+CREATE TABLE IF NOT EXISTS status_incidents (
+    id              BIGSERIAL PRIMARY KEY,
+    component       VARCHAR(20) NOT NULL,                   -- API | DB | MAIL | AI
+    title           VARCHAR(200) NOT NULL,
+    started_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    resolved_at     TIMESTAMPTZ,
+    auto            BOOLEAN NOT NULL DEFAULT TRUE
+);
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_status_check;
+ALTER TABLE users ADD CONSTRAINT users_status_check CHECK (status IN ('ACTIVE','LOCKED','DELETED'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_nudged_at TIMESTAMPTZ;
+
+-- v14: lịch sử trò chuyện với bot Telegram (giữ 12 lượt gần nhất mỗi cuộc trò chuyện)
+CREATE TABLE IF NOT EXISTS telegram_history (
+    id              BIGSERIAL PRIMARY KEY,
+    chat_id         VARCHAR(40) NOT NULL,
+    role            VARCHAR(10) NOT NULL,
+    text            TEXT NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_telegram_history_chat ON telegram_history(chat_id, id DESC);
+
+-- =====================================================================
+--  v15: AI Planner – kế hoạch học theo tuần của từng thành viên
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS plans (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    goal            VARCHAR(300) NOT NULL,
+    level           VARCHAR(120),
+    slots           JSONB,                              -- ["T3_TOI","T5_TOI","CN_SANG"]
+    hours_per_week  INT NOT NULL DEFAULT 6,
+    deadline        DATE,
+    learn_style     VARCHAR(20),                        -- PROJECT | VIDEO | READ
+    weeks           INT NOT NULL DEFAULT 8,
+    start_date      DATE NOT NULL DEFAULT CURRENT_DATE, -- thứ Hai của tuần 1
+    status          VARCHAR(10) NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','ACTIVE','DONE','ARCHIVED')),
+    share_with_leader BOOLEAN NOT NULL DEFAULT FALSE,
+    summary         TEXT,
+    engine          VARCHAR(10),
+    replan_note     TEXT,
+    replanned_at    TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    started_at      TIMESTAMPTZ,
+    finished_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_plans_user ON plans(user_id, status);
+CREATE TABLE IF NOT EXISTS plan_items (
+    id              BIGSERIAL PRIMARY KEY,
+    plan_id         BIGINT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+    week            INT NOT NULL,
+    phase           VARCHAR(120),
+    sort_order      INT NOT NULL DEFAULT 0,
+    kind            VARCHAR(12) NOT NULL,              -- PATH_STEP COURSE CHALLENGE DOC EVENT MENTOR PROJECT BUDDY JOB MILESTONE SELF FIND
+    ref_id          BIGINT,
+    title           VARCHAR(250) NOT NULL,
+    detail          VARCHAR(600),
+    hours           NUMERIC(4,1) NOT NULL DEFAULT 1,
+    slot            VARCHAR(60),
+    due_date        DATE,
+    status          VARCHAR(8) NOT NULL DEFAULT 'TODO' CHECK (status IN ('TODO','DONE','SKIPPED')),
+    done_at         TIMESTAMPTZ,
+    stuck_at        TIMESTAMPTZ,
+    booked          BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX IF NOT EXISTS idx_plan_items_plan ON plan_items(plan_id, week, sort_order);
+CREATE TABLE IF NOT EXISTS plan_reviews (
+    id              BIGSERIAL PRIMARY KEY,
+    plan_id         BIGINT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+    week            INT NOT NULL,
+    text            TEXT NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (plan_id, week)
+);
+
+-- v16: AI Planner tự động hóa – mẫu kế hoạch, học cặp, tự lái, email tuần, mentor xem kế hoạch
+CREATE TABLE IF NOT EXISTS plan_templates (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    goal            VARCHAR(300) NOT NULL,
+    description     VARCHAR(1000),
+    level           VARCHAR(120),
+    weeks           INT NOT NULL DEFAULT 8,
+    hours_per_week  INT NOT NULL DEFAULT 6,
+    items           JSONB NOT NULL DEFAULT '[]'::jsonb,
+    is_published    BOOLEAN NOT NULL DEFAULT FALSE,
+    source          VARCHAR(10) NOT NULL DEFAULT 'ADMIN',   -- ADMIN | AI
+    goal_key        VARCHAR(120),
+    uses            INT NOT NULL DEFAULT 0,
+    created_by      BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS template_id BIGINT REFERENCES plan_templates(id) ON DELETE SET NULL;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS partner_plan_id BIGINT REFERENCES plans(id) ON DELETE SET NULL;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS autopilot BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS share_with_mentor BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS weekly_email_week INT;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS partner_nudged_at TIMESTAMPTZ;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS next_suggested BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE plans ADD COLUMN IF NOT EXISTS weekly_email BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE plan_items ADD COLUMN IF NOT EXISTS stuck_nudged_at TIMESTAMPTZ;
+ALTER TABLE plan_items ADD COLUMN IF NOT EXISTS auto_booked BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS plan_invites (
+    id              BIGSERIAL PRIMARY KEY,
+    from_plan_id    BIGINT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+    to_user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status          VARCHAR(10) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','ACCEPTED','DECLINED')),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_plan_invites_to ON plan_invites(to_user_id, status);

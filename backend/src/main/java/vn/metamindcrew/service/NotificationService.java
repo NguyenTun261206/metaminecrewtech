@@ -109,7 +109,7 @@ public final class NotificationService {
 
     static String time(String s) { return s.matches("^([01]\\d|2[0-3]):[0-5]\\d$") ? s : null; }
 
-    static ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+    public static ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
 
     static boolean inQuiet(String from, String to) {
         if (from == null || to == null || from.isEmpty() || to.isEmpty()) return false;
@@ -235,7 +235,7 @@ public final class NotificationService {
         } catch (Exception ignored) {}
     }
 
-    static String deviceLabel(String ua) {
+    public static String deviceLabel(String ua) {
         String os = ua.contains("Windows") ? "Windows" : ua.contains("Android") ? "Android" : ua.contains("iPhone") || ua.contains("iPad") ? "iOS"
                 : ua.contains("Mac OS") ? "macOS" : ua.contains("Linux") ? "Linux" : "Thiết bị khác";
         String br = ua.contains("Edg/") ? "Edge" : ua.contains("OPR/") ? "Opera" : ua.contains("Chrome/") ? "Chrome" : ua.contains("Firefox/") ? "Firefox"
@@ -272,6 +272,13 @@ public final class NotificationService {
         try { staleQueue(); } catch (Exception e) { System.err.println("[NOTIFY] queue: " + e.getMessage()); }
         try { morningDigest(); } catch (Exception e) { System.err.println("[NOTIFY] digest-am: " + e.getMessage()); }
         if (ZonedDateTime.now(zone).getMinute() < 15) { try { vn.metamindcrew.controller.OpsController.autoCheck(); } catch (Exception e) { System.err.println("[NOTIFY] health: " + e.getMessage()); } }
+        try { vn.metamindcrew.controller.PulseController.recordStatus(); } catch (Exception e) { System.err.println("[STATUS] " + e.getMessage()); }
+        try { vn.metamindcrew.controller.TrustController.remindDeletion(); vn.metamindcrew.controller.TrustController.purgeDeleted(); } catch (Exception e) { System.err.println("[PURGE] " + e.getMessage()); }
+        try { PlannerService.tick(); } catch (Exception e) { System.err.println("[PLANNER] " + e.getMessage()); }
+        try { vn.metamindcrew.controller.PathController.weeklyBuddies(); } catch (Exception e) { System.err.println("[BUDDY] " + e.getMessage()); }
+        try { vn.metamindcrew.controller.PulseController.weeklyInactive(); } catch (Exception e) { System.err.println("[INACTIVE] " + e.getMessage()); }
+        try { NewsletterService.tick(); } catch (Exception e) { System.err.println("[NOTIFY] newsletter: " + e.getMessage()); }
+        try { if (ZonedDateTime.now(zone).getHour() == 3 && ZonedDateTime.now(zone).getMinute() < 15) Database.update("DELETE FROM login_events WHERE created_at < NOW() - INTERVAL '90 days'"); } catch (Exception ignored) { }
         try { weeklyInsight(); } catch (Exception e) { System.err.println("[NOTIFY] insight: " + e.getMessage()); }
         try { vn.metamindcrew.controller.OrgController.loanReminders(); } catch (Exception e) { System.err.println("[NOTIFY] loan: " + e.getMessage()); }
         try { vn.metamindcrew.controller.SocialController.studyReminders(); } catch (Exception e) { System.err.println("[NOTIFY] study: " + e.getMessage()); }
@@ -332,11 +339,72 @@ public final class NotificationService {
     /** Nhắc người đã đăng ký sự kiện diễn ra ngày mai (một lần). */
     static void eventReminders() {
         LocalDate tomorrow = LocalDate.now(zone).plusDays(1);
-        for (var e : Database.query("SELECT id, title FROM events WHERE event_date = ? AND reminded_at IS NULL", tomorrow)) {
-            List<Long> users = ids(Database.query("SELECT DISTINCT user_id AS id FROM event_registrations WHERE event_id = ? AND user_id IS NOT NULL", e.get("id")));
-            notifyMany(users, "EVENT", "Ngày mai diễn ra: " + e.get("title"), "Bạn đã đăng ký sự kiện này.", "su-kien.html", null);
+        boolean mail = MailService.enabled() && SettingsService.flag("event_reminder_email", true);
+        for (var e : Database.query("SELECT id, title, event_date, start_time, end_time, location, is_online, meet_link FROM events WHERE event_date = ? AND reminded_at IS NULL", tomorrow)) {
             Database.update("UPDATE events SET reminded_at = NOW() WHERE id = ?", e.get("id"));
+            if (!mail) {
+                List<Long> users = ids(Database.query("SELECT DISTINCT user_id AS id FROM event_registrations WHERE event_id = ? AND user_id IS NOT NULL", e.get("id")));
+                notifyMany(users, "EVENT", "Ngày mai diễn ra: " + e.get("title"), "Bạn đã đăng ký sự kiện này.", "su-kien.html", null);
+                continue;
+            }
+            // Email riêng từng người (có mã vé) + thông báo trên web; người đăng ký không có tài khoản cũng nhận qua email đã điền
+            List<Map<String, Object>> regs = Database.query("SELECT r.id, r.user_id, r.full_name, " +
+                    "CASE WHEN r.user_id IS NULL THEN r.email WHEN u.email_verified_at IS NOT NULL THEN u.email END AS email " +
+                    "FROM event_registrations r LEFT JOIN users u ON u.id = r.user_id WHERE r.event_id = ? AND r.reminder_emailed_at IS NULL", e.get("id"));
+            String title = "Ngày mai diễn ra: " + e.get("title");
+            for (var r : regs) if (r.get("userId") != null) webOnly(((Number) r.get("userId")).longValue(), "EVENT", title, "Bạn đã đăng ký sự kiện này. Vé QR ở Tài khoản của tôi › Sự kiện.", "su-kien.html", null);
+            Thread.startVirtualThread(() -> {
+                for (var r : regs) {
+                    String to = (String) r.get("email");
+                    if (to == null || to.isBlank()) continue;
+                    String code = vn.metamindcrew.controller.GrowthController.ensureTicket(((Number) r.get("id")).longValue());
+                    boolean ok = MailService.send(to, title, eventEmail(e, (String) r.get("fullName"), code, r.get("userId") != null));
+                    if (ok) Database.update("UPDATE event_registrations SET reminder_emailed_at = NOW() WHERE id = ?", r.get("id"));
+                    try { Thread.sleep(550); } catch (InterruptedException ex) { return; }
+                }
+            });
         }
+    }
+
+    /** Thư nhắc sự kiện: giờ, địa điểm, mã vé, nút thêm vào Google Calendar. */
+    public static String eventEmail(Map<String, Object> e, String name, String ticket, boolean hasAccount) {
+        String site = MailService.siteUrl();
+        LocalDate d = LocalDate.parse(String.valueOf(e.get("eventDate")));
+        String st = (String) e.get("startTime"), et = (String) e.get("endTime");
+        boolean online = Boolean.TRUE.equals(e.get("isOnline"));
+        String where = online ? "Trực tuyến" : e.get("location") == null ? "Ban tổ chức sẽ thông báo" : (String) e.get("location");
+        String when = d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy", new Locale("vi", "VN"))) +
+                (st != null ? ", " + st + (et != null ? " – " + et : "") : "");
+        String dates;
+        if (st != null && st.matches("\\d{1,2}:\\d{2}")) {
+            java.time.LocalDateTime a = d.atTime(java.time.LocalTime.parse(st.length() == 4 ? "0" + st : st));
+            java.time.LocalDateTime b = et != null && et.matches("\\d{1,2}:\\d{2}") ? d.atTime(java.time.LocalTime.parse(et.length() == 4 ? "0" + et : et)) : a.plusHours(2);
+            if (!b.isAfter(a)) b = a.plusHours(2);
+            var f = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
+            dates = a.format(f) + "/" + b.format(f);
+        } else {
+            var f = java.time.format.DateTimeFormatter.BASIC_ISO_DATE;
+            dates = d.format(f) + "/" + d.plusDays(1).format(f);
+        }
+        String enc = java.net.URLEncoder.encode(String.valueOf(e.get("title")), java.nio.charset.StandardCharsets.UTF_8);
+        String gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + enc + "&dates=" + dates + "&ctz=" + zone.getId() +
+                "&location=" + java.net.URLEncoder.encode(where, java.nio.charset.StandardCharsets.UTF_8) +
+                "&details=" + java.net.URLEncoder.encode("Meta-mind-crew · " + site + "/su-kien.html" + (ticket != null ? " · Mã vé " + ticket : ""), java.nio.charset.StandardCharsets.UTF_8);
+        StringBuilder h = new StringBuilder();
+        h.append("<p>Chào ").append(MailService.esc(name == null ? "bạn" : name)).append(",</p>")
+         .append("<p>Ngày mai là sự kiện bạn đã đăng ký:</p>")
+         .append("<p style=\"font-size:18px;font-weight:bold;margin:8px 0\">").append(MailService.esc(String.valueOf(e.get("title")))).append("</p>")
+         .append("<p style=\"margin:0 0 4px\"><b>Thời gian:</b> ").append(MailService.esc(when)).append("</p>")
+         .append("<p style=\"margin:0 0 4px\"><b>Địa điểm:</b> ").append(MailService.esc(where)).append("</p>");
+        if (online && e.get("meetLink") != null) h.append("<p style=\"margin:0 0 4px\"><b>Phòng họp:</b> <a href=\"").append(MailService.esc(String.valueOf(e.get("meetLink")))).append("\">Vào phòng họp</a></p>");
+        if (ticket != null) h.append("<div style=\"margin:16px 0;padding:14px;border:1px dashed #760009;border-radius:8px;text-align:center\">")
+                .append("<div style=\"font-size:13px;color:#59413E\">Mã vé của bạn</div>")
+                .append("<div style=\"font-family:Consolas,monospace;font-size:24px;letter-spacing:3px;font-weight:bold;color:#760009\">").append(MailService.esc(ticket)).append("</div>")
+                .append("<div style=\"font-size:13px;color:#59413E\">").append(hasAccount ? "Đưa mã QR ở Tài khoản của tôi › Sự kiện cho ban tổ chức quét, hoặc đọc mã này." : "Đọc mã này cho ban tổ chức khi tới nơi.").append("</div></div>");
+        h.append("<p><a href=\"").append(MailService.esc(gcal)).append("\" style=\"display:inline-block;background:#760009;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:bold\">Thêm vào Google Calendar</a>");
+        if (hasAccount) h.append(" &nbsp;<a href=\"").append(site).append("/tai-khoan.html#su-kien\" style=\"color:#760009\">Mở vé QR</a>");
+        h.append("</p><p style=\"color:#777;font-size:12px\">Bạn nhận thư này vì đã đăng ký sự kiện trên Meta-mind-crew.</p>");
+        return h.toString();
     }
 
     /** Nhắc và chuyển cấp: bài chờ duyệt / báo cáo vi phạm chưa xử lý quá N ngày -> nhắc Leader phụ trách; quá M ngày -> chuyển lên Admin. */

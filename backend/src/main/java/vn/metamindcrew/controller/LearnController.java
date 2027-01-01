@@ -179,8 +179,14 @@ public final class LearnController {
     static Object bookings(Ctx ctx) {
         AuthUser u = ctx.requireUser();
         String cols = "b.id, b.start_at, b.minutes, b.topic, b.meet_link, b.status, b.reply, b.created_at, ";
+        List<Map<String, Object>> asMentor = Database.query("SELECT " + cols + "b.mentee_id, x.full_name AS other_name, x.username AS other_username FROM mentor_bookings b JOIN users x ON x.id = b.mentee_id WHERE b.mentor_id = ? ORDER BY b.start_at DESC LIMIT 100", u.id());
+        Map<Object, Map<String, Object>> plans = new java.util.HashMap<>();
+        for (var b : asMentor) {
+            Object mid = b.remove("menteeId");
+            if (Set.of("PENDING", "ACCEPTED").contains((String) b.get("status"))) b.put("plan", plans.computeIfAbsent(mid, k -> vn.metamindcrew.service.PlannerAuto.mentorView(((Number) k).longValue())));
+        }
         return Map.of(
-                "asMentor", Database.query("SELECT " + cols + "x.full_name AS other_name, x.username AS other_username FROM mentor_bookings b JOIN users x ON x.id = b.mentee_id WHERE b.mentor_id = ? ORDER BY b.start_at DESC LIMIT 100", u.id()),
+                "asMentor", asMentor,
                 "asMentee", Database.query("SELECT " + cols + "x.full_name AS other_name, x.username AS other_username FROM mentor_bookings b JOIN users x ON x.id = b.mentor_id WHERE b.mentee_id = ? ORDER BY b.start_at DESC LIMIT 100", u.id()));
     }
 

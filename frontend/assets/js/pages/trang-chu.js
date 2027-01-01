@@ -37,7 +37,18 @@
     }
     requestAnimationFrame(step);
   }
+  function statsLink() {
+    var el = document.getElementById('stat-members');
+    if (!el || document.getElementById('stat-more')) return;
+    var box = el.parentElement && el.parentElement.parentElement ? el.parentElement.parentElement : el.parentElement;
+    var a = document.createElement('a');
+    a.id = 'stat-more'; a.href = 'so-lieu.html';
+    a.className = 'inline-flex items-center gap-1 font-label text-label-md text-light-secondary hover:underline self-start';
+    a.innerHTML = 'Xem số liệu chi tiết<span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>';
+    box.insertAdjacentElement('afterend', a);
+  }
   function setStats(s) {
+    statsLink();
     [['stat-schools', s.schools], ['stat-projects', s.projects], ['stat-members', s.members]].forEach(function (x) {
       var el = document.getElementById(x[0]);
       if (el) countTo(el, Number(x[1]) || 0);

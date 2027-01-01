@@ -59,17 +59,30 @@ public class Main {
         vn.metamindcrew.controller.AssistController.register(router);
         vn.metamindcrew.controller.DocumentController.register(router);
         vn.metamindcrew.controller.AccountController.register(router);
+        vn.metamindcrew.controller.EngageController.register(router);
+        vn.metamindcrew.controller.TrustController.register(router);
+        vn.metamindcrew.controller.PathController.register(router);
+        vn.metamindcrew.controller.PulseController.register(router);
+        vn.metamindcrew.controller.PlannerController.register(router);
+
+        // Chuyển đổi dữ liệu một lần (nhanh; lần sau gần như tức thì) chạy TRƯỚC khi nhận yêu cầu,
+        // để người dùng không gặp danh mục trường đang nạp dở hay khóa AI chưa được đổi mô hình.
+        safe("cleanInAppErrors", vn.metamindcrew.controller.OpsController::cleanInAppErrors);
+        safe("migrateRetiredModels", vn.metamindcrew.service.AiKeyService::migrateRetiredModels);
+        safe("backfill", vn.metamindcrew.service.EmailVerifyService::backfill);
+        safe("seed", vn.metamindcrew.service.SchoolService::seed);
+        safe("backfillLeaderProfiles", vn.metamindcrew.controller.MemberController::backfillLeaderProfiles);
 
         new HttpApp(router, cfg).start();
         scheduleAutoBackup(cfg);
         vn.metamindcrew.service.NotificationService.startScheduler(cfg.timezone);
         vn.metamindcrew.controller.MediaController.recropOldAvatars();
         vn.metamindcrew.service.TelegramService.startPolling();
-        vn.metamindcrew.controller.OpsController.cleanInAppErrors();
-        vn.metamindcrew.service.AiKeyService.migrateRetiredModels();
-        vn.metamindcrew.service.EmailVerifyService.backfill();
-        vn.metamindcrew.service.SchoolService.seed();
-        vn.metamindcrew.controller.MemberController.backfillLeaderProfiles();
+    }
+
+    /** Một bước chuyển đổi lỗi không được làm máy chủ dừng khởi động. */
+    private static void safe(String name, Runnable r) {
+        try { r.run(); } catch (Exception e) { System.err.println("[MMC] Bước khởi động " + name + " lỗi: " + e.getMessage()); }
     }
 
     /** Sao lưu tự động lúc 02:00 mỗi ngày (giờ Việt Nam). */

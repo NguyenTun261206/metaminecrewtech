@@ -28,4 +28,15 @@ public class RateLimiter {
         }
         if (hits.size() > 10_000) hits.clear();
     }
+
+    /** Số lượt còn lại trong cửa sổ hiện tại (không tính thêm lượt). */
+    public int remaining(String key) {
+        Deque<Long> q = hits.get(key);
+        if (q == null) return max;
+        long now = System.currentTimeMillis();
+        synchronized (q) {
+            while (!q.isEmpty() && now - q.peekFirst() > windowMs) q.pollFirst();
+            return Math.max(0, max - q.size());
+        }
+    }
 }

@@ -57,6 +57,8 @@ public final class BackupService {
     }
 
     /** Gửi bản sao lưu ra ngoài (Telegram của Admin đã kết nối + email Admin), nén gzip. Trả số nơi đã gửi. */
+    public static volatile String lastDriveError, lastDriveAt;
+
     public static int sendOffsite(long id) {
         Map<String, Object> b = Database.queryOne("SELECT file_name, data::text AS data FROM backups WHERE id = ?", id);
         if (b == null) return 0;
@@ -78,6 +80,13 @@ public final class BackupService {
             for (var r : Database.query("SELECT email FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE' AND email IS NOT NULL")) {
                 if (MailService.send((String) r.get("email"), "Bản sao lưu hằng tuần Meta-mind-crew", "<p>" + MailService.esc(caption) + "</p><p>Khôi phục: Admin › Sao lưu & lịch sử › Tải bản sao lưu lên.</p>", name, gz)) sent++;
             }
+        }
+        if (DriveBackupService.enabled()) {
+            String err = DriveBackupService.upload(name.startsWith("meta-mind-crew") ? name : "meta-mind-crew-" + name, gz);
+            if (err == null) sent++;
+            else System.err.println("[BACKUP] Google Drive: " + err);
+            lastDriveError = err;
+            lastDriveAt = java.time.Instant.now().toString();
         }
         AuditService.system("BACKUP_OFFSITE", Map.of("file", name, "sent", sent), sent > 0 ? "Đã gửi bản sao lưu ra ngoài tới " + sent + " nơi" : "Chưa gửi được bản sao lưu ra ngoài (chưa kết nối Telegram hoặc email)");
         return sent;

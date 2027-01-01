@@ -1,5 +1,5 @@
 /* Meta-mind-crew – service worker (cài lên điện thoại, xem khi mất mạng). Phiên bản tự thay khi dựng lại giao diện. */
-var V = '530ccc4baf';
+var V = '639351648c';
 var STATIC = 'mmc-static-' + V, PAGES = 'mmc-pages-' + V, DATA = 'mmc-data-v1', FONTS = 'mmc-fonts-v1';
 var PRECACHE = ['/offline.html', '/assets/img/logo-mmc-96.webp', '/assets/img/icon-192.png', '/manifest.webmanifest'];
 var PRIVATE = /\/(admin\/|tai-khoan\.html|xac-thuc-email\.html|quen-mat-khau\.html|chat\.html|thong-bao\.html|cv\.html|thong-ke\.html|diem-thuong\.html)/;

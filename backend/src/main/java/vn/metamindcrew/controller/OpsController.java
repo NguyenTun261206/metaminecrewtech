@@ -188,6 +188,9 @@ public final class OpsController {
         out.put("aiCalls24h", Database.count("SELECT COUNT(*) FROM ai_usage WHERE created_at > NOW() - INTERVAL '1 day'"));
         Map<String, Object> ke = Database.queryOne("SELECT provider, last_error, last_error_at FROM ai_api_keys WHERE last_error IS NOT NULL ORDER BY last_error_at DESC LIMIT 1");
         out.put("aiLastError", ke == null ? null : ke.get("provider") + ": " + ke.get("lastError"));
+        out.put("drive", vn.metamindcrew.service.DriveBackupService.mode());
+        out.put("driveLastError", vn.metamindcrew.service.BackupService.lastDriveError);
+        out.put("driveLastAt", vn.metamindcrew.service.BackupService.lastDriveAt);
         out.put("aiErrorBy", Database.query("SELECT assistant, COUNT(*) AS n FROM ai_usage WHERE NOT success AND created_at > NOW() - INTERVAL '1 day' GROUP BY assistant ORDER BY n DESC LIMIT 5"));
         out.put("aiPaused", AiAssist.paused());
         out.put("configFromFile", new java.util.TreeSet<>(vn.metamindcrew.config.AppConfig.fileKeys()));   // chỉ tên biến, không bao giờ trả giá trị

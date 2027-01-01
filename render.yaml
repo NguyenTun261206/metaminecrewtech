@@ -38,6 +38,16 @@ services:
         sync: false
       - key: MAIL_FROM              # vd "Meta-mind-crew <no-reply@ten-mien-da-xac-minh>"
         sync: false
+      - key: MAIL_REPLY_TO          # tùy chọn: email nhận khi người dùng bấm Trả lời thư
+        sync: false
+      - key: GOOGLE_DRIVE_FOLDER_ID # tùy chọn: sao lưu hằng tuần lên thư mục Google Drive này
+        sync: false
+      - key: GOOGLE_DRIVE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_DRIVE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_DRIVE_REFRESH_TOKEN
+        sync: false
       - key: GOOGLE_CLIENT_ID       # OAuth Client ID (Web) để đăng nhập Google (để trống = tắt)
         sync: false
       - key: CLOUDINARY_URL         # tùy chọn: lưu ảnh và tệp ra Cloudinary (cloudinary://KEY:SECRET@CLOUD_NAME), để trống = lưu trong database
@@ -60,6 +70,9 @@ services:
       - type: rewrite
         source: /thanh-vien/*
         destination: /thanh-vien-chi-tiet.html
+      - type: rewrite
+        source: /@*
+        destination: /portfolio.html
     headers:
       - path: /assets/css/*         # trang HTML gắn ?v=mã băm vào CSS/JS: đổi file là đổi đường dẫn, nên lưu lâu được
         name: Cache-Control
@@ -91,3 +104,9 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Permissions-Policy    # chỉ cho phép camera (quét vé QR) trên chính web, chặn micro/định vị/thanh toán từ trang nhúng
+        value: camera=(self), microphone=(self "https://meet.jit.si"), geolocation=(), payment=(), usb=()

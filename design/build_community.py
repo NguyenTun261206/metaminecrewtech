@@ -3,12 +3,14 @@ v3: trang Cộng đồng (bảng tin chia sẻ kinh nghiệm), Chat tổng, Khô
 Dựng trên cùng khung trang của build_member.py (header, footer, phông chữ, màu Stitch).
 """
 
-SUB_ITEMS = [("cong-dong", "cong-dong.html", "forum", "Bảng tin chia sẻ", False),
+SUB_ITEMS = [("ke-hoach", "ke-hoach.html", "event_note", "AI Planner", False),
+             ("cong-dong", "cong-dong.html", "forum", "Bảng tin chia sẻ", False),
              ("chat", "chat.html", "chat", "Chat tổng", False),
              ("thu-vien", "thu-vien.html", "menu_book", "Thư viện tài liệu", False),
              ("mentor", "mentor.html", "co_present", "Mentor 1-1", False),
              ("thu-thach", "thu-thach.html", "emoji_events", "Thử thách", False),
              ("khoa-hoc", "khoa-hoc.html", "school", "Khóa học mini", False),
+             ("lo-trinh", "lo-trinh.html", "route", "Lộ trình học", False),
              ("nhom-hoc", "nhom-hoc.html", "groups", "Nhóm học tập", False),
              ("y-tuong", "y-tuong.html", "lightbulb", "Ý tưởng", False),
              ("viec-lam", "viec-lam.html", "work", "Việc làm", False),
@@ -179,7 +181,7 @@ def leader_admin_main():
 def admin_main(key):
     """Bản đặt trong khung quản trị: bỏ thanh khu cộng đồng, tiêu đề lớn đổi thành h2 (trang quản trị đã có h1)."""
     main = {"cong-dong": COMMUNITY_MAIN, "chat": CHAT_MAIN, "thu-vien": LIBRARY_MAIN, "ho-so": PROFILE_MAIN, "thong-bao": NOTI_MAIN, "lich": CALENDAR_MAIN,
-            "mentor": MENTOR_MAIN, "thu-thach": CHALLENGE_MAIN, "khoa-hoc": COURSE_MAIN, "y-tuong": IDEA_MAIN, "nhom-hoc": STUDY_MAIN, "viec-lam": JOB_MAIN, "thong-ke": STATS_MAIN, "diem-thuong": POINTS_MAIN}[key]
+            "mentor": MENTOR_MAIN, "thu-thach": CHALLENGE_MAIN, "khoa-hoc": COURSE_MAIN, "y-tuong": IDEA_MAIN, "nhom-hoc": STUDY_MAIN, "viec-lam": JOB_MAIN, "thong-ke": STATS_MAIN, "diem-thuong": POINTS_MAIN, "ke-hoach": KEHOACH_MAIN}[key]
     if "</nav>" in main.split("<section", 1)[0]:
         main = main[main.find("</nav>") + len("</nav>"):]
     main = main.replace("<h1 ", "<h2 ").replace("</h1>", "</h2>")
@@ -401,6 +403,18 @@ POINTS_MAIN = simple_page("diem-thuong", "Điểm thưởng & đổi quà", "Tí
 COURSE_MAIN = simple_page("khoa-hoc", "Khóa học mini", "Chuỗi bài học ngắn có câu hỏi kiểm tra. Học xong toàn bộ được cấp giấy chứng nhận.",
                           '<button type="button" id="course-new" hidden data-staff-only ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Tạo khóa học</button>')
 
+SOLIEU_MAIN = simple_page("so-lieu", "Cộng đồng trong số liệu", "Thành viên đến từ những trường nào, cộng đồng lớn lên ra sao và đang làm những dự án gì. Số liệu tự cập nhật từ dữ liệu thật.",
+                          '<a href="dang-ky.html" ' + BTN_P + '><span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>Tham gia cộng đồng</a>').replace(subnav("so-lieu"), "", 1)
+
+LOTRINH_MAIN = simple_page("lo-trinh", "Lộ trình học", "Đi từng bước từ cơ bản tới dự án thật: khóa học, thử thách, tài liệu được xếp theo thứ tự. Đánh dấu bước đã xong để theo dõi mình đang ở đâu.")
+PORTFOLIO_MAIN = """
+      <div id="portfolio-app" class="max-w-5xl mx-auto w-full px-gutter-md md:px-gutter-xl py-8 md:py-10 flex flex-col gap-gutter-lg">
+        <p data-loading class="font-body text-body-sm text-light-on-surface-variant">Đang tải portfolio…</p>
+      </div>"""
+TINHTRANG_MAIN = simple_page("tinh-trang", "Tình trạng hệ thống", "Máy chủ, cơ sở dữ liệu, email và trợ lý AI có đang chạy bình thường không, cùng lịch sử sự cố 30 ngày qua.").replace(subnav("tinh-trang"), "", 1)
+KEHOACH_MAIN = simple_page("ke-hoach", "Kế hoạch của tôi", "AI Planner: nói mục tiêu và giờ rảnh, AI xếp kế hoạch theo tuần từ lộ trình, khóa học, sự kiện, mentor, dự án có thật trên web. Đặt chỗ ngay trong kế hoạch, trễ thì AI tự dời lịch.")
+COGIMOI_MAIN = simple_page("co-gi-moi", "Có gì mới", "Những thay đổi và tính năng mới trên Meta-mind-crew.").replace(subnav("co-gi-moi"), "", 1)
+
 DETAIL_MAIN = """
       <div id="%s-app" class="min-h-[60vh]"><p data-loading class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-xl font-body text-body-sm text-light-on-surface-variant">Đang tải dữ liệu…</p></div>"""
 
@@ -439,5 +453,11 @@ PAGES = {
     "cv.html": ("CV — Meta-mind-crew", None, CV_MAIN, "cv"),
     "khao-sat.html": ("Đánh giá sự kiện — Meta-mind-crew", None, SURVEY_MAIN, "khao-sat"),
     "thong-ke.html": ("Thống kê của tôi — Meta-mind-crew", None, STATS_MAIN, "thong-ke"),
+    "lo-trinh.html": ("Lộ trình học — Meta-mind-crew", "cong-dong", LOTRINH_MAIN, "lo-trinh"),
+    "portfolio.html": ("Portfolio — Meta-mind-crew", "gioi-thieu", PORTFOLIO_MAIN, "portfolio"),
+    "tinh-trang.html": ("Tình trạng hệ thống — Meta-mind-crew", None, TINHTRANG_MAIN, "tinh-trang"),
+    "co-gi-moi.html": ("Có gì mới — Meta-mind-crew", None, COGIMOI_MAIN, "co-gi-moi"),
+    "so-lieu.html": ("Cộng đồng trong số liệu — Meta-mind-crew", "gioi-thieu", SOLIEU_MAIN, "so-lieu"),
     "diem-thuong.html": ("Điểm thưởng & đổi quà — Meta-mind-crew", None, POINTS_MAIN, "diem-thuong"),
+    "ke-hoach.html": ("Kế hoạch của tôi (AI Planner) — Meta-mind-crew", "cong-dong", KEHOACH_MAIN, "ke-hoach"),
 }

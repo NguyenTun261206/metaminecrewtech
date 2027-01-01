@@ -78,6 +78,26 @@ public final class AssistantService {
                     "Điền đơn nhiều bước ở trang **Ứng tuyển**; ban điều phối xem và liên hệ lại, đơn được duyệt thì tài khoản tự được tạo.", "ung-tuyen.html"},
             {"tim kiem|tim nhanh|ctrl k", "Tìm nhanh",
                     "Bấm nút kính lúp hoặc **Ctrl + K** để tìm thành viên, dự án, sự kiện, bài viết, tài liệu; gõ không dấu vẫn ra.", null},
+            {"passkey|van tay|face id|windows hello|dang nhap khong can mat khau", "Đăng nhập bằng passkey",
+                    "Vào **Tài khoản của tôi › Bảo mật › Thêm passkey cho thiết bị này**, xác nhận bằng vân tay, khuôn mặt hoặc mã PIN. Lần sau ở trang Đăng nhập bấm **Đăng nhập bằng passkey**, không cần gõ mật khẩu.", "tai-khoan.html#bao-mat"},
+            {"xoa tai khoan|huy tai khoan|roi cong dong|tai du lieu|xuat du lieu|du lieu cua toi", "Tải dữ liệu / xóa tài khoản",
+                    "Ở **Tài khoản của tôi › Bảo mật**: bấm **Tải dữ liệu của tôi** để lấy tệp .zip; bấm **Yêu cầu xóa tài khoản** thì sau 7 ngày thông tin cá nhân bị xóa, trong 7 ngày đó hủy được.", "tai-khoan.html#bao-mat"},
+            {"ke hoach|planner|len lich|lich hoc|tuan nay lam gi|muc tieu", "AI Planner – Kế hoạch của tôi",
+                    "Trang **Kế hoạch của tôi** (AI Planner): nhập mục tiêu, trình độ, buổi rảnh và hạn chót, AI xếp kế hoạch theo tuần từ lộ trình, khóa học, sự kiện, mentor, dự án có trên web. Bấm **Đặt tất cả** để đăng ký và gửi đơn một lần, rồi **Bắt đầu kế hoạch**. Trễ việc thì AI tự dời lịch; bận thì bấm **Tuần này bận**; kẹt thì bấm **Bị kẹt**. 19:00 nhắc việc ngày mai, Telegram gõ /kehoach. Có **mẫu kế hoạch** dùng ngay, mời bạn **học cặp**, bật **Tự lái** để AI tự đặt chỗ và lập kế hoạch tiếp theo. Gõ thẳng cho trợ lý hoặc bot Telegram: \"xong SQL cơ bản\", \"tuần sau thêm 2 giờ ôn SQL\", \"tuần này bận\".", "ke-hoach.html"},
+            {"lo trinh|hoc tu dau|bat dau hoc|roadmap", "Lộ trình học",
+                    "Trang **Lộ trình học** có các chuỗi bước (khóa học, thử thách, dự án, tài liệu) theo thứ tự. Đăng nhập rồi bấm **Đánh dấu đã xong** ở từng bước để theo dõi tiến độ.", "lo-trinh.html"},
+            {"ban hoc|ket noi|lam quen|hoc cung|tim ban", "Gợi ý bạn học",
+                    "Mỗi thứ Hai web gợi ý 3 người có điểm chung (kỹ năng, trường, ngành, giờ rảnh) ở **Tài khoản của tôi › Bạn học & portfolio**. Bấm **Làm quen** để gửi lời chào soạn sẵn.", "tai-khoan.html#ban-hoc"},
+            {"portfolio|ho so nang luc|link ca nhan|cv online", "Portfolio công khai",
+                    "Bật **Công khai portfolio** ở **Tài khoản của tôi › Bạn học & portfolio** để có link dạng /@ten-dang-nhap gồm dự án, kỹ năng, chứng nhận; bấm **Lưu PDF** để nộp kèm CV.", "tai-khoan.html#portfolio"},
+            {"web loi|bi sap|khong vao duoc|tinh trang|bao tri|uptime", "Tình trạng hệ thống",
+                    "Xem máy chủ, database, email, trợ lý AI có chạy bình thường không và lịch sử sự cố ở trang **Tình trạng hệ thống**.", "tinh-trang.html"},
+            {"co gi moi|tinh nang moi|cap nhat moi|phien ban", "Có gì mới",
+                    "Các thay đổi mới của web được đăng ở trang **Có gì mới**.", "co-gi-moi.html"},
+            {"telegram|nhan thong bao dien thoai", "Thông báo qua Telegram",
+                    "Vào **Cài đặt thông báo › Kết nối Telegram**, mở bot và bấm Start. Sau đó có thể hỏi trợ lý ngay trong Telegram, gõ /sukien, /ve, /thongbao.", "thong-bao.html#cai-dat"},
+            {"gap nguoi that|noi chuyen voi admin|lien he ban dieu phoi|nhan vien", "Gặp ban điều phối",
+                    "Bấm **Gặp người thật** trong khung trợ lý để chuyển câu hỏi cho ban điều phối; đã đăng nhập thì câu trả lời về mục Tin nhắn với Admin.", null},
     };
 
     static final Set<String> STOP = Set.of("la", "gi", "cua", "toi", "ban", "nao", "co", "khong", "the", "nhu", "va", "cho", "minh", "hoi", "ve", "voi", "trong", "mot", "nhung", "cac", "nay", "do", "thi", "duoc", "de", "o", "tai", "khi", "bao", "nhieu", "ai", "sao", "lam", "giup", "xin", "chao", "oi", "a", "nhe", "em", "anh", "chi", "hay", "ra", "len", "di", "roi", "con", "nua", "dang", "da", "se", "can", "muon", "biet", "xem", "may", "tu", "den");
@@ -116,6 +136,9 @@ public final class AssistantService {
                     "COALESCE('Hạn ' || to_char(deadline, 'DD/MM/YYYY') || '. ', '') || LEFT(COALESCE(body,''), 250)"),
             new Src("STUDY", "Nhóm học", "study_groups WHERE is_open", "name", "COALESCE(topic,'') || ' ' || COALESCE(description,'')", "'nhom-hoc.html?id=' || id",
                     "COALESCE(topic,'') || '. ' || LEFT(COALESCE(description,''), 200)"),
+            new Src("PATH", "Lộ trình", "learning_paths WHERE is_published", "title", "COALESCE(description,'') || ' ' || COALESCE((SELECT string_agg(s.title, ' ') FROM learning_path_steps s WHERE s.path_id = learning_paths.id), '')",
+                    "'lo-trinh.html?id=' || id", "CASE level WHEN 'BASIC' THEN 'Cơ bản' WHEN 'MID' THEN 'Trung bình' ELSE 'Nâng cao' END || ' · ' || (SELECT COUNT(*) FROM learning_path_steps s WHERE s.path_id = learning_paths.id) || ' bước: ' || " +
+                    "COALESCE((SELECT string_agg(s.title, ' → ' ORDER BY s.sort_order) FROM learning_path_steps s WHERE s.path_id = learning_paths.id), '') || '. ' || LEFT(COALESCE(description,''), 250)"),
             new Src("MENTOR", "Mentor", "mentors JOIN users ON users.id = mentors.user_id WHERE mentors.active", "users.full_name", "COALESCE(mentors.skills,'') || ' ' || COALESCE(mentors.bio,'')", "'mentor.html'",
                     "'Kỹ năng: ' || COALESCE(mentors.skills,'') || '. ' || LEFT(COALESCE(mentors.bio,''), 200) || COALESCE(' Rảnh: ' || mentors.availability, '')")
     );
@@ -227,6 +250,30 @@ public final class AssistantService {
             for (var p : Database.query("SELECT title, review_status, is_published FROM projects WHERE leader_user_id = ? ORDER BY id DESC LIMIT 5", u.id()))
                 prj.add(p.get("title") + " (" + ("PENDING".equals(p.get("reviewStatus")) ? "chờ duyệt" : "REJECTED".equals(p.get("reviewStatus")) ? "cần sửa" : Boolean.TRUE.equals(p.get("isPublished")) ? "đã đăng" : "ẩn") + ")");
             if (!prj.isEmpty()) sb.append("Dự án họ đăng: ").append(String.join("; ", prj)).append(" [tai-khoan.html#du-an]\n");
+            long unread = Database.count("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL", u.id());
+            if (unread > 0) sb.append("Thông báo chưa đọc: ").append(unread).append(" [thong-bao.html]\n");
+            for (var t : Database.query("SELECT e.title, r.ticket_code FROM event_registrations r JOIN events e ON e.id = r.event_id WHERE r.user_id = ? AND e.event_date >= CURRENT_DATE AND r.ticket_code IS NOT NULL ORDER BY e.event_date LIMIT 3", u.id()))
+                sb.append("Mã vé sự kiện ").append(t.get("title")).append(": ").append(t.get("ticketCode")).append(" [tai-khoan.html#su-kien]\n");
+            List<String> lp = new ArrayList<>();
+            for (var p : Database.query("SELECT p.title, COUNT(s.id) AS total, COUNT(pr.step_id) AS done FROM learning_paths p JOIN learning_path_steps s ON s.path_id = p.id " +
+                    "LEFT JOIN learning_path_progress pr ON pr.step_id = s.id AND pr.user_id = ? WHERE p.is_published GROUP BY p.id, p.title HAVING COUNT(pr.step_id) > 0 LIMIT 3", u.id()))
+                lp.add(p.get("title") + " " + p.get("done") + "/" + p.get("total") + " bước");
+            if (!lp.isEmpty()) sb.append("Lộ trình đang học: ").append(String.join("; ", lp)).append(" [lo-trinh.html]\n");
+            List<String> bd = new ArrayList<>();
+            for (var b : Database.query("SELECT u.full_name FROM buddy_suggestions b JOIN users u ON u.id = b.buddy_id WHERE b.user_id = ? AND NOT b.dismissed ORDER BY b.week_key DESC, b.score DESC LIMIT 3", u.id()))
+                bd.add((String) b.get("fullName"));
+            if (!bd.isEmpty()) sb.append("Bạn học được gợi ý tuần này: ").append(String.join(", ", bd)).append(" [tai-khoan.html#ban-hoc]\n");
+            Map<String, Object> plan = Database.queryOne("SELECT * FROM plans WHERE user_id = ? AND status = 'ACTIVE' ORDER BY id DESC LIMIT 1", u.id());
+            if (plan != null) {
+                int cw = PlannerService.currentWeek(plan);
+                var st = PlannerService.stats(plan);
+                List<String> wk = new ArrayList<>();
+                for (var it : Database.query("SELECT title, slot, status, hours FROM plan_items WHERE plan_id = ? AND week = ? AND status <> 'SKIPPED' ORDER BY sort_order LIMIT 8", plan.get("id"), cw))
+                    wk.add(("DONE".equals(it.get("status")) ? "[xong] " : "") + it.get("title") + (it.get("slot") != null ? " (" + it.get("slot") + ", " + it.get("hours") + "h)" : ""));
+                sb.append("Kế hoạch AI Planner của người hỏi: \"").append(plan.get("goal")).append("\", tuần ").append(cw).append("/").append(plan.get("weeks"))
+                        .append(", tiến độ ").append(st.get("percent")).append("%").append(st.get("forecast") != null ? ", dự báo xong " + st.get("forecast") : "")
+                        .append(". Việc tuần này: ").append(wk.isEmpty() ? "không có" : String.join("; ", wk)).append(" [ke-hoach.html]\n");
+            }
         } catch (Exception e) { System.err.println("[Trợ lý] " + e.getMessage()); }
         return sb.toString();
     }
@@ -248,7 +295,34 @@ public final class AssistantService {
     }
 
     // ---------------- Hỏi ----------------
-    public static ObjectNode ask(String question, JsonNode historyIn, AuthUser u, boolean dryRun) {
+    public static ObjectNode ask(String question, JsonNode historyIn, AuthUser u, boolean dryRun) { return ask(question, historyIn, u, dryRun, null); }
+
+    static final Map<String, String> PAGES = Map.ofEntries(Map.entry("su-kien", "trang Sự kiện"), Map.entry("du-an", "trang Dự án"), Map.entry("gioi-thieu", "trang Giới thiệu thành viên"),
+            Map.entry("cong-dong", "Bảng tin cộng đồng"), Map.entry("lo-trinh", "trang Lộ trình học"), Map.entry("viec-lam", "trang Việc làm"), Map.entry("khoa-hoc", "trang Khóa học"),
+            Map.entry("thu-thach", "trang Thử thách"), Map.entry("tai-khoan", "Tài khoản của tôi"), Map.entry("dang-ky", "trang Đăng ký"), Map.entry("mentor", "trang Mentor"), Map.entry("bai-bao", "trang Bài báo"), Map.entry("ke-hoach", "trang Kế hoạch của tôi (AI Planner)"));
+
+    /** Nút hành động gợi ý từ dữ liệu tìm thấy (đăng ký sự kiện, mở lộ trình, xin tham gia dự án…). */
+    static ArrayNode actions(ObjectNode out, List<Map<String, Object>> hits, AuthUser u) {
+        ArrayNode a = out.putArray("actions");
+        Set<String> seen = new HashSet<>();
+        for (var h : hits) {
+            if (a.size() >= 3) break;
+            String kind = String.valueOf(h.get("kind")), title = String.valueOf(h.get("title")), link = String.valueOf(h.get("link"));
+            String label = switch (kind) {
+                case "EVENT" -> String.valueOf(h.get("info")).contains("đã diễn ra") || String.valueOf(h.get("info")).contains("đã đóng") ? null : "Đăng ký: " + title;
+                case "PATH" -> "Bắt đầu lộ trình: " + title;
+                case "PROJECT" -> String.valueOf(h.get("info")).contains("đang tìm người") ? "Xin tham gia: " + title : null;
+                case "JOB" -> "Ứng tuyển: " + title;
+                case "MENTOR" -> "Đặt lịch mentor: " + title;
+                case "STUDY" -> "Vào nhóm học: " + title;
+                default -> null;
+            };
+            if (label != null && seen.add(link)) a.addObject().put("label", label.length() > 60 ? label.substring(0, 57) + "…" : label).put("link", link);
+        }
+        return a;
+    }
+
+    public static ObjectNode ask(String question, JsonNode historyIn, AuthUser u, boolean dryRun, String page) {
         if (question == null || question.isBlank()) throw ApiException.badRequest("Vui lòng nhập câu hỏi");
         question = question.trim();
         if (question.length() > 1000) throw ApiException.badRequest("Câu hỏi quá dài");
@@ -287,10 +361,12 @@ public final class AssistantService {
             sources.addObject().put("title", String.valueOf(h.get("title"))).put("link", String.valueOf(h.get("link"))).put("kind", String.valueOf(h.get("label")));
         for (var h : helps) if (h.link() != null && seen.add(h.link()) && sources.size() < 5) sources.addObject().put("title", h.title()).put("link", h.link()).put("kind", "Hướng dẫn");
 
+        actions(out, hits, u);
         if (AiService.available()) {
             try {
                 if (!dryRun) AiService.checkDailyLimit(u);
                 StringBuilder ctx = new StringBuilder("DỮ LIỆU CHUNG:\n").append(overview()).append(personal(u));
+                if (pageKey(page) != null) ctx.append("Người hỏi đang xem ").append(PAGES.get(pageKey(page))).append(" (ưu tiên hiểu câu hỏi theo trang này).\n");
                 if (!hits.isEmpty()) {
                     ctx.append("DỮ LIỆU LIÊN QUAN ĐẾN CÂU HỎI:\n");
                     for (var h : hits) ctx.append("- [").append(h.get("label")).append("] ").append(h.get("title")).append(": ").append(cut(String.valueOf(h.get("info")), 700)).append(" [").append(h.get("link")).append("]\n");
@@ -336,6 +412,12 @@ public final class AssistantService {
         countFaq(helps);
         if (!dryRun) AiService.logUsage(u, "QA", System.currentTimeMillis() - start, true, null, null);
         return out;
+    }
+
+    static String pageKey(String page) {
+        if (page == null) return null;
+        String k = page.replaceAll("^.*/", "").replaceAll("\\.html.*$", "").replaceAll("[?#].*$", "");
+        return PAGES.containsKey(k) ? k : null;
     }
 
     static void countFaq(List<Help> helps) {
