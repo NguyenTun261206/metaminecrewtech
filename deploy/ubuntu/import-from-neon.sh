@@ -16,15 +16,23 @@ grep -q '^DATABASE_URL=postgresql://metamindcrew:.*@127.0.0.1' "$ENV_FILE" || { 
 DUMP="/var/backups/metamindcrew/neon-$(date +%F-%H%M).dump"
 mkdir -p /var/backups/metamindcrew
 
-echo "==> Cài pg_dump bản mới (Neon chạy PostgreSQL 16–17, cần công cụ cùng hoặc mới hơn)"
-if ! ls /usr/lib/postgresql/17/bin/pg_dump >/dev/null 2>&1; then
+echo "==> Cài pg_dump cùng phiên bản với máy chủ Neon"
+add_pgdg() {
+  [[ -f /etc/apt/sources.list.d/pgdg.list ]] && return
   apt-get install -y -qq curl ca-certificates gnupg >/dev/null
   install -d /usr/share/postgresql-common/pgdg
   curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
   echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release; echo "$VERSION_CODENAME")-pgdg main" > /etc/apt/sources.list.d/pgdg.list
-  apt-get update -qq && apt-get install -y -qq postgresql-client-17 >/dev/null
-fi
-PGBIN=/usr/lib/postgresql/17/bin
+  apt-get update -qq
+}
+PSQL="$(ls /usr/lib/postgresql/*/bin/psql 2>/dev/null | sort -V | tail -1)"
+[[ -n $PSQL ]] || { add_pgdg; apt-get install -y -qq postgresql-client-17 >/dev/null; PSQL=/usr/lib/postgresql/17/bin/psql; }
+VER="$("$PSQL" "$SRC" -tAc 'SHOW server_version_num' 2>/dev/null | tr -d ' ')"
+[[ $VER =~ ^[0-9]+$ ]] || { echo "Không kết nối được Neon. Kiểm tra lại chuỗi kết nối (hoặc Neon đang tạm ngủ, thử lại sau vài giây)."; exit 1; }
+MAJOR=$((VER / 10000))
+echo "   Neon đang chạy PostgreSQL $MAJOR"
+if [[ ! -x /usr/lib/postgresql/$MAJOR/bin/pg_dump ]]; then add_pgdg; apt-get install -y -qq "postgresql-client-$MAJOR" >/dev/null; fi
+PGBIN=/usr/lib/postgresql/$MAJOR/bin
 
 echo "==> Tải dữ liệu từ Neon về $DUMP (chỉ đọc, Neon giữ nguyên)"
 "$PGBIN/pg_dump" --format=custom --no-owner --no-privileges --dbname="$SRC" --file="$DUMP"
@@ -38,7 +46,8 @@ sudo -u postgres pg_dump -Fc metamindcrew > "/var/backups/metamindcrew/truoc-khi
 systemctl stop metamindcrew
 sudo -u postgres psql -q -d metamindcrew -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION metamindcrew;"
 DB_URL="$(grep '^DATABASE_URL=' "$ENV_FILE" | cut -d= -f2-)"
-"$PGBIN/pg_restore" --no-owner --no-privileges --role=metamindcrew --dbname="$DB_URL" "$DUMP" 2>&1 | grep -v "extension\|COMMENT ON" || true
+# Neon có thể mới hơn PostgreSQL trên máy: bỏ qua vài lệnh SET chỉ bản mới có (không ảnh hưởng dữ liệu)
+"$PGBIN/pg_restore" --no-owner --no-privileges --role=metamindcrew --dbname="$DB_URL" "$DUMP" 2>&1 | grep -v "extension\|COMMENT ON\|transaction_timeout\|unrecognized configuration parameter\|errors ignored on restore\|^pg_restore: error: could not execute query: ERROR:  unrecognized\|Command was: SET" || true
 echo "Dán APP_SECRET đang đặt trên Render (Render › metamindcrew-api › Environment), Enter để bỏ qua."
 echo "  Cần để giữ khóa AI đã lưu và xác thực 2 lớp (2FA) của các tài khoản:"
 read -r SECRET || true

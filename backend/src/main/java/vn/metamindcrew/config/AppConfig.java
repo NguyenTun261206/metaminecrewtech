@@ -137,6 +137,9 @@ public final class AppConfig {
      * Chuyển chuỗi kết nối kiểu Neon (postgresql://user:pass@host/db?sslmode=require)
      * thành JDBC URL + user + password. Nếu đã là jdbc:postgresql:// thì giữ nguyên.
      */
+    /** Cho công cụ dòng lệnh (ResetAdmin). */
+    public static String[] toJdbcPublic(String url) { return toJdbc(url); }
+
     static String[] toJdbc(String url) {
         if (url.startsWith("jdbc:")) {
             return new String[]{url, env("DB_USER", null), env("DB_PASSWORD", null)};

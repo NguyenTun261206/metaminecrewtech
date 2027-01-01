@@ -81,7 +81,16 @@ if [[ ! -f /etc/systemd/system/metamindcrew.service ]]; then
   [[ -f /var/log/metamindcrew-build.log ]] && { echo "   Lỗi biên dịch lần trước:"; tail -15 /var/log/metamindcrew-build.log; }
   exit 0
 fi
-HOME_HTML="$(curl -sS --max-time 5 http://127.0.0.1/ 2>/dev/null || true)"
+SITE="$(grep -E '^SITE_URL=' "$F" | cut -d= -f2-)"
+if [[ $SITE == https://* ]]; then
+  H="${SITE#https://}"
+  # Thử HTTPS ngay trên máy (không qua Internet): nếu được mà ngoài vào không được thì là chưa mở cổng 443 trên AWS
+  HOME_HTML="$(curl -sS --max-time 8 --resolve "$H:443:127.0.0.1" "https://$H/" 2>/dev/null || true)"
+  R="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1/ -H "Host: $H" 2>/dev/null || true)"
+  echo "HTTP → HTTPS: $R"
+else
+  HOME_HTML="$(curl -sS --max-time 5 http://127.0.0.1/ 2>/dev/null || true)"
+fi
 if [[ $HOME_HTML == *"Welcome to nginx"* ]]; then echo "Qua nginx: đang hiện trang mặc định của nginx, chưa trỏ vào web – chạy lại install.sh"
-elif [[ $HOME_HTML == *"Meta-mind-crew"* ]]; then echo "Qua nginx: trang chủ Meta-mind-crew OK"
+elif [[ $HOME_HTML == *"Meta-mind-crew"* ]]; then echo "Qua nginx: trang chủ Meta-mind-crew OK${H:+ (HTTPS trên máy chạy tốt – nếu từ ngoài không vào được: mở cổng 443 trên AWS)}"
 else echo "Qua nginx: lỗi – kiểm tra: sudo nginx -t"; fi

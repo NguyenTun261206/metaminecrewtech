@@ -110,6 +110,7 @@ Script cài Java 21, Maven, nginx, PostgreSQL; tạo file cấu hình `/etc/meta
 - Mở cổng **80** (và **443** nếu dùng HTTPS) trong Security Group / Networking của AWS.
 - Sửa cấu hình (khóa AI, Resend, Google…): `sudo nano /etc/metamindcrew/metamindcrew.env` rồi `sudo systemctl restart metamindcrew`.
 - Cập nhật sau mỗi lần đẩy code: `sudo bash deploy/ubuntu/update.sh`.
+- Quên mật khẩu / đăng nhập báo sai: `sudo bash deploy/ubuntu/reset-admin.sh` (in mật khẩu mới cho Admin, gỡ tạm khóa).
 - Kiểm tra cấu hình và tình trạng (không in bí mật): `sudo bash deploy/ubuntu/check-env.sh`.
 - Xem log: `sudo journalctl -u metamindcrew -f`. Gỡ dịch vụ (giữ dữ liệu): `sudo bash deploy/ubuntu/uninstall.sh`.
 - Đăng nhập Google trên máy này: thêm địa chỉ máy (vd `http://IP` hoặc `https://ten-mien`) vào "Authorized JavaScript origins".
