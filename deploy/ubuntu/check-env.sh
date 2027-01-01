@@ -73,5 +73,15 @@ echo "Quyền file: $(stat -c '%A %U:%G' "$F")   (nên là -rw-r----- root:metam
 echo "Dịch vụ:   $(systemctl is-active metamindcrew 2>/dev/null)   | nginx: $(systemctl is-active nginx 2>/dev/null)   | PostgreSQL: $(systemctl is-active postgresql 2>/dev/null)"
 PORT="$(grep -E '^PORT=' "$F" | cut -d= -f2)"; PORT="${PORT:-8080}"
 echo "Backend:   $(curl -fsS --max-time 5 "http://127.0.0.1:$PORT/api/health" 2>/dev/null || echo 'KHÔNG phản hồi – xem: sudo journalctl -u metamindcrew -n 80 --no-pager')"
-CODE="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1/ 2>/dev/null || true)"
-echo "Qua nginx: $([[ $CODE == 200 ]] && echo 'trang chủ 200 OK' || echo "lỗi (mã ${CODE:-không kết nối}) – kiểm tra: sudo nginx -t")"
+if [[ ! -f /etc/systemd/system/metamindcrew.service ]]; then
+  echo "Qua nginx: (bỏ qua)"
+  echo
+  echo "!! Chưa có dịch vụ metamindcrew: lần cài trước dừng giữa chừng (thường ở bước biên dịch)."
+  echo "   Chạy lại: sudo bash deploy/ubuntu/install.sh   (giữ nguyên file cấu hình này)"
+  [[ -f /var/log/metamindcrew-build.log ]] && { echo "   Lỗi biên dịch lần trước:"; tail -15 /var/log/metamindcrew-build.log; }
+  exit 0
+fi
+HOME_HTML="$(curl -sS --max-time 5 http://127.0.0.1/ 2>/dev/null || true)"
+if [[ $HOME_HTML == *"Welcome to nginx"* ]]; then echo "Qua nginx: đang hiện trang mặc định của nginx, chưa trỏ vào web – chạy lại install.sh"
+elif [[ $HOME_HTML == *"Meta-mind-crew"* ]]; then echo "Qua nginx: trang chủ Meta-mind-crew OK"
+else echo "Qua nginx: lỗi – kiểm tra: sudo nginx -t"; fi

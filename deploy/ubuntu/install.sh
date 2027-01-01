@@ -107,13 +107,24 @@ else
 fi
 
 say "4/7 Biên dịch backend (lần đầu tải thư viện Maven mất vài phút)"
-mkdir -p "$DATA_DIR/.m2" "$APP_DIR/backend/target"; chown -R "$SVC_USER:$SVC_USER" "$DATA_DIR/.m2" "$APP_DIR/backend/target"
-sudo -u "$SVC_USER" -H bash -c "cd '$APP_DIR/backend' && mvn -q -B -Dmaven.repo.local='$DATA_DIR/.m2' package -DskipTests"
+# Máy ít RAM (< 2 GB): thêm 2 GB swap để Maven và Java không bị hết bộ nhớ
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if [[ $MEM_MB -lt 2000 ]] && ! swapon --show | grep -q .; then
+  echo "   RAM ${MEM_MB} MB: tạo swap 2 GB"
+  fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+  chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+BUILD_LOG=/var/log/metamindcrew-build.log
+mkdir -p "$DATA_DIR/.m2"
+if ! (cd "$APP_DIR/backend" && MAVEN_OPTS="-Xmx512m" mvn -B -Dmaven.repo.local="$DATA_DIR/.m2" package -DskipTests > "$BUILD_LOG" 2>&1); then
+  echo "!! Biên dịch lỗi. 30 dòng cuối của $BUILD_LOG:"; tail -30 "$BUILD_LOG"; exit 1
+fi
 JAR="$APP_DIR/backend/target/metamindcrew-backend.jar"
-[[ -f $JAR ]] || { echo "Biên dịch lỗi: không thấy $JAR"; exit 1; }
+[[ -f $JAR ]] || { echo "Biên dịch lỗi: không thấy $JAR (xem $BUILD_LOG)"; exit 1; }
+chmod -R o+rX "$APP_DIR/backend/target"
 
 say "5/7 Dịch vụ systemd 'metamindcrew' (tự chạy lại khi lỗi hoặc khởi động máy)"
-MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 cat > /etc/systemd/system/metamindcrew.service <<EOF
 [Unit]
 Description=Meta-mind-crew (backend Java + giao diện)

@@ -13,9 +13,11 @@ if [[ "${1:-}" != "--no-pull" && -d "$APP_DIR/.git" ]]; then
   sudo -u "$OWNER" git -C "$APP_DIR" pull --ff-only
 fi
 chmod -R o+rX "$APP_DIR/frontend" "$APP_DIR/backend" "$APP_DIR/database" 2>/dev/null || true
-mkdir -p "$APP_DIR/backend/target"; chown -R "$SVC_USER:$SVC_USER" "$APP_DIR/backend/target" "$DATA_DIR"
 echo "==> Biên dịch backend"
-sudo -u "$SVC_USER" -H bash -c "cd '$APP_DIR/backend' && mvn -q -B -Dmaven.repo.local='$DATA_DIR/.m2' package -DskipTests"
+if ! (cd "$APP_DIR/backend" && MAVEN_OPTS="-Xmx512m" mvn -B -Dmaven.repo.local="$DATA_DIR/.m2" package -DskipTests > /var/log/metamindcrew-build.log 2>&1); then
+  echo "!! Biên dịch lỗi:"; tail -30 /var/log/metamindcrew-build.log; exit 1
+fi
+chmod -R o+rX "$APP_DIR/backend/target"
 echo "==> Khởi động lại dịch vụ"
 systemctl restart metamindcrew
 for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 2; done
