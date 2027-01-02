@@ -61,6 +61,11 @@ if not defined GMAIL (
   call git config user.email "%%GMAIL%%"
 )
 
+rem ---- Lan truoc bi dung giua chung (rebase/merge do dang) ----
+if exist ".git\rebase-merge" goto :stuck
+if exist ".git\rebase-apply" goto :stuck
+if exist ".git\MERGE_HEAD" goto :stuck
+
 rem ---- 5. Chon file, chan file bi mat ----
 echo [3/6] Chuan bi file...
 git add -A || goto :fail
@@ -99,12 +104,12 @@ if not errorlevel 1 (
   git fetch origin %BRANCH% || goto :fail
   git merge-base --is-ancestor origin/%BRANCH% HEAD >nul 2>nul
   if errorlevel 1 (
-    git pull --rebase --allow-unrelated-histories origin %BRANCH%
+    rem Gop ban tren GitHub (vd sua tu may chu Ubuntu). Cho nao trung thi giu ban tren may nay.
+    git merge --no-edit --allow-unrelated-histories -X ours -m "Gop ban moi tren GitHub" origin/%BRANCH%
     if errorlevel 1 (
+      git merge --abort >nul 2>nul
       echo.
-      echo [LOI] Code tren GitHub va tren may bi trung cho sua ^(conflict^).
-      echo       Mo cac file bao CONFLICT, sua xong chay:  git add -A  ^&^&  git rebase --continue
-      echo       roi chay lai file nay. Muon huy:  git rebase --abort
+      echo [LOI] Khong gop duoc code tren GitHub voi code tren may. Gui anh man hinh nay de duoc ho tro.
       goto :fail
     )
   )
@@ -126,7 +131,7 @@ if errorlevel 1 (
 echo.
 echo ===== XONG =====
 echo Code da len: https://github.com/NguyenTun261206/metaminecrewtech
-echo Neu Render da noi voi repo nay, Render se tu build va deploy lai sau vai phut.
+echo May chu Ubuntu ^(da bat auto-update^) se tu cap nhat trong khoang 2 phut.
 echo.
 pause
 exit /b 0
@@ -134,5 +139,12 @@ exit /b 0
 :fail
 echo.
 echo ===== CHUA DAY DUOC LEN GITHUB =====
+pause
+exit /b 1
+
+:stuck
+echo.
+echo [LOI] Lan day truoc bi dung giua chung, git dang o trang thai do dang.
+echo       Gui anh man hinh nay de duoc ho tro ^(khong tu xoa thu muc .git^).
 pause
 exit /b 1
