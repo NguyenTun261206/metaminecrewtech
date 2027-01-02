@@ -34,7 +34,9 @@ public final class AiAssist {
         if (u != null) AiService.checkDailyLimit(u);
         long start = System.currentTimeMillis();
         try {
-            AiService.Result r = AiService.chat(system, user, 0.4, maxTokens, json);
+            AiService.GROUP.set(AiService.groupOf(tag));
+            AiService.Result r;
+            try { r = AiService.chat(system, user, 0.4, maxTokens, json); } finally { AiService.GROUP.remove(); }
             AiService.logUsage(u, tag, r.latencyMs(), true, r.provider(), r.model());
             failStreak = 0;
             return r.text().trim();

@@ -159,7 +159,7 @@ public final class NotificationController {
 
     static Object telegramLink(Ctx ctx) {
         AuthUser u = ctx.requireUser();
-        if (!vn.metamindcrew.service.TelegramService.enabled()) throw ApiException.badRequest("Admin chưa bật Telegram (cần biến TELEGRAM_BOT_TOKEN trên Render)");
+        if (!vn.metamindcrew.service.TelegramService.enabled()) throw ApiException.badRequest("Admin chưa bật Telegram (cần biến TELEGRAM_BOT_TOKEN trong cấu hình máy chủ)");
         String code = vn.metamindcrew.service.TelegramService.newLinkCode(u.id());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("code", code);

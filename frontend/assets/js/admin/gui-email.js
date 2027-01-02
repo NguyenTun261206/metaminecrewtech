@@ -41,7 +41,7 @@
   }
   function render() {
     var box = document.getElementById('email-compose');
-    box.innerHTML = (cfg.mailEnabled ? '' : '<p class="px-gutter-md py-gutter-sm rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">Web chưa bật gửi email. Đặt RESEND_API_KEY và MAIL_FROM trên Render (dịch vụ metamindcrew-api) rồi tải lại trang.</p>') +
+    box.innerHTML = (cfg.mailEnabled ? '' : '<p class="px-gutter-md py-gutter-sm rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm">Web chưa bật gửi email. Đặt RESEND_API_KEY và MAIL_FROM trong cấu hình máy chủ (dịch vụ metamindcrew-api) rồi tải lại trang.</p>') +
       '<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md"><label class="flex flex-col gap-1"><span class="font-label text-label-md">Gửi tới</span><select id="em-type" class="' + INP + '">' +
       '<option value="ALL">Tất cả thành viên</option><option value="MEMBERS">Chỉ thành viên thường</option><option value="LEADERS">Leader và Admin</option><option value="GROUP">Một nhóm</option><option value="EVENT">Người đăng ký sự kiện</option><option value="USER">Một người</option></select></label>' +
       '<div id="em-target-box"></div></div>' +

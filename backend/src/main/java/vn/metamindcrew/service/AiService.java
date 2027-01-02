@@ -32,8 +32,31 @@ public final class AiService {
     public record Result(String text, String provider, String model, long latencyMs) {}
 
     public static boolean available() {
-        return SettingsService.flag("ai_enabled", true) && !AiKeyService.active().isEmpty();
+        if (!SettingsService.flag("ai_enabled", true)) return false;
+        return ollamaOn() || !AiKeyService.active().isEmpty();
     }
+
+    // ---------------- v17: chia việc theo nhóm (chat / heavy / light), Ollama trước rồi mới tới khóa trên mạng ----------------
+    public static final ThreadLocal<String> GROUP = new ThreadLocal<>();
+    static final Set<String> LIGHT_TAGS = Set.of("MODERATION", "search", "idea", "cv", "application", "care", "buddy", "planner_next", "planner_cmd",
+            "planner_template", "MATCH", "tags", "summary", "rewrite", "title", "TAG", "SUMMARY", "REWRITE", "morning_digest", "changelog");
+    static final Set<String> CHAT_TAGS = Set.of("QA", "assistant", "telegram", "AUTO_ANSWER", "CHAT", "TELEGRAM");
+
+    public static String groupOf(String tag) {
+        if (tag == null) return "heavy";
+        if (LIGHT_TAGS.contains(tag)) return "light";
+        if (CHAT_TAGS.contains(tag)) return "chat";
+        return "heavy";
+    }
+
+    static String route(String group) { return SettingsService.text("ai_route_" + (group == null ? "heavy" : group), "auto"); }
+
+    public static boolean ollamaOn() {
+        try { return SettingsService.flag("ollama_enabled", true) && OllamaService.healthy() && OllamaService.modelFor("chat") != null; } catch (Exception e) { return false; }
+    }
+
+    /** Ollama dùng được cho nhóm việc này (theo cài đặt tuyến). */
+    public static boolean ollamaFor(String group) { return ollamaOn() && !"cloud".equals(route(group)); }
 
     private static List<String> modelsFor(AiKeyService.Key k) {
         LinkedHashSet<String> models = new LinkedHashSet<>();
@@ -131,9 +154,23 @@ public final class AiService {
 
     public static Result chat(String system, String user, double temperature, int maxTokens, boolean json) {
         if (!SettingsService.flag("ai_enabled", true)) throw new ApiException(503, "AI đang tắt trong Điều khiển hệ thống");
-        List<AiKeyService.Key> keys = AiKeyService.active();
-        if (keys.isEmpty()) throw new ApiException(503, "Chưa có khóa AI. Admin thêm khóa ở Quản lý AI");
+        String group = GROUP.get() == null ? "heavy" : GROUP.get();
         List<String> errors = new ArrayList<>();
+        OllamaService.LAST.remove();
+        if (ollamaFor(group)) {
+            String model = OllamaService.modelFor(group);
+            long start = System.currentTimeMillis();
+            try {
+                String text = OllamaService.chat(model, system, TURNS.get(), user, temperature, maxTokens, json);
+                return new Result(text, "OLLAMA", model, System.currentTimeMillis() - start);
+            } catch (Exception e) {
+                errors.add("Ollama / " + model + ": " + e.getMessage());
+                OllamaService.healthAt = 0;
+                if ("ollama".equals(route(group))) throw new ApiException(502, "Ollama lỗi: " + e.getMessage());
+            }
+        }
+        List<AiKeyService.Key> keys = "ollama".equals(route(group)) ? List.of() : AiKeyService.active();
+        if (keys.isEmpty()) throw new ApiException(503, errors.isEmpty() ? "Chưa có khóa AI. Admin thêm khóa ở Quản lý AI hoặc cài Ollama" : "Không gọi được AI: " + errors.get(0));
         for (AiKeyService.Key k : keys) {
             List<String> queue = new ArrayList<>(modelsFor(k));
             Set<String> tried = new HashSet<>();
@@ -231,9 +268,11 @@ public final class AiService {
     }
 
     public static void logUsage(AuthUser u, String assistant, long ms, boolean ok, String provider, String model) {
+        OllamaService.Stats st = "OLLAMA".equals(provider) ? OllamaService.LAST.get() : null;
+        OllamaService.LAST.remove();
         try {
-            Database.update("INSERT INTO ai_usage(user_id, assistant, latency_ms, success, provider, model) VALUES (?,?,?,?,?,?)",
-                    u == null ? null : u.id(), assistant, (int) ms, ok, provider, model);
+            Database.update("INSERT INTO ai_usage(user_id, assistant, latency_ms, success, provider, model, first_token_ms, tokens_per_sec, task_group) VALUES (?,?,?,?,?,?,?,?,?)",
+                    u == null ? null : u.id(), assistant, (int) ms, ok, provider, model, st == null ? null : (int) st.firstTokenMs(), st == null || st.tokensPerSec() <= 0 ? null : (float) st.tokensPerSec(), groupOf(assistant));
         } catch (Exception ignored) {}
     }
 

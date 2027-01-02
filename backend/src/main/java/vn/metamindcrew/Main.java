@@ -64,6 +64,7 @@ public class Main {
         vn.metamindcrew.controller.PathController.register(router);
         vn.metamindcrew.controller.PulseController.register(router);
         vn.metamindcrew.controller.PlannerController.register(router);
+        vn.metamindcrew.controller.AiOllamaController.register(router);
 
         // Chuyển đổi dữ liệu một lần (nhanh; lần sau gần như tức thì) chạy TRƯỚC khi nhận yêu cầu,
         // để người dùng không gặp danh mục trường đang nạp dở hay khóa AI chưa được đổi mô hình.
@@ -78,6 +79,9 @@ public class Main {
         vn.metamindcrew.service.NotificationService.startScheduler(cfg.timezone);
         vn.metamindcrew.controller.MediaController.recropOldAvatars();
         vn.metamindcrew.service.TelegramService.startPolling();
+        // v17: nạp sẵn model Ollama, cập nhật kiến thức AI mỗi 10 phút (chạy nền, không làm chậm khởi động)
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "ai-knowledge"); t.setDaemon(true); return t; })
+                .scheduleWithFixedDelay(() -> { try { vn.metamindcrew.service.KnowledgeService.tick(); vn.metamindcrew.service.PlannerSmart.tick(); } catch (Throwable e) { System.err.println("[AI] " + e.getMessage()); } }, 20, 60, TimeUnit.SECONDS);
     }
 
     /** Một bước chuyển đổi lỗi không được làm máy chủ dừng khởi động. */

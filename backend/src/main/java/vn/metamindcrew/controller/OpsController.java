@@ -205,10 +205,15 @@ public final class OpsController {
         out.put("clientErrors24h", Database.count("SELECT COALESCE(SUM(hits), 0) FROM client_errors WHERE last_at > NOW() - INTERVAL '1 day'"));
         out.put("telegram", TelegramService.enabled());
         out.put("publicCache", vn.metamindcrew.http.PublicCache.size());
+        Map<String, Object> env = environment();
+        out.put("environment", env);
+        out.put("ollama", AiService.ollamaOn());
         List<Map<String, String>> warn = new ArrayList<>();
         long pct = (Long) out.get("dbPercent");
+        if (env.get("tlsDaysLeft") instanceof Number n && n.intValue() < 14) warn.add(Map.of("level", n.intValue() < 3 ? "ERROR" : "WARN", "text", "Chứng chỉ HTTPS còn " + n + " ngày. Trên Ubuntu kiểm tra: sudo certbot renew --dry-run"));
+        if (env.get("diskFreePercent") instanceof Number n && n.intValue() < 10) warn.add(Map.of("level", "WARN", "text", "Ổ đĩa máy chủ chỉ còn " + n + "% trống."));
         if (pct >= 80) warn.add(Map.of("level", pct >= 95 ? "ERROR" : "WARN", "text", "Database đã dùng " + pct + "% dung lượng. " + (StorageService.enabled() ? "Xóa bớt tài liệu/ảnh cũ hoặc nâng gói Neon." : "Nên bật lưu ảnh và tệp ngoài (Cloudinary).")));
-        if ((Integer) out.get("aiKeys") == 0) warn.add(Map.of("level", "INFO", "text", "Chưa có khóa AI: dịch giao diện, bản tin sáng, phân tích tuần chỉ chạy bản cơ bản."));
+        if ((Integer) out.get("aiKeys") == 0 && !AiService.ollamaOn()) warn.add(Map.of("level", "INFO", "text", "Chưa có khóa AI: dịch giao diện, bản tin sáng, phân tích tuần chỉ chạy bản cơ bản."));
         if ((Long) out.get("aiCalls24h") > 5 && (Long) out.get("aiErrors24h") * 2 > (Long) out.get("aiCalls24h"))
             warn.add(Map.of("level", "WARN", "text", "Hơn một nửa lượt gọi AI trong 24 giờ bị lỗi." + (out.get("aiLastError") != null ? " Lỗi gần nhất của khóa: " + out.get("aiLastError") + "." : "") +
                     " Vào Quản lý AI kiểm tra khóa (sai khóa, hết lượt miễn phí, hoặc tên model không còn)."));
@@ -218,6 +223,56 @@ public final class OpsController {
         if ((Long) out.get("dbLatencyMs") > 800) warn.add(Map.of("level", "WARN", "text", "Database phản hồi chậm (" + out.get("dbLatencyMs") + " ms)."));
         out.put("warnings", warn);
         return out;
+    }
+
+    // ---------------- v17: Môi trường (Render hay Ubuntu, database, HTTPS, ổ đĩa, sao lưu trên máy) ----------------
+    static volatile Object[] TLS = null;   // {thời điểm kiểm tra, số ngày còn lại hoặc null}
+
+    static Map<String, Object> environment() {
+        Map<String, Object> e = new LinkedHashMap<>();
+        String os = null;
+        try { for (String l : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/etc/os-release"))) if (l.startsWith("PRETTY_NAME=")) os = l.substring(12).replace("\"", ""); } catch (Exception ignored) { }
+        boolean render = System.getenv("RENDER") != null || System.getenv("RENDER_SERVICE_ID") != null;
+        e.put("platform", render ? "Render" : os != null && os.contains("Ubuntu") ? "Ubuntu" : os != null ? os : System.getProperty("os.name"));
+        e.put("os", os);
+        String url = Objects.toString(vn.metamindcrew.config.AppConfig.env("DATABASE_URL"), "");
+        String host = url.replaceAll("^[a-z]+://([^@/]*@)?", "").replaceAll("[:/?].*$", "").toLowerCase(Locale.ROOT);
+        e.put("database", host.isEmpty() || host.equals("localhost") || host.startsWith("127.") ? "PostgreSQL trên máy này" : host.endsWith("neon.tech") ? "Neon" : "PostgreSQL ngoài");
+        try { e.put("dbVersion", Database.queryOne("SHOW server_version").values().iterator().next()); } catch (Exception ignored) { }
+        e.put("java", System.getProperty("java.version"));
+        e.put("cpus", Runtime.getRuntime().availableProcessors());
+        long ram = OllamaService.ramMb();
+        if (ram > 0) e.put("ramMb", ram);
+        try {
+            java.io.File d = new java.io.File(java.nio.file.Files.isDirectory(java.nio.file.Path.of("/var/lib/metamindcrew")) ? "/var/lib/metamindcrew" : System.getProperty("user.dir"));
+            e.put("diskFreeGb", Math.round(d.getUsableSpace() / 1e8) / 10.0);
+            e.put("diskTotalGb", Math.round(d.getTotalSpace() / 1e8) / 10.0);
+            if (d.getTotalSpace() > 0) e.put("diskFreePercent", Math.round(100.0 * d.getUsableSpace() / d.getTotalSpace()));
+        } catch (Exception ignored) { }
+        try (var st = java.nio.file.Files.list(java.nio.file.Path.of("/var/backups/metamindcrew"))) {
+            st.filter(p -> p.getFileName().toString().endsWith(".dump")).max(Comparator.comparingLong(p -> p.toFile().lastModified()))
+                    .ifPresent(p -> { e.put("lastDump", p.getFileName().toString()); e.put("lastDumpAt", java.time.Instant.ofEpochMilli(p.toFile().lastModified()).toString()); e.put("lastDumpMb", Math.round(p.toFile().length() / 1e5) / 10.0); });
+        } catch (Exception ignored) { }
+        String site = MailService.siteUrl();
+        e.put("siteUrl", site);
+        if (site != null && site.startsWith("https://")) {
+            Object[] c = TLS;
+            if (c == null || System.currentTimeMillis() - (long) c[0] > 6 * 3600_000L) {
+                Integer days = null;
+                String h = site.substring(8).replaceAll("[/:].*$", "");
+                try (javax.net.ssl.SSLSocket so = (javax.net.ssl.SSLSocket) javax.net.ssl.SSLSocketFactory.getDefault().createSocket()) {
+                    so.connect(new java.net.InetSocketAddress(h, 443), 4000);
+                    so.setSoTimeout(4000);
+                    so.startHandshake();
+                    var cert = (java.security.cert.X509Certificate) so.getSession().getPeerCertificates()[0];
+                    days = (int) ((cert.getNotAfter().getTime() - System.currentTimeMillis()) / 86_400_000L);
+                } catch (Exception ignored) { }
+                TLS = c = new Object[]{System.currentTimeMillis(), days};
+            }
+            if (c[1] != null) e.put("tlsDaysLeft", c[1]);
+        }
+        e.put("ollama", OllamaService.healthy() ? "Đang chạy" + (OllamaService.version == null ? "" : " " + OllamaService.version) + " · " + OllamaService.models().size() + " model" : "Không có");
+        return e;
     }
 
     static Object health(Ctx ctx) {

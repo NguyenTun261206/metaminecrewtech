@@ -48,6 +48,8 @@ public final class PlannerController {
         r.delete("/api/planner/items/{id}", PlannerController::deleteItem);
         r.post("/api/planner/items/{id}/stuck", PlannerController::stuck);
         r.post("/api/planner/items/{id}/book", PlannerController::bookOne);
+        r.post("/api/planner/items/{id}/quiz", ctx -> vn.metamindcrew.service.PlannerSmart.createQuiz(ctx.idParam(), ctx.requireUser()));
+        r.post("/api/planner/quizzes/{id}/submit", ctx -> vn.metamindcrew.service.PlannerSmart.submitQuiz(ctx.idParam(), ctx.body().get("answers"), ctx.requireUser()));
         r.post("/api/planner/book-all", PlannerController::bookAll);
         r.post("/api/planner/busy", PlannerController::busy);
         r.post("/api/planner/replan", PlannerController::replanNow);
@@ -85,7 +87,7 @@ public final class PlannerController {
     static Map<String, Object> full(Map<String, Object> p, long uid) {
         long pid = ((Number) p.get("id")).longValue();
         Map<String, Object> out = new LinkedHashMap<>(p);
-        List<Map<String, Object>> items = Database.query("SELECT id, week, phase, sort_order, kind, ref_id, title, detail, hours, slot, due_date, status, stuck_at, booked FROM plan_items WHERE plan_id = ? ORDER BY week, sort_order, id", pid);
+        List<Map<String, Object>> items = Database.query("SELECT id, week, phase, sort_order, kind, ref_id, title, detail, hours, slot, due_date, status, stuck_at, booked, auto_done FROM plan_items WHERE plan_id = ? ORDER BY week, sort_order, id", pid);
         for (var it : items) {
             it.put("kindLabel", PlannerService.KIND.getOrDefault((String) it.get("kind"), (String) it.get("kind")));
             it.put("link", link(it));

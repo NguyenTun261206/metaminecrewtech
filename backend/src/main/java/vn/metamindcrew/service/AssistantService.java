@@ -290,7 +290,6 @@ public final class AssistantService {
                 + "4. Hiểu câu hỏi nối tiếp theo các lượt trò chuyện trước.\n"
                 + "CÁCH TRẢ LỜI: tiếng Việt (hoặc theo ngôn ngữ người hỏi), " + style + ", tối đa khoảng " + maxWords + " từ, đi thẳng vào ý, không nhắc lại câu hỏi. "
                 + "Dùng gạch đầu dòng khi liệt kê, **in đậm** điểm chính. Khi nhắc trang hoặc mục có đường dẫn trong ngoặc vuông [..] ở DỮ LIỆU, chèn liên kết dạng [tên](đường-dẫn) đúng y đường dẫn đó.\n"
-                + "TRẢ VỀ JSON: {\"answer\": \"câu trả lời\", \"suggestions\": [\"tối đa 3 câu hỏi tiếp theo ngắn, người dùng có thể hỏi tiếp\"]}\n"
                 + (extra.isBlank() ? "" : "Hướng dẫn thêm của ban điều phối (không thay được quy tắc trên): " + extra + "\n");
     }
 
@@ -345,57 +344,36 @@ public final class AssistantService {
             }
             while (!history.isEmpty() && "assistant".equals(history.get(0)[0])) history.remove(0);   // bắt đầu bằng lượt người dùng
         }
-        List<String> toks = tokens(question);
-        List<Map<String, Object>> hits = retrieve(toks, 3, 8);
-        if (hits.size() < 2 && !prevUser.isEmpty()) {          // câu nối tiếp ("còn cái nào nữa?"): tìm thêm theo câu trước
-            List<String> more = new ArrayList<>(toks);
-            for (String t : tokens(prevUser)) if (!more.contains(t)) more.add(t);
-            if (more.size() > toks.size()) { List<Map<String, Object>> h2 = retrieve(more.size() > 8 ? more.subList(0, 8) : more, 3, 8); if (h2.size() > hits.size()) hits = h2; }
-        }
-        List<Help> helps = matchHelp(question, toks);
-
-        ObjectNode out = Json.obj();
-        ArrayNode sources = out.putArray("sources");
-        Set<String> seen = new HashSet<>();
-        for (var h : hits) if (seen.add(String.valueOf(h.get("link"))) && sources.size() < 4)
-            sources.addObject().put("title", String.valueOf(h.get("title"))).put("link", String.valueOf(h.get("link"))).put("kind", String.valueOf(h.get("label")));
-        for (var h : helps) if (h.link() != null && seen.add(h.link()) && sources.size() < 5) sources.addObject().put("title", h.title()).put("link", h.link()).put("kind", "Hướng dẫn");
-
-        actions(out, hits, u);
+        Prep p = prepare(question, history, prevUser, u, page);
+        ObjectNode out = p.out;
+        List<Map<String, Object>> hits = p.hits;
+        List<Help> helps = p.helps;
+        List<String> toks = p.toks;
+        String ck = cacheKey(question, history, u, page);
+        ObjectNode cached = ck == null || dryRun ? null : cacheGet(ck);
+        if (cached != null) { cached.put("cached", true); countFaq(helps); if (!dryRun) AiService.logUsage(u, "QA", 0, true, "CACHE", null); return cached; }
         if (AiService.available()) {
             try {
                 if (!dryRun) AiService.checkDailyLimit(u);
-                StringBuilder ctx = new StringBuilder("DỮ LIỆU CHUNG:\n").append(overview()).append(personal(u));
-                if (pageKey(page) != null) ctx.append("Người hỏi đang xem ").append(PAGES.get(pageKey(page))).append(" (ưu tiên hiểu câu hỏi theo trang này).\n");
-                if (!hits.isEmpty()) {
-                    ctx.append("DỮ LIỆU LIÊN QUAN ĐẾN CÂU HỎI:\n");
-                    for (var h : hits) ctx.append("- [").append(h.get("label")).append("] ").append(h.get("title")).append(": ").append(cut(String.valueOf(h.get("info")), 700)).append(" [").append(h.get("link")).append("]\n");
-                }
-                ctx.append("SỔ TAY CÁCH DÙNG WEB");
-                if (!helps.isEmpty()) {
-                    ctx.append(" (phần khớp câu hỏi):\n");
-                    for (var h : helps) ctx.append("- ").append(h.title()).append(": ").append(h.answer()).append(h.link() == null ? "" : " [" + h.link() + "]").append("\n");
-                } else {
-                    ctx.append(" (mục lục): ");
-                    List<String> ts = new ArrayList<>();
-                    for (String[] h : HELP) ts.add(h[1] + (h[3] == null ? "" : " [" + h[3] + "]"));
-                    ctx.append(String.join("; ", ts)).append("\n");
-                }
-                AiService.Result r = AiService.chatWithHistory(systemPrompt() + "\n" + ctx, history, question, 0.3, 900, true);
+                AiService.Result r;
+                AiService.GROUP.set("chat");
+                try { r = AiService.chatWithHistory(systemPrompt() + jsonRule() + "\n" + p.ctx, history, question, 0.3, 900, true); } finally { AiService.GROUP.remove(); }
                 String answer = r.text().trim();
                 JsonNode j = null;
                 try { j = Json.parse(AiService.extractJson(answer)); } catch (Exception ignored) { }
                 if (j != null && j.hasNonNull("answer")) {
                     answer = j.path("answer").asText().trim();
                     ArrayNode sg = out.putArray("suggestions");
-                    for (JsonNode s : j.path("suggestions")) if (sg.size() < 3 && !s.asText().isBlank() && s.asText().length() <= 120) sg.add(s.asText().trim());
+                    for (JsonNode sj : j.path("suggestions")) if (sg.size() < 3 && !sj.asText().isBlank() && sj.asText().length() <= 120) sg.add(sj.asText().trim());
                 }
                 if (answer.isBlank()) throw new ApiException(502, "AI trả lời rỗng");
                 out.put("answer", answer);
                 out.put("engine", "ai");
                 out.put("model", r.model());
+                if (!out.has("suggestions") || out.get("suggestions").isEmpty()) { ArrayNode sg = out.putArray("suggestions"); for (String x : suggestFrom(question, hits)) sg.add(x); }
                 if (!dryRun) AiService.logUsage(u, "QA", r.latencyMs(), true, r.provider(), r.model());
                 countFaq(helps);
+                if (ck != null && !dryRun) cachePut(ck, out);
                 return out;
             } catch (ApiException e) {
                 if (e.status == 429 && !dryRun && u != null) out.put("warning", e.getMessage());
@@ -407,11 +385,217 @@ public final class AssistantService {
         out.put("engine", "rules");
         if (!out.has("suggestions")) {
             ArrayNode sg = out.putArray("suggestions");
-            for (String s : defaultSuggestions(question)) sg.add(s);
+            for (String x : suggestFrom(question, hits)) sg.add(x);
         }
         countFaq(helps);
         if (!dryRun) AiService.logUsage(u, "QA", System.currentTimeMillis() - start, true, null, null);
         return out;
+    }
+
+    // ---------------- v17: chuẩn bị dữ liệu dùng chung cho trả lời thường và trả lời dần ----------------
+    record Prep(ObjectNode out, List<String> toks, List<Map<String, Object>> hits, List<Help> helps, String ctx) {}
+
+    static Prep prepare(String question, List<String[]> history, String prevUser, AuthUser u, String page) {
+        List<String> toks = tokens(question);
+        List<Map<String, Object>> hits = retrieve(toks, 3, 8);
+        if (hits.size() < 2 && !prevUser.isEmpty()) {          // câu nối tiếp ("còn cái nào nữa?"): tìm thêm theo câu trước
+            List<String> more = new ArrayList<>(toks);
+            for (String t : tokens(prevUser)) if (!more.contains(t)) more.add(t);
+            if (more.size() > toks.size()) { List<Map<String, Object>> h2 = retrieve(more.size() > 8 ? more.subList(0, 8) : more, 3, 8); if (h2.size() > hits.size()) hits = h2; }
+        }
+        List<Help> helps = matchHelp(question, toks);
+        // Hiểu theo nghĩa (Ollama + vector): thêm mục gần nghĩa mà tìm theo chữ bỏ sót
+        try {
+            if (KnowledgeService.enabled()) {
+                String sq = prevUser.isEmpty() || toks.size() >= 3 ? question : prevUser + " " + question;
+                Set<String> have = new HashSet<>();
+                for (var h : hits) have.add(String.valueOf(h.get("link")));
+                Set<String> helpTitles = new HashSet<>();
+                for (var h : helps) helpTitles.add(h.title());
+                List<Map<String, Object>> merged = new ArrayList<>(hits);
+                for (var m : KnowledgeService.search(sq, 8, null)) {
+                    String kind = String.valueOf(m.get("kind"));
+                    if ("HELP".equals(kind) || "FAQ".equals(kind)) {
+                        if (helpTitles.add(String.valueOf(m.get("title"))) && helps.size() < 4) {
+                            helps = new ArrayList<>(helps);
+                            helps.add(new Help(String.valueOf(m.get("title")), String.valueOf(m.get("info")), (String) m.get("link"), 2, null));
+                        }
+                        continue;
+                    }
+                    if (!have.add(String.valueOf(m.get("link")))) continue;
+                    m.put("score", 2);
+                    m.put("semantic", true);
+                    merged.add(m);
+                }
+                hits = merged.size() > 10 ? merged.subList(0, 10) : merged;
+            }
+        } catch (Exception e) { System.err.println("[Trợ lý] Tìm theo nghĩa lỗi: " + e.getMessage()); }
+
+        ObjectNode out = Json.obj();
+        ArrayNode sources = out.putArray("sources");
+        Set<String> seen = new HashSet<>();
+        for (var h : hits) if (seen.add(String.valueOf(h.get("link"))) && sources.size() < 4)
+            sources.addObject().put("title", String.valueOf(h.get("title"))).put("link", String.valueOf(h.get("link"))).put("kind", String.valueOf(h.get("label")));
+        for (var h : helps) if (h.link() != null && seen.add(h.link()) && sources.size() < 5) sources.addObject().put("title", h.title()).put("link", h.link()).put("kind", "Hướng dẫn");
+        actions(out, hits, u);
+
+        StringBuilder ctx = new StringBuilder("DỮ LIỆU CHUNG:\n").append(overview()).append(personal(u));
+        if (pageKey(page) != null) ctx.append("Người hỏi đang xem ").append(PAGES.get(pageKey(page))).append(" (ưu tiên hiểu câu hỏi theo trang này).\n");
+        if (!hits.isEmpty()) {
+            ctx.append("DỮ LIỆU LIÊN QUAN ĐẾN CÂU HỎI:\n");
+            for (var h : hits) ctx.append("- [").append(h.get("label")).append("] ").append(h.get("title")).append(": ").append(cut(String.valueOf(h.get("info")), 700)).append(" [").append(h.get("link")).append("]\n");
+        }
+        ctx.append("SỔ TAY CÁCH DÙNG WEB");
+        if (!helps.isEmpty()) {
+            ctx.append(" (phần khớp câu hỏi):\n");
+            for (var h : helps) ctx.append("- ").append(h.title()).append(": ").append(h.answer()).append(h.link() == null ? "" : " [" + h.link() + "]").append("\n");
+        } else {
+            ctx.append(" (mục lục): ");
+            List<String> ts = new ArrayList<>();
+            for (String[] h : HELP) ts.add(h[1] + (h[3] == null ? "" : " [" + h[3] + "]"));
+            ctx.append(String.join("; ", ts)).append("\n");
+        }
+        return new Prep(out, toks, hits, helps, ctx.toString());
+    }
+
+    static String jsonRule() { return "TRẢ VỀ JSON: {\"answer\": \"câu trả lời\", \"suggestions\": [\"tối đa 3 câu hỏi tiếp theo ngắn, người dùng có thể hỏi tiếp\"]}\n"; }
+
+    /** Câu hỏi gợi ý tiếp theo không cần AI: theo mục tìm thấy, rồi đến câu mặc định. */
+    static List<String> suggestFrom(String q, List<Map<String, Object>> hits) {
+        List<String> out = new ArrayList<>();
+        Set<String> kinds = new LinkedHashSet<>();
+        for (var h : hits) kinds.add(String.valueOf(h.get("kind")));
+        for (String k : kinds) {
+            String s = switch (k) {
+                case "EVENT" -> "Làm sao để đăng ký sự kiện?";
+                case "PROJECT" -> "Dự án nào đang tìm thêm người?";
+                case "MEMBER" -> "Đội ngũ chủ chốt gồm những ai?";
+                case "PATH" -> "Nên bắt đầu lộ trình nào trước?";
+                case "MENTOR" -> "Đặt lịch mentor thế nào?";
+                case "JOB" -> "Có tin thực tập nào mới không?";
+                case "COURSE" -> "Học xong khóa học có chứng nhận không?";
+                case "CHALLENGE" -> "Nộp bài thử thách ở đâu?";
+                default -> null;
+            };
+            if (s != null && !AiService.norm(q).contains(AiService.norm(s).substring(0, 10)) && out.size() < 3) out.add(s);
+        }
+        for (String s : defaultSuggestions(q)) if (out.size() < 3 && !out.contains(s)) out.add(s);
+        return out;
+    }
+
+    // ---------------- Nhớ câu trả lời lặp lại (câu hỏi chung, không hỏi về bản thân) ----------------
+    static final Map<String, Object[]> CACHE = Collections.synchronizedMap(new LinkedHashMap<>(128, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Object[]> e) { return size() > 300; }
+    });
+    static final java.util.regex.Pattern PERSONAL = java.util.regex.Pattern.compile("(^| )(toi|minh|em|tao|cua toi|ke hoach|ve cua|thong bao)( |$)");
+
+    static String cacheKey(String q, List<String[]> history, AuthUser u, String page) {
+        if (!SettingsService.flag("ai_answer_cache", true) || (history != null && !history.isEmpty())) return null;
+        String n = " " + AiService.norm(q).replaceAll("[^a-z0-9]+", " ").trim() + " ";
+        if (PERSONAL.matcher(n).find()) return null;
+        return n.trim() + "|" + Objects.toString(pageKey(page), "") + "|" + (u != null && u.isAdmin() ? "a" : u != null ? "m" : "g");
+    }
+    static ObjectNode cacheGet(String k) {
+        Object[] v = CACHE.get(k);
+        if (v == null || System.currentTimeMillis() - (long) v[0] > 15 * 60_000L) return null;
+        return ((ObjectNode) v[1]).deepCopy();
+    }
+    static void cachePut(String k, ObjectNode out) { if ("ai".equals(out.path("engine").asText())) CACHE.put(k, new Object[]{System.currentTimeMillis(), out.deepCopy()}); }
+    public static void clearCache() { CACHE.clear(); }
+
+    // ---------------- v17: trả lời dần từng chữ (SSE) ----------------
+    public interface Emit { void send(String event, ObjectNode data) throws java.io.IOException; }
+
+    public static void stream(String question, JsonNode historyIn, AuthUser u, String page, Emit emit) throws java.io.IOException {
+        if (question == null || question.isBlank()) throw ApiException.badRequest("Vui lòng nhập câu hỏi");
+        question = question.trim();
+        if (question.length() > 1000) throw ApiException.badRequest("Câu hỏi quá dài");
+        if (!SettingsService.flag("ai_qa_enabled", true)) throw new ApiException(503, "Trợ lý hỏi đáp đang tạm tắt");
+        long start = System.currentTimeMillis();
+        List<String[]> history = new ArrayList<>();
+        String prevUser = "";
+        if (historyIn != null && historyIn.isArray()) {
+            int from = Math.max(0, historyIn.size() - 6);
+            for (int i = from; i < historyIn.size(); i++) {
+                JsonNode h = historyIn.get(i);
+                String role = "assistant".equals(h.path("role").asText()) || "bot".equals(h.path("role").asText()) ? "assistant" : "user";
+                String text = h.path("text").asText("").trim();
+                if (text.isEmpty()) continue;
+                if (text.length() > 600) text = text.substring(0, 600) + "…";
+                history.add(new String[]{role, text});
+                if ("user".equals(role)) prevUser = text;
+            }
+            while (!history.isEmpty() && "assistant".equals(history.get(0)[0])) history.remove(0);
+        }
+        String ck = cacheKey(question, history, u, page);
+        ObjectNode cached = ck == null ? null : cacheGet(ck);
+        if (cached != null) {
+            ObjectNode meta = Json.obj(); meta.set("sources", cached.get("sources")); meta.set("actions", cached.get("actions")); meta.put("engine", "ai"); meta.put("cached", true);
+            emit.send("meta", meta);
+            ObjectNode d = Json.obj(); d.put("t", cached.path("answer").asText()); emit.send("delta", d);
+            ObjectNode done = Json.obj(); done.set("suggestions", cached.get("suggestions")); done.put("engine", "ai"); done.put("model", cached.path("model").asText("")); done.put("cached", true); done.put("ms", System.currentTimeMillis() - start);
+            emit.send("done", done);
+            AiService.logUsage(u, "QA", 0, true, "CACHE", null);
+            return;
+        }
+        Prep p = prepare(question, history, prevUser, u, page);
+        ObjectNode meta = Json.obj(); meta.set("sources", p.out.get("sources")); meta.set("actions", p.out.get("actions"));
+        boolean useAi = AiService.available();
+        String warning = null;
+        if (useAi) { try { AiService.checkDailyLimit(u); } catch (ApiException e) { useAi = false; warning = e.getMessage(); } }
+        meta.put("engine", useAi ? "ai" : "rules");
+        emit.send("meta", meta);
+
+        String answer = null, model = null, provider = null;
+        if (useAi) {
+            String system = systemPrompt() + "TRẢ LỜI BẰNG VĂN BẢN THƯỜNG (Markdown), KHÔNG trả về JSON.\n\n" + p.ctx;
+            try {
+                if (AiService.ollamaFor("chat")) {
+                    model = OllamaService.modelFor("chat");
+                    provider = "OLLAMA";
+                    final boolean[] any = {false};
+                    answer = OllamaService.stream(model, system, history, question, 0.3, 900, t -> {
+                        any[0] = true;
+                        try { ObjectNode d = Json.obj(); d.put("t", t); emit.send("delta", d); } catch (java.io.IOException io) { throw new java.io.UncheckedIOException(io); }
+                    });
+                } else throw new IllegalStateException("cloud");
+            } catch (java.io.UncheckedIOException io) { throw io.getCause(); }
+            catch (Exception e) {
+                if (answer == null && !"cloud".equals(e.getMessage())) { OllamaService.healthAt = 0; System.err.println("[Trợ lý] Ollama lỗi, chuyển khóa trên mạng: " + e.getMessage()); }
+                answer = null;
+                try {
+                    AiService.GROUP.set("chat");
+                    AiService.Result r;
+                    try { r = AiService.chatWithHistory(system, history, question, 0.3, 900, false); } finally { AiService.GROUP.remove(); }
+                    answer = r.text().trim(); model = r.model(); provider = r.provider();
+                    // khóa trên mạng không trả dần: gửi theo từng cụm chữ để giao diện vẫn hiện dần
+                    for (String part : answer.split("(?<=\\s)")) { ObjectNode d = Json.obj(); d.put("t", part); emit.send("delta", d); }
+                } catch (ApiException ae) {
+                    AiService.logUsage(u, "QA", System.currentTimeMillis() - start, false, null, null);
+                    warning = "AI tạm thời không trả lời được, đây là câu trả lời từ dữ liệu có sẵn.";
+                    answer = null;
+                }
+            }
+        }
+        String engine = answer != null ? "ai" : "rules";
+        if (answer == null) {
+            answer = fallback(question, p.toks, p.hits, p.helps);
+            ObjectNode d = Json.obj(); d.put("t", answer); d.put("replace", true); emit.send("delta", d);
+        }
+        List<String> sg = suggestFrom(question, p.hits);
+        ObjectNode done = Json.obj();
+        ArrayNode sga = done.putArray("suggestions"); for (String x : sg) sga.add(x);
+        done.put("engine", engine);
+        if (model != null && "ai".equals(engine)) done.put("model", model);
+        if (warning != null) done.put("warning", warning);
+        done.put("ms", System.currentTimeMillis() - start);
+        emit.send("done", done);
+        countFaq(p.helps);
+        AiService.logUsage(u, "QA", System.currentTimeMillis() - start, true, "ai".equals(engine) ? provider : null, "ai".equals(engine) ? model : null);
+        if ("ai".equals(engine) && ck != null) {
+            ObjectNode full = p.out.deepCopy(); full.put("answer", answer); full.put("engine", "ai"); if (model != null) full.put("model", model); full.set("suggestions", sga);
+            cachePut(ck, full);
+        }
     }
 
     static String pageKey(String page) {

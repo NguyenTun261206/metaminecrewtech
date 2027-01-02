@@ -6,7 +6,7 @@ set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Hãy chạy bằng sudo: sudo bash $0"; exit 1; }
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SVC_USER="metamindcrew"; DATA_DIR="/var/lib/metamindcrew"
-PORT="$(grep -E '^PORT=' /etc/metamindcrew/metamindcrew.env 2>/dev/null | cut -d= -f2)"; PORT="${PORT:-8080}"
+PORT="$(grep -E '^PORT=' /etc/metamindcrew/metamindcrew.env 2>/dev/null | cut -d= -f2 || true)"; PORT="${PORT:-8080}"
 OWNER="$(stat -c %U "$APP_DIR")"
 if [[ "${1:-}" != "--no-pull" && -d "$APP_DIR/.git" ]]; then
   echo "==> Lấy mã mới (git pull)"

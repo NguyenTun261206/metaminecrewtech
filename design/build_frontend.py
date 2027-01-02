@@ -196,7 +196,7 @@ LOADING = ('<p data-loading class="col-span-full font-body text-body-sm text-lig
            'Đang tải dữ liệu…</p>')
 
 
-HERO_IMG = re.compile(r'src="https://lh3\.googleusercontent\.com/[^"]*"(\s+alt="Nhóm sinh viên)')
+HERO_IMG = re.compile(r'src="https://lh3\.googleusercontent\.com/[^"]*"(\s+alt="(?:Nhóm sinh viên|Đội ngũ Meta-mind-crew))')
 
 
 HOME_COMMUNITY = """
@@ -233,7 +233,7 @@ def fix_home(h):
     i = h.find('<main id="trang-chu"')
     j = h.find('</main>', i)
     h = h[:j] + HOME_COMMUNITY + '    ' + h[j:]
-    h = HERO_IMG.sub(r'src="assets/img/hero-students.jpg"\1', h)
+    h = HERO_IMG.sub(r'src="assets/img/hero-team.jpg"\1', h)
     h = h.replace('tabular-nums">14 trường</dd>', 'tabular-nums" id="stat-schools"><span data-num>–</span> trường</dd>')
     h = h.replace('tabular-nums">28 dự án</dd>', 'tabular-nums" id="stat-projects"><span data-num>–</span> dự án</dd>')
     h = h.replace('tabular-nums">160+ bạn</dd>', 'tabular-nums" id="stat-members"><span data-num>–</span> bạn</dd>')
@@ -575,8 +575,8 @@ def optimize():
         t = re.sub(r'(src|href)="((?:\.\./)?)(assets/(?:css|js)/[^"?]+\.(?:css|js))"', bump, t)
         # Ảnh nhẹ hơn: logo 96px cho đầu trang, ảnh lớn trang chủ dạng WebP theo cỡ màn hình
         t = t.replace('assets/img/logo-mmc.webp" alt="" width="44" height="44"', 'assets/img/logo-mmc-96.webp" alt="" width="44" height="44"')
-        t = t.replace('<img src="assets/img/hero-students.jpg"', '<img src="assets/img/hero-students-1024.webp" srcset="assets/img/hero-students-640.webp 640w, assets/img/hero-students-1024.webp 1024w" '
-                      'sizes="(min-width: 1024px) 50vw, 100vw" width="1024" height="768" fetchpriority="high"')
+        t = t.replace('<img src="assets/img/hero-team.jpg"', '<img src="assets/img/hero-team-1024.webp" srcset="assets/img/hero-team-640.webp 640w, assets/img/hero-team-1024.webp 1024w, assets/img/hero-team-1280.webp 1280w" '
+                      'sizes="(min-width: 1024px) 42vw, 100vw" width="1280" height="720" fetchpriority="high"')
         # Màn 1024–1279px: ẩn chữ "Meta-mind-crew" cạnh logo (logo vẫn còn) để menu không tràn ngang
         t = t.replace('<span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface whitespace-nowrap">Meta-mind-crew</span>\n          </a>',
                       '<span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface whitespace-nowrap lg:sr-only xl:not-sr-only">Meta-mind-crew</span>\n          </a>', 1)

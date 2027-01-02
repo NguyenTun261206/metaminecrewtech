@@ -526,6 +526,7 @@ public final class PlannerAuto {
     /** Admin bấm "Chạy ngay": chạy mọi việc tự động của AI Planner (không chờ giờ hẹn). */
     public static Map<String, Object> runAll() {
         Map<String, Object> out = new LinkedHashMap<>();
+        out.put("autoDone", PlannerSmart.autoTick());
         int moved = 0;
         for (var p : Database.query("SELECT id FROM plans WHERE status = 'ACTIVE'")) moved += PlannerService.replan(((Number) p.get("id")).longValue(), null);
         out.put("replanned", moved);

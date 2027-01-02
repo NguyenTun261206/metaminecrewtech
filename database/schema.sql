@@ -1624,3 +1624,30 @@ CREATE TABLE IF NOT EXISTS plan_invites (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_plan_invites_to ON plan_invites(to_user_id, status);
+
+-- v17: AI Ollama trên máy chủ – tốc độ từng lượt, kiến thức cộng đồng (vector nghĩa)
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS first_token_ms INT;
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS tokens_per_sec REAL;
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS task_group VARCHAR(10);
+CREATE TABLE IF NOT EXISTS ai_knowledge (
+    key             VARCHAR(300) PRIMARY KEY,          -- KIND|đường dẫn
+    kind            VARCHAR(12) NOT NULL,
+    label           VARCHAR(40) NOT NULL,
+    title           VARCHAR(300) NOT NULL,
+    link            VARCHAR(300),
+    info            TEXT,
+    hash            VARCHAR(64) NOT NULL,
+    model           VARCHAR(80) NOT NULL,
+    vec             REAL[] NOT NULL,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE plan_items ADD COLUMN IF NOT EXISTS auto_done BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS plan_quizzes (
+    id              BIGSERIAL PRIMARY KEY,
+    item_id         BIGINT NOT NULL REFERENCES plan_items(id) ON DELETE CASCADE,
+    questions       JSONB NOT NULL,
+    score           INT,
+    total           INT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    submitted_at    TIMESTAMPTZ
+);

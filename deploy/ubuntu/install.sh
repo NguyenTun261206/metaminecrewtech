@@ -6,19 +6,23 @@
 #     sudo bash deploy/ubuntu/install.sh --db neon             # dùng Neon (hỏi chuỗi kết nối)
 #     sudo bash deploy/ubuntu/install.sh --domain test.metamindcrew.tech --email ban@gmail.com   # kèm HTTPS
 #     sudo bash deploy/ubuntu/install.sh --domain metamindcrew.tech --www --email ban@gmail.com  # cả www
+#       thêm --redirect-from duannguyentuan.id.vn : tên miền cũ (và www) tự chuyển sang tên miền mới, giữ đường dẫn
+#     sudo bash deploy/ubuntu/install.sh --ollama              # kèm AI Ollama chạy ngay trên máy (miễn phí)
 #  Chạy lại lần nữa an toàn: giữ nguyên file cấu hình và database đã có.
 # =====================================================================
 set -euo pipefail
 
-DB_MODE="local"; DOMAIN=""; EMAIL=""; PORT="8080"; WWW=0
+DB_MODE="local"; DOMAIN=""; EMAIL=""; PORT="8080"; WWW=0; OLLAMA=0; OLD=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --db) DB_MODE="$2"; shift 2 ;;
     --domain) DOMAIN="$2"; shift 2 ;;
     --email) EMAIL="$2"; shift 2 ;;
     --www) WWW=1; shift ;;
+    --ollama) OLLAMA=1; shift ;;
+    --redirect-from) OLD="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
-    -h|--help) sed -n 2,10p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,12p "$0"; exit 0 ;;
     *) echo "Không hiểu tham số: $1"; exit 1 ;;
   esac
 done
@@ -80,7 +84,7 @@ PORT=$PORT
 BIND_HOST=127.0.0.1
 STATIC_DIR=$APP_DIR/frontend
 SITE_URL=$SITE_URL
-CORS_ORIGINS=$SITE_URL,https://metamindcrew.tech,https://www.metamindcrew.tech
+CORS_ORIGINS=$SITE_URL$([[ -n $DOMAIN && $WWW == 1 ]] && echo ",https://www.$DOMAIN")
 APP_TIMEZONE=Asia/Ho_Chi_Minh
 ADMIN_USERNAME=admin
 ADMIN_EMAIL=
@@ -176,19 +180,31 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host \$host;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_buffering off;
         proxy_cache off;
         proxy_read_timeout 1h;
     }
+    # Trợ lý trả lời dần từng chữ (AI Ollama): không đệm để chữ hiện ngay
+    location = /api/assistant/stream {
+        proxy_pass http://127.0.0.1:$PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 300s;
+    }
     location / {
         proxy_pass http://127.0.0.1:$PORT;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_read_timeout 120s;
+        proxy_read_timeout 300s;
     }
 }
 EOF
@@ -205,7 +221,38 @@ if [[ -n $DOMAIN && -n $EMAIL ]]; then
   else
     sed -i 's/listen 443 ssl;/listen 443 ssl http2;/; s/listen \[::\]:443 ssl;/listen [::]:443 ssl http2;/' /etc/nginx/sites-available/metamindcrew
   fi
+  # Vào bằng IP (http://IP) thì chuyển sang tên miền, thay vì trang 404 của nginx
+  cat > /etc/nginx/sites-available/metamindcrew-ip <<IPCONF
+server {
+    listen 80 default_server;
+    $([[ -s /proc/net/if_inet6 ]] && echo "listen [::]:80 default_server;")
+    server_name _;
+    return 301 https://$DOMAIN\$request_uri;
+}
+IPCONF
+  ln -sf /etc/nginx/sites-available/metamindcrew-ip /etc/nginx/sites-enabled/metamindcrew-ip
   nginx -t -q && systemctl reload nginx
+  # Tên miền cũ → tên miền mới (liên kết cũ trong email, mã QR, bài đăng vẫn dùng được)
+  if [[ -n $OLD ]]; then
+    say "   Chuyển $OLD (và www.$OLD) sang https://$DOMAIN"
+    cat > /etc/nginx/sites-available/metamindcrew-old <<OLDCONF
+server {
+    listen 80;
+    $([[ -s /proc/net/if_inet6 ]] && echo "listen [::]:80;")
+    server_name $OLD www.$OLD;
+    return 301 https://$DOMAIN\$request_uri;
+}
+OLDCONF
+    ln -sf /etc/nginx/sites-available/metamindcrew-old /etc/nginx/sites-enabled/metamindcrew-old
+    nginx -t -q && systemctl reload nginx
+    OLD_NAMES="-d $OLD"
+    # chỉ xin cho www.<cũ> khi nó trỏ cùng máy với <cũ> (nếu còn trỏ Render thì bỏ qua để không hỏng cả lần xin)
+    A1="$(getent ahostsv4 "$OLD" | awk 'NR==1{print $1}')"; A2="$(getent ahostsv4 "www.$OLD" | awk 'NR==1{print $1}')"
+    [[ -n $A2 && $A2 == "$A1" ]] && OLD_NAMES="$OLD_NAMES -d www.$OLD"
+    certbot --nginx $OLD_NAMES --non-interactive --agree-tos -m "$EMAIL" --no-redirect \
+      || echo "!! Chưa xin được HTTPS cho $OLD: kiểm tra bản ghi A của $OLD trỏ về IP máy này (http vẫn tự chuyển)."
+    nginx -t -q && systemctl reload nginx
+  fi
 fi
 
 if [[ $DB_MODE == local ]]; then
@@ -218,6 +265,8 @@ find /var/backups/metamindcrew -name 'mmc-*.dump' -mtime +7 -delete
 EOF
   chmod 755 /etc/cron.daily/metamindcrew-db
 fi
+
+if [[ $OLLAMA == 1 ]]; then bash "$APP_DIR/deploy/ubuntu/install-ollama.sh" --no-restart; systemctl restart metamindcrew; fi
 
 say "7/7 Chờ backend khởi động"
 for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 2; done

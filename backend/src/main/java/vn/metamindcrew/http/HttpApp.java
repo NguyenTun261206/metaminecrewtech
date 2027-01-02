@@ -30,6 +30,9 @@ public class HttpApp {
             Map.entry("png", "image/png"), Map.entry("jpg", "image/jpeg"), Map.entry("jpeg", "image/jpeg"),
             Map.entry("svg", "image/svg+xml"), Map.entry("ico", "image/x-icon"), Map.entry("webp", "image/webp"));
 
+    /** Trình xử lý trả về giá trị này khi đã tự ghi phản hồi (SSE). */
+    public static final Object STREAMED = new Object();
+
     public HttpApp(Router router, AppConfig cfg) {
         this.router = router;
         this.cfg = cfg;
@@ -81,6 +84,7 @@ public class HttpApp {
                 }
             }
             Object result = h.handle(ctx);
+            if (result == STREAMED) return;             // trình xử lý đã tự ghi (trả lời dần – SSE)
             if (!"GET".equals(ctx.method) && ctx.status < 400) PublicCache.clear();
             if (result instanceof RawResponse raw) {
                 raw.headers.forEach((k, v) -> ex.getResponseHeaders().set(k, v));

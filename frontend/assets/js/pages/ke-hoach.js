@@ -92,14 +92,16 @@
     var check = opts.track ? '<button type="button" data-done="' + it.id + '" data-on="' + (done ? 0 : 1) + '" role="checkbox" aria-checked="' + done + '" aria-label="' + (done ? 'Bỏ đánh dấu xong: ' : 'Đánh dấu xong: ') + esc(it.title) + '" class="mt-0.5 w-6 h-6 shrink-0 rounded border inline-flex items-center justify-center ' +
       (done ? 'bg-light-primary border-light-primary text-light-on-primary' : 'border-light-outline hover:border-light-primary') + '">' + (done ? icon('check', 'text-[16px]') : '') + '</button>' : '';
     var tools = opts.track && !done && !skipped
-      ? '<button type="button" data-stuck="' + it.id + '" class="' + BTN_SM + ' border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">' + icon('help', 'text-[16px]') + 'Bị kẹt</button>' +
+      ? (it.kind === 'MILESTONE' && (MMC.siteConfig || {}).plannerQuiz !== false ? '<button type="button" data-quiz="' + it.id + '" class="' + BTN_SM + ' border-light-primary text-light-primary bg-light-surface-container-lowest hover:bg-light-surface-container-low">' + icon('quiz', 'text-[16px]') + 'Kiểm tra nhanh 5 câu</button>' : '') +
+        '<button type="button" data-stuck="' + it.id + '" class="' + BTN_SM + ' border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">' + icon('help', 'text-[16px]') + 'Bị kẹt</button>' +
         '<button type="button" data-skip="' + it.id + '" class="' + BTN_SM + ' border-transparent text-light-on-surface-variant hover:underline">Bỏ qua</button>'
       : (opts.track && skipped ? '<button type="button" data-unskip="' + it.id + '" class="' + BTN_SM + ' border-transparent text-light-secondary hover:underline">Làm lại</button>' : '');
     var remove = opts.draft ? '<button type="button" data-del="' + it.id + '" aria-label="Bỏ việc này khỏi kế hoạch" class="w-8 h-8 shrink-0 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low">' + icon('close') + '</button>' : '';
     return '<li class="p-gutter-md rounded border ' + (it.stuckAt && !done ? 'border-light-error' : 'border-light-outline-variant') + ' bg-light-surface-container-lowest flex gap-gutter-sm' + (done || skipped ? ' opacity-70' : '') + '">' + check +
       '<div class="flex-1 min-w-0 flex flex-col gap-1"><div class="flex flex-wrap items-center gap-gutter-xs">' + chip(it) +
       '<span class="font-label text-label-sm text-light-on-surface-variant">' + esc(it.slot || '') + (it.dueDate && it.kind !== 'EVENT' ? ' · ' + dm(it.dueDate) : '') + ' · ' + Number(it.hours) + ' giờ</span>' +
-      (it.stuckAt && !done ? '<span class="font-label text-label-sm text-light-error">Đang kẹt</span>' : '') + '</div>' +
+      (it.stuckAt && !done ? '<span class="font-label text-label-sm text-light-error">Đang kẹt</span>' : '') +
+      (it.autoDone && done ? '<span class="font-label text-label-sm text-light-secondary" title="Web thấy bạn đã làm việc này (nộp bài, điểm danh, gửi đơn…)">AI tự đánh dấu</span>' : '') + '</div>' +
       '<span class="font-title text-title-md text-light-on-surface' + (done || skipped ? ' line-through' : '') + '">' + esc(it.title) + '</span>' +
       (it.detail ? '<span class="font-body text-body-sm text-light-on-surface-variant">' + esc(it.detail) + '</span>' : '') +
       '<div class="flex flex-wrap items-center gap-gutter-xs pt-1">' + act + open + tools + '</div></div>' + remove + '</li>';
@@ -267,6 +269,47 @@
     }
     app.innerHTML = invitesHtml() + (s.draft && !viewActive ? draftHtml(s.draft) : activeHtml(s.active));
   }
+  // v17: kiểm tra nhanh cuối giai đoạn (AI ra 5 câu; dưới 60% thì AI thêm bài ôn vào tuần sau)
+  function quiz(id, btn) {
+    btn.disabled = true; var old = btn.innerHTML; btn.innerHTML = icon('hourglass_top', 'text-[16px]') + 'AI đang ra đề…';
+    api.post('/api/planner/items/' + id + '/quiz', {}).then(function (q) {
+      btn.disabled = false; btn.innerHTML = old;
+      var wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-gutter-md';
+      wrap.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="qz-t" class="w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-md sm:rounded-md bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">' +
+        '<div class="flex items-start gap-gutter-sm"><h2 id="qz-t" class="flex-1 font-title text-title-lg">' + esc(q.title) + '</h2><button type="button" data-x aria-label="Đóng" class="w-9 h-9 rounded inline-flex items-center justify-center hover:bg-light-surface-container-low">' + icon('close') + '</button></div>' +
+        '<form class="flex flex-col gap-gutter-md">' + q.questions.map(function (x, i) {
+          return '<fieldset class="flex flex-col gap-gutter-xs" data-q="' + i + '"><legend class="font-title text-title-md pb-1">' + (i + 1) + '. ' + esc(x.q) + '</legend>' + x.options.map(function (o, k) {
+            return '<label class="flex items-start gap-gutter-xs p-gutter-sm rounded border border-light-outline-variant cursor-pointer hover:bg-light-surface-container-low font-body text-body-md"><input type="radio" name="q' + i + '" value="' + k + '" required class="mt-1">' + esc(o) + '</label>';
+          }).join('') + '<p data-ex class="font-body text-body-sm" hidden></p></fieldset>';
+        }).join('') + '<div data-res hidden class="p-gutter-md rounded bg-light-surface-container-low font-body text-body-md"></div>' +
+        '<div class="flex gap-gutter-xs"><button type="submit" class="' + ui.BTN_PRIMARY + '">Nộp bài</button><button type="button" data-x class="' + ui.BTN_SECONDARY + '">Để sau</button></div></form></div>';
+      document.body.appendChild(wrap);
+      var close = function () { wrap.remove(); };
+      wrap.addEventListener('click', function (e) { if (e.target === wrap || e.target.closest('[data-x]')) { close(); reload(); } });
+      wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); reload(); } });
+      var form = wrap.querySelector('form');
+      form.querySelector('input').focus();
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var ans = q.questions.map(function (x, i) { var c = form.querySelector('input[name=q' + i + ']:checked'); return c ? Number(c.value) : -1; });
+        var sb = form.querySelector('button[type=submit]'); sb.disabled = true;
+        api.post('/api/planner/quizzes/' + q.quizId + '/submit', { answers: ans }).then(function (r) {
+          r.review.forEach(function (rv, i) {
+            var fs = form.querySelector('[data-q="' + i + '"]'), ex = fs.querySelector('[data-ex]');
+            fs.querySelectorAll('label').forEach(function (l, k) { if (k === rv.correct) l.classList.add('border-light-secondary', 'bg-light-surface-container-low'); else if (k === rv.picked) l.classList.add('border-light-error'); });
+            fs.querySelectorAll('input').forEach(function (inp) { inp.disabled = true; });
+            ex.hidden = false; ex.className = 'font-body text-body-sm ' + (rv.ok ? 'text-light-secondary' : 'text-light-error');
+            ex.textContent = (rv.ok ? 'Đúng. ' : 'Chưa đúng. ') + (rv.explain || '');
+          });
+          var res = form.querySelector('[data-res]'); res.hidden = false;
+          res.innerHTML = '<b>' + r.score + '/' + r.total + '</b> · ' + esc(r.message);
+          sb.remove(); form.querySelector('[data-x]').textContent = 'Đóng';
+          res.scrollIntoView({ block: 'nearest' });
+        }, function (er) { sb.disabled = false; ui.toast(er.message, 'error'); });
+      });
+    }, function (er) { btn.disabled = false; btn.innerHTML = old; ui.toast(er.message, 'error'); });
+  }
   function reload() { return api.get('/api/planner').then(function (d) { state = d; if (!d.draft) viewActive = false; render(); }); }
 
   function bindForm() {
@@ -338,6 +381,7 @@
       return;
     }
     if (t.hasAttribute('data-stuck')) return stuck(Number(t.getAttribute('data-stuck')));
+    if (t.hasAttribute('data-quiz')) return quiz(Number(t.getAttribute('data-quiz')), t);
     if (t.hasAttribute('data-skip') || t.hasAttribute('data-unskip')) {
       var sid = t.getAttribute('data-skip') || t.getAttribute('data-unskip');
       api.post('/api/planner/items/' + sid + '/skip', { skip: t.hasAttribute('data-skip') }).then(reload, function (er) { ui.toast(er.message, 'error'); });

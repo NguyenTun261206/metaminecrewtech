@@ -112,6 +112,8 @@ Script cài Java 21, Maven, nginx, PostgreSQL; tạo file cấu hình `/etc/meta
 - Cập nhật sau mỗi lần đẩy code: `sudo bash deploy/ubuntu/update.sh`.
 - Quên mật khẩu / đăng nhập báo sai: `sudo bash deploy/ubuntu/reset-admin.sh` (in mật khẩu mới cho Admin, gỡ tạm khóa).
 - Kiểm tra cấu hình và tình trạng (không in bí mật): `sudo bash deploy/ubuntu/check-env.sh`.
+- AI Ollama chạy ngay trên máy (miễn phí, dữ liệu không ra ngoài): `sudo bash deploy/ubuntu/install-ollama.sh` rồi quản lý ở Admin › AI trên máy chủ (Ollama).
+- Tự cập nhật mỗi khi đẩy mã lên GitHub: `sudo bash deploy/ubuntu/auto-update.sh --enable` (kiểm tra mỗi 2 phút; bản lỗi tự quay về bản cũ; `--status` xem tình trạng, `--disable` tắt).
 - Xem log: `sudo journalctl -u metamindcrew -f`. Gỡ dịch vụ (giữ dữ liệu): `sudo bash deploy/ubuntu/uninstall.sh`.
 - Đăng nhập Google trên máy này: thêm địa chỉ máy (vd `http://IP` hoặc `https://ten-mien`) vào "Authorized JavaScript origins".
 
@@ -218,7 +220,7 @@ Quy tắc kiểm duyệt (đổi ở Điều khiển hệ thống): tài khoản
 
 **Biến môi trường mới (không bắt buộc):**
 - `RESEND_API_KEY`, `MAIL_FROM`, `SITE_URL`: gửi email qua [Resend](https://resend.com) (miễn phí 3.000 thư/tháng). Cần xác minh tên miền gửi trên Resend.
-- `GOOGLE_CLIENT_ID`: tạo OAuth Client ID loại "Web application" trên Google Cloud Console, thêm `https://metamindcrew.tech` vào "Authorized JavaScript origins".
+- `GOOGLE_CLIENT_ID`: tạo OAuth Client ID loại "Web application" trên Google Cloud Console, thêm `https://metamindcrew.tech` (và `https://www.metamindcrew.tech`) vào "Authorized JavaScript origins".
 
 Công tắc mới ở Điều khiển hệ thống: AI kiểm duyệt, AI gợi ý lời giải, gửi email thông báo, đăng nhập Google, dung lượng thư viện.
 
@@ -287,6 +289,20 @@ Thứ tự dựng giao diện: `python3 design/build_frontend.py` → build Tail
 | Kiểm tra trợ năng, SEO, tốc độ | `admin/kiem-tra-trang.html` | Chấm điểm 10 trang công khai ngay trên trình duyệt |
 
 Kiểm tra: `python3 tests/api_v11.py`.
+
+## 7l. Bản v17 – AI Ollama trên máy chủ, trợ lý trả lời dần, huấn luyện AI cộng đồng
+- **AI chạy ngay trên máy chủ (Ollama)**: mọi tính năng AI (trợ lý, Telegram, AI Planner, nhập dữ liệu, dịch, kiểm duyệt…) gọi Ollama trước; khóa AI trên mạng chỉ là dự phòng.
+  Cài trên Ubuntu: `sudo bash deploy/ubuntu/install-ollama.sh` (tải model theo RAM: 8 GB → `qwen2.5:3b` + `bge-m3`). Ollama chỉ nghe `127.0.0.1:11434`, không cần mở cổng.
+  Biến môi trường tùy chọn: `OLLAMA_URL` (mặc định `http://127.0.0.1:11434`). Trên Render không có Ollama: web tự dùng khóa AI như cũ.
+- **Chia việc theo nhóm**: Trò chuyện / Việc dài / Việc nhẹ / Hiểu nghĩa, mỗi nhóm một model và một tuyến (Ollama trước · chỉ Ollama · chỉ khóa trên mạng).
+- **Trả lời dần từng chữ**: `POST /api/assistant/stream` (Server-Sent Events `meta` → `delta`… → `done`); nginx không đệm đường dẫn này. Câu hỏi chung lặp lại được trả ngay từ bộ nhớ 15 phút.
+- **Khung chat mới** (theo bản demo đã duyệt): tiêu đề một dòng, chữ to, một nút làm chính, nguồn gộp lại, nút đánh giá mờ, gợi ý dạng viên tròn, phóng to có danh sách cuộc trò chuyện (lưu trên máy), nút dừng trả lời, theo chế độ sáng/tối.
+- **Huấn luyện AI cộng đồng**: dữ liệu web + sổ tay + câu hỏi thường gặp được biến thành vector nghĩa (`bge-m3`), tự cập nhật phần đổi mỗi 10 phút; trợ lý hiểu câu hỏi theo nghĩa. Admin sửa "tính cách & hướng dẫn riêng".
+- **Trang Admin › AI trên máy chủ (Ollama)**: trạng thái, thời gian ra chữ đầu, token/giây, chọn model, tải/xóa model, cập nhật kiến thức, thử tìm theo nghĩa, thống kê 14 ngày, thử nhanh.
+- **Sức khỏe hệ thống › Môi trường**: Render hay Ubuntu, loại database, ổ đĩa, hạn chứng chỉ HTTPS, bản sao lưu hằng đêm trên máy, Ollama.
+- **AI Planner đọc tiến độ thật**: nộp thử thách, học hết khóa, được điểm danh, gửi đơn dự án/việc làm, mentor nhận lịch → việc tự xong (5 phút quét một lần; công tắc `planner_auto_tick`).
+- **Kiểm tra nhanh cuối giai đoạn**: ở mốc kiểm tra, AI ra 5 câu trắc nghiệm; dưới 60% tự thêm 2 giờ ôn vào tuần sau (công tắc `planner_quiz`).
+- Kiểm tra: `tests/api_v17.py` (cần Ollama giả ở 11434 và AI giả ở 9099).
 
 ## 7k. Bản v16 – AI Planner tự động hóa
 

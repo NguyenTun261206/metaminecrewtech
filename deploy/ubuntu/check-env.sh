@@ -58,7 +58,7 @@ elif not r.startswith("re_"): bad("RESEND_API_KEY phải bắt đầu bằng re_
 else:
     ok("RESEND_API_KEY đúng dạng")
     mf = env.get("MAIL_FROM", "")
-    ok("MAIL_FROM = " + mf) if re.search(r"@[\w.-]+\.\w+", mf) else bad("MAIL_FROM thiếu hoặc sai, vd: Meta-mind-crew <no-reply@metamindcrew.tech>")
+    ok("MAIL_FROM = " + mf) if re.search(r"@[\w.-]+\.\w+", mf) else bad("MAIL_FROM thiếu hoặc sai, vd: Meta-mind-crew <no-reply@duannguyentuan.id.vn>")
 g = env.get("GOOGLE_CLIENT_ID", "")
 if g: ok("GOOGLE_CLIENT_ID đúng dạng") if g.endswith(".apps.googleusercontent.com") else bad("GOOGLE_CLIENT_ID sai dạng")
 t = env.get("TELEGRAM_BOT_TOKEN", "")
@@ -94,3 +94,11 @@ fi
 if [[ $HOME_HTML == *"Welcome to nginx"* ]]; then echo "Qua nginx: đang hiện trang mặc định của nginx, chưa trỏ vào web – chạy lại install.sh"
 elif [[ $HOME_HTML == *"Meta-mind-crew"* ]]; then echo "Qua nginx: trang chủ Meta-mind-crew OK${H:+ (HTTPS trên máy chạy tốt – nếu từ ngoài không vào được: mở cổng 443 trên AWS)}"
 else echo "Qua nginx: lỗi – kiểm tra: sudo nginx -t"; fi
+# AI Ollama (nếu đã cài)
+if command -v ollama >/dev/null 2>&1; then
+  V="$(curl -fsS --max-time 3 http://127.0.0.1:11434/api/version 2>/dev/null || true)"
+  if [[ -n $V ]]; then echo "Ollama:    đang chạy $V · model: $(ollama list 2>/dev/null | awk 'NR>1{print $1}' | paste -sd' ' -)"
+  else echo "Ollama:    đã cài nhưng chưa chạy – sudo systemctl restart ollama"; fi
+else
+  echo "Ollama:    chưa cài (tùy chọn) – sudo bash deploy/ubuntu/install-ollama.sh"
+fi

@@ -35,7 +35,7 @@ public final class PublicController {
 
     public static void register(Router r) {
         // version: để biết Render đã chạy bản code mới chưa; secretFile: có đọc được Secret Files (chỉ đếm số biến, không lộ tên/giá trị)
-        r.get("/api/health", ctx -> Map.of("status", "ok", "time", new Date().toInstant().toString(), "version", "v16", "configFromFile", vn.metamindcrew.config.AppConfig.fileKeys().size()));
+        r.get("/api/health", ctx -> Map.of("status", "ok", "time", new Date().toInstant().toString(), "version", "v17", "configFromFile", vn.metamindcrew.config.AppConfig.fileKeys().size()));
         r.get("/api/public/config", PublicController::config);
         r.get("/api/public/home", PublicController::home);
         r.get("/api/public/stats", PublicController::publicStats);
@@ -46,6 +46,7 @@ public final class PublicController {
         r.get("/api/public/contact", PublicController::contact);
         r.post("/api/public/visit", PublicController::visit);
         r.post("/api/assistant/ask", PublicController::ask);
+        r.post("/api/assistant/stream", PublicController::askStream);
 
         // Thành viên đã đăng nhập
         r.post("/api/messages", PublicController::sendMessage);
@@ -59,6 +60,7 @@ public final class PublicController {
         m.put("maintenance", SettingsService.flag("maintenance_mode", false));
         m.put("appSync", SettingsService.flag("app_sync", true));
         m.put("aiAssistant", SettingsService.flag("ai_qa_enabled", true));
+        m.put("plannerQuiz", SettingsService.flag("planner_quiz", true) && vn.metamindcrew.service.AiService.available());
         m.put("categories", CATEGORIES);
         m.put("googleClientId", AccountController.googleClientId());
         m.put("mailEnabled", vn.metamindcrew.service.MailService.enabled());
@@ -261,6 +263,42 @@ public final class PublicController {
         Object cmd = planCommand(ctx.user, ctx.str("question"));
         if (cmd != null) return cmd;
         return vn.metamindcrew.service.AssistantService.ask(ctx.str("question"), ctx.body().get("history"), ctx.user, false, ctx.str("page"));
+    }
+
+    /** v17: trả lời dần từng chữ (Server-Sent Events: meta → delta… → done). Lỗi trước khi bắt đầu trả về JSON như thường. */
+    static Object askStream(Ctx ctx) throws java.io.IOException {
+        SettingsService.checkMaintenance(ctx);
+        ASK_LIMIT.check("ask:" + ctx.clientIp(), "Bạn hỏi quá nhanh, vui lòng đợi một chút");
+        String q = ctx.str("question");
+        if (q == null || q.isBlank()) throw ApiException.badRequest("Vui lòng nhập câu hỏi");
+        Object cmd = planCommand(ctx.user, q);
+        var h = ctx.ex.getResponseHeaders();
+        h.set("Content-Type", "text/event-stream; charset=utf-8");
+        h.set("Cache-Control", "no-cache, no-transform");
+        h.set("X-Accel-Buffering", "no");
+        ctx.ex.sendResponseHeaders(200, 0);
+        try (java.io.OutputStream os = ctx.ex.getResponseBody()) {
+            vn.metamindcrew.service.AssistantService.Emit emit = (ev, data) -> {
+                os.write(("event: " + ev + "\ndata: " + data.toString() + "\n\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                os.flush();
+            };
+            if (cmd != null) {
+                @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) cmd;
+                var meta = vn.metamindcrew.http.Json.obj(); meta.putArray("sources"); meta.putArray("actions"); meta.put("engine", "planner");
+                emit.send("meta", meta);
+                var d = vn.metamindcrew.http.Json.obj(); d.put("t", String.valueOf(m.get("answer"))); emit.send("delta", d);
+                var done = vn.metamindcrew.http.Json.obj(); var sg = done.putArray("suggestions"); for (Object o : (List<?>) m.get("suggestions")) sg.add(String.valueOf(o)); done.put("engine", "planner");
+                emit.send("done", done);
+            } else {
+                try {
+                    vn.metamindcrew.service.AssistantService.stream(q, ctx.body().get("history"), ctx.user, ctx.str("page"), emit);
+                } catch (ApiException e) {
+                    var err = vn.metamindcrew.http.Json.obj(); err.put("error", e.getMessage()); err.put("status", e.status);
+                    emit.send("error", err);
+                }
+            }
+        } catch (java.io.IOException ignored) { }   // người dùng đóng khung chat giữa chừng
+        return vn.metamindcrew.http.HttpApp.STREAMED;
     }
 
     /** Câu kiểu "xong bài SQL", "tuần này bận" từ người có kế hoạch đang chạy → thao tác thẳng trên kế hoạch (AI Planner). */

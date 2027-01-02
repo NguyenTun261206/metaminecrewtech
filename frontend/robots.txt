@@ -2,4 +2,4 @@ User-agent: *
 Disallow: /admin/
 Disallow: /tai-khoan.html
 Sitemap: https://metamindcrew.tech/sitemap.xml
-Sitemap: https://metamindcrew.tech/api/public/sitemap.xml
+Sitemap: https://metamindcrew-api.onrender.com/api/public/sitemap.xml

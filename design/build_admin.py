@@ -36,6 +36,7 @@ GROUPS = [
         ("nhap-lieu.html", "Nhập dữ liệu nhanh bằng AI", "upload_file", "IMPORT_DATA", "nhap-lieu"),
     ]),
     ("Trí tuệ nhân tạo", [
+        ("ai-ollama.html", "AI trên máy chủ (Ollama)", "memory", "AI_CHECK", "ai-ollama"),
         ("quan-ly-ai.html", "Quản lý AI", "smart_toy", "AI_CONFIG", "quan-ly-ai"),
         ("cau-hinh-ai.html", "Cấu hình AI", "tune", "AI_CONFIG", "cau-hinh-ai"),
         ("kiem-tra-ai.html", "Kiểm tra trợ lý AI", "fact_check", "AI_CHECK", "kiem-tra-ai"),
@@ -407,6 +408,9 @@ def build(stitch):
     pages["su-kien-truc-tiep.html"] = ("Sự kiện trực tiếp", '<label class="flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant">Sự kiện <select id="live-event" class="h-10 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface max-w-[260px]"></select></label>',
         loading("live-app", "div", "flex flex-col gap-gutter-lg"), "su-kien-truc-tiep")
     pages["lo-trinh.html"] = ("Lộ trình học", button("path-new", "add", "Tạo lộ trình"), loading("path-admin", "div", "flex flex-col gap-gutter-md"), "lo-trinh")
+    pages["ai-ollama.html"] = ("AI trên máy chủ (Ollama)", "",
+        '<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">AI chạy ngay trên máy chủ bằng Ollama: miễn phí, trả lời dần từng chữ, dữ liệu không gửi ra ngoài. Chọn model cho từng nhóm việc, tải model, cập nhật kiến thức cộng đồng cho trợ lý và xem thống kê.</p>\n' +
+        loading("ai-ollama", "div", "flex flex-col gap-gutter-lg"), "ai-ollama")
     pages["ke-hoach-nhom.html"] = ("AI Planner cho nhóm", "",
         '<p class="font-body text-body-md text-light-on-surface-variant max-w-prose">Nhập mục tiêu chung, AI chia việc theo kỹ năng từng người rồi giao vào bảng việc nhóm. Theo dõi tiến độ kế hoạch của thành viên (chỉ người bật chia sẻ). Admin xem những mục tiêu thành viên hay đặt mà web chưa có lộ trình.</p>\n' +
         loading("plan-lead", "div", "flex flex-col gap-gutter-lg"), "ke-hoach-nhom")

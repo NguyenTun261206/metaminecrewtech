@@ -22,9 +22,17 @@
         '<div class="h-3 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Dung lượng database"><div class="h-full ' + (pct >= 80 ? 'bg-light-error' : 'bg-light-primary') + '" style="width:' + pct + '%"></div></div>' +
         '<ul class="flex flex-col">' + row('Ảnh lưu trong database', mb(h.mediaBytes)) + row('Tài liệu lưu trong database', mb(h.documentBytes)) +
         h.tables.map(function (t) { return row('Bảng ' + esc(t.name), mb(t.bytes)); }).join('') + '</ul>';
-      document.getElementById('health-svc').innerHTML = '<ul class="flex flex-col">' +
+      var en = h.environment || {};
+      document.getElementById('health-svc').innerHTML = '<h3 class="font-title text-title-md">Môi trường</h3><ul class="flex flex-col">' +
+        row('Máy chủ', esc(en.platform || '') + (en.os && en.platform !== en.os ? ' · ' + esc(en.os) : '') + (en.cpus ? ' · ' + en.cpus + ' CPU' : '') + (en.ramMb ? ' · ' + (en.ramMb / 1024).toFixed(1) + ' GB RAM' : '')) +
+        row('Database', esc(en.database || '') + (en.dbVersion ? ' ' + esc(String(en.dbVersion).split(' ')[0]) : '')) +
+        (en.diskFreeGb != null ? row('Ổ đĩa còn trống', en.diskFreeGb + ' / ' + en.diskTotalGb + ' GB', en.diskFreePercent == null || en.diskFreePercent >= 10) : '') +
+        (en.tlsDaysLeft != null ? row('Chứng chỉ HTTPS', 'còn ' + en.tlsDaysLeft + ' ngày (tự gia hạn)', en.tlsDaysLeft >= 14) : '') +
+        (en.lastDump ? row('Sao lưu database hằng đêm trên máy', esc(A.fmtDateTime(en.lastDumpAt)) + ' · ' + en.lastDumpMb + ' MB', Date.now() - new Date(en.lastDumpAt) < 2 * 864e5) : '') +
+        row('AI Ollama trên máy chủ', esc(en.ollama || 'Không có') + (h.ollama ? ' · <a class="underline" href="ai-ollama.html">quản lý</a>' : ''), h.ollama ? true : null) +
+        row('Java', esc(en.java || '')) + '</ul><h3 class="font-title text-title-md pt-gutter-sm">Dịch vụ</h3><ul class="flex flex-col">' +
         row('Nơi lưu ảnh & tệp', h.storage === 'Cloudinary' ? 'Cloudinary (ngoài database)' : 'Trong database', h.storage === 'Cloudinary') +
-        row('Khóa AI đang bật', h.aiKeys + ' khóa', h.aiKeys > 0) + (h.configFromFile && h.configFromFile.length ? '<li class="py-2 font-body text-body-sm text-light-on-surface-variant break-words">Biến đọc từ Secret File / .env: ' + h.configFromFile.map(esc).join(', ') + '</li>' : '') +
+        row('Khóa AI đang bật', h.aiKeys + ' khóa' + (h.ollama && !h.aiKeys ? ' (đang dùng Ollama)' : ''), h.aiKeys > 0 || h.ollama) + (h.configFromFile && h.configFromFile.length ? '<li class="py-2 font-body text-body-sm text-light-on-surface-variant break-words">Biến đọc từ Secret File / .env: ' + h.configFromFile.map(esc).join(', ') + '</li>' : '') +
         row('Lượt gọi AI 24 giờ', h.aiCalls24h + ' (lỗi ' + h.aiErrors24h + ')' + (h.aiPaused ? ' · đang tạm nghỉ 10 phút' : ''), h.aiErrors24h * 2 <= Math.max(1, h.aiCalls24h)) +
         (h.aiLastError ? '<li class="py-2 font-body text-body-sm text-light-primary break-words">Lỗi gần nhất của khóa AI: ' + esc(h.aiLastError) + '</li>' : '') +
         (h.aiErrorBy && h.aiErrorBy.length ? '<li class="py-2 font-body text-body-sm text-light-on-surface-variant">Lỗi nhiều ở: ' + h.aiErrorBy.map(function (x) { return esc(x.assistant) + ' (' + x.n + ')'; }).join(', ') + '</li>' : '') +

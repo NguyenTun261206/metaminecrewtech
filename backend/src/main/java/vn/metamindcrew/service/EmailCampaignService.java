@@ -58,7 +58,7 @@ public final class EmailCampaignService {
     }
 
     public static Map<String, Object> send(String audience, String subject, String body, String audienceLabel, long actorId) {
-        if (!MailService.enabled()) throw new ApiException(503, "Web chưa bật gửi email. Đặt RESEND_API_KEY và MAIL_FROM trên Render rồi thử lại.");
+        if (!MailService.enabled()) throw new ApiException(503, "Web chưa bật gửi email. Đặt RESEND_API_KEY và MAIL_FROM trong cấu hình máy chủ (Render: Environment; Ubuntu: /etc/metamindcrew/metamindcrew.env) rồi thử lại.");
         if (subject == null || subject.isBlank() || subject.length() > 200) throw ApiException.badRequest("Tiêu đề 1–200 ký tự");
         if (body == null || body.isBlank() || body.length() > 10000) throw ApiException.badRequest("Nội dung 1–10.000 ký tự");
         if (Database.count("SELECT COUNT(*) FROM email_campaigns WHERE created_at > NOW() - INTERVAL '1 hour'") >= 5)

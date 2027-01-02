@@ -189,7 +189,7 @@
       var note = document.getElementById('mail-note'); note.parentNode.insertBefore(box, note.nextSibling);
     }
     var icon = '<span class="material-symbols-outlined text-[24px] text-light-secondary" aria-hidden="true">send</span>';
-    if (!d.telegramEnabled) { box.innerHTML = '<div class="flex items-center gap-gutter-sm">' + icon + '<span class="font-body text-body-sm text-light-on-surface-variant">Thông báo qua Telegram chưa bật. Admin đặt biến TELEGRAM_BOT_TOKEN trên Render (tạo bot miễn phí với @BotFather).</span></div>'; return; }
+    if (!d.telegramEnabled) { box.innerHTML = '<div class="flex items-center gap-gutter-sm">' + icon + '<span class="font-body text-body-sm text-light-on-surface-variant">Thông báo qua Telegram chưa bật. Admin đặt biến TELEGRAM_BOT_TOKEN trong cấu hình máy chủ (tạo bot miễn phí với @BotFather).</span></div>'; return; }
     box.innerHTML = '<div class="flex items-center gap-gutter-sm">' + icon + '<span class="flex flex-col"><span class="font-label text-label-lg text-light-on-surface">Telegram</span><span class="font-body text-body-sm text-light-on-surface-variant">' +
       (d.telegramLinked ? 'Đã kết nối. Thông báo có bật cột Telegram sẽ gửi tới điện thoại của bạn. Trong bot có thể nhắn câu hỏi cho trợ lý, hoặc gõ /sukien, /ve, /thongbao, /tim.' : 'Nhận thông báo quan trọng ngay trên điện thoại, xem vé, hỏi trợ lý ngay trong Telegram. Không cần cài thêm gì.') + '</span></span></div>' +
       '<div class="flex flex-wrap gap-gutter-xs">' + (d.telegramLinked
